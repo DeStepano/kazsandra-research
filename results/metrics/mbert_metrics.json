@@ -1,0 +1,18 @@
+{
+  "name": "mbert",
+  "model": "bert-base-multilingual-cased",
+  "seed": 42,
+  "use_weights": true,
+  "epochs": 5,
+  "best_epoch": 2,
+  "valid": {
+    "accuracy": 0.6841744690568623,
+    "macro_f1": 0.389374552126801,
+    "weighted_f1": 0.7152190036596625
+  },
+  "test": {
+    "accuracy": 0.6799497602192281,
+    "macro_f1": 0.3833101043857735,
+    "weighted_f1": 0.7115826818689239
+  }
+}

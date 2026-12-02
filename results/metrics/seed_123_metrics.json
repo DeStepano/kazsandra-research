@@ -1,0 +1,18 @@
+{
+  "name": "seed_123",
+  "model": "xlm-roberta-base",
+  "seed": 123,
+  "use_weights": true,
+  "epochs": 5,
+  "best_epoch": 3,
+  "valid": {
+    "accuracy": 0.6749257821420416,
+    "macro_f1": 0.39658692281405855,
+    "weighted_f1": 0.7094924366877782
+  },
+  "test": {
+    "accuracy": 0.6721283398036081,
+    "macro_f1": 0.3883334588305924,
+    "weighted_f1": 0.7060139628042471
+  }
+}

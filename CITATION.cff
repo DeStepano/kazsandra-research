@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the KazSAnDRA dataset paper."
+title: "KazSAnDRA five-class score classification research"
+authors:
+  - family-names: "Project"
+    given-names: "KazSAnDRA Research"
+version: "0.1.0"
+license: MIT
+references:
+  - type: article
+    title: "KazSAnDRA: Kazakh Sentiment Analysis Dataset of Reviews and Attitudes"
+    authors:
+      - family-names: "Yeshpanov"
+        given-names: "Rustem"
+      - family-names: "Varol"
+        given-names: "Huseyin Atakan"
+    year: 2024
+    journal: "Proceedings of LREC-COLING 2024"
+    pages: "9656-9665"

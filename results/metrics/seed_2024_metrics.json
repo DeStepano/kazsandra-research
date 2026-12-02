@@ -1,0 +1,18 @@
+{
+  "name": "seed_2024",
+  "model": "xlm-roberta-base",
+  "seed": 2024,
+  "use_weights": true,
+  "epochs": 5,
+  "best_epoch": 2,
+  "valid": {
+    "accuracy": 0.6723567024434802,
+    "macro_f1": 0.3943986280621553,
+    "weighted_f1": 0.7065294876935079
+  },
+  "test": {
+    "accuracy": 0.6713861612240237,
+    "macro_f1": 0.3817643146946265,
+    "weighted_f1": 0.7056241014870616
+  }
+}

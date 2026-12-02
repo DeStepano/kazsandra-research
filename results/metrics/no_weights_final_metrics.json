@@ -1,0 +1,12 @@
+{
+  "test_macro_f1_raw": 0.35413524250637896,
+  "test_macro_f1_threshold_tuned": 0.3971635559463427,
+  "valid_macro_f1_tuned": 0.405428415386227,
+  "bias": [
+    -0.4,
+    1.7,
+    1.1,
+    0.9,
+    0.0
+  ]
+}

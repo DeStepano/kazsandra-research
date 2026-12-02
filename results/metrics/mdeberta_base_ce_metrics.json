@@ -1,0 +1,18 @@
+{
+  "name": "mdeberta_base_ce",
+  "model": "microsoft/mdeberta-v3-base",
+  "seed": 42,
+  "use_weights": true,
+  "epochs": 5,
+  "best_epoch": 2,
+  "valid": {
+    "accuracy": 0.6941653345512674,
+    "macro_f1": 0.39560822021696984,
+    "weighted_f1": 0.7184093920299135
+  },
+  "test": {
+    "accuracy": 0.6982758620689655,
+    "macro_f1": 0.3992194424875444,
+    "weighted_f1": 0.7212264405706177
+  }
+}
