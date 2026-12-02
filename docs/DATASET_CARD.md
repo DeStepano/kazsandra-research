@@ -27,8 +27,6 @@ the authors' removal of exact duplicates (same text and same rating).
 | 3 | 4 | 6.50% |
 | 4 | 5 | 72.29% |
 
-The rarest class is rating 2 (`class_id=1`), not `class_id=2`.
-
 ## License and provenance
 
 KazSAnDRA is distributed under CC-BY-4.0. Raw texts are not committed to this

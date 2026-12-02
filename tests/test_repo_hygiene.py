@@ -1,10 +1,15 @@
 import json
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 METRICS_DIR = ROOT / "results" / "metrics"
 FORBIDDEN_KEYS = {"text", "class2_examples_test", "rating_leak_examples"}
 FORBIDDEN_SECRET_TOKENS = ("KGAT_", "KAGGLE_KEY=", "kaggle_api_token")
+FORBIDDEN_DOC_MARKERS = ("/Users/", "Desktop/NLP", "/tmp/", "KGAT_", "kaggle_api_token")
+FORBIDDEN_TRACKED_DIRS = {"data", "hf", ".kaggle"}
+FORBIDDEN_TRACKED_SUFFIXES = {".pt", ".bin", ".safetensors", ".onnx"}
+FORBIDDEN_TRACKED_NAMES = {"kaggle.json", "kaggle_api_token"}
 SCAN_SKIP_DIRS = {
     ".git",
     ".venv",
@@ -70,6 +75,20 @@ def test_no_kaggle_secret_is_tracked():
     assert not leaks, f"secret-like tokens found: {leaks}"
 
 
+def _tracked_files():
+    result = subprocess.run(
+        ["git", "ls-files", "-z"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+    )
+    return [
+        Path(item)
+        for item in result.stdout.decode("utf-8").split("\0")
+        if item
+    ]
+
+
 def test_raw_data_and_weights_are_gitignored():
     ignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
     assert "data/" in ignore
@@ -78,15 +97,29 @@ def test_raw_data_and_weights_are_gitignored():
     assert "*.safetensors" in ignore
 
 
+def test_raw_data_and_weights_are_not_tracked():
+    offenders = []
+    for relative in _tracked_files():
+        if set(relative.parts) & FORBIDDEN_TRACKED_DIRS:
+            offenders.append(str(relative))
+        elif relative.suffix.lower() in FORBIDDEN_TRACKED_SUFFIXES:
+            offenders.append(str(relative))
+        elif relative.name in FORBIDDEN_TRACKED_NAMES:
+            offenders.append(str(relative))
+
+    assert not offenders, f"raw data or weight files are tracked: {offenders}"
+
+
 def test_public_docs_do_not_expose_local_absolute_paths():
-    docs = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
+    docs = [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]
+    docs.append(METRICS_DIR / "experiment_log.csv")
     offenders = []
     for path in docs:
         if not path.exists():
             continue
         text = path.read_text(encoding="utf-8")
-        for marker in ("/Users/", "Desktop/NLP"):
+        for marker in FORBIDDEN_DOC_MARKERS:
             if marker in text:
                 offenders.append(f"{path.relative_to(ROOT)}: {marker}")
 
-    assert not offenders, f"local absolute paths in public docs: {offenders}"
+    assert not offenders, f"local paths or secrets in public docs: {offenders}"

@@ -56,7 +56,7 @@ kernel is under `kaggle/xlmr-repro/`; the token is read from
 - [Model card](docs/MODEL_CARD.md)
 - [Experiment log](docs/EXPERIMENT_LOG.md)
 - [Research summary](docs/RESEARCH_SUMMARY.md)
-- [Experiment index (CSV)](results/metrics/experiment_log.csv)
+- [Experiment index (CSV)](results/metrics/experiment_log.csv) — compact Phase 1 view; `journal_ref` maps each row to the full journal E-number.
 
 ## Status
 

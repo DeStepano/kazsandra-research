@@ -7,13 +7,13 @@
 - Training: AdamW, max_len 128, class weights for the main base run.
 - Primary metric: macro-F1 on the official 17,516-row test split.
 - Test raw macro-F1: 0.39075.
-- Validation-tuned macro-F1: 0.40191.
+- Test tuned macro-F1 (class bias selected on validation only): 0.40191.
 
 ## mDeBERTa-v3-base CE
 
 - Backbone: `microsoft/mdeberta-v3-base`.
 - Cross-entropy with class weights; no focal loss.
-- Test raw macro-F1: 0.39922; validation-tuned: 0.40416.
+- Test raw macro-F1: 0.39922; test tuned (class bias selected on validation): 0.40416.
 
 ## Softmax ensemble all6
 
@@ -26,5 +26,8 @@
 
 ## Negative results
 
-XLM-R-large and focal-loss mDeBERTa collapsed to majority-class behavior in
-earlier runs; they are documented as negative ablations, not final models.
+XLM-R-large collapsed to predicting only majority class 4 (test macro-F1
+0.1678, equal to the always-class-4 baseline). Focal loss combined with class
+weights over-corrected mDeBERTa-v3-base toward the minority classes (validation
+accuracy 0.13, macro-F1 0.19). Both are documented as negative ablations, not
+final models; see `docs/EXPERIMENT_LOG.md` sections 6 and 15.6.

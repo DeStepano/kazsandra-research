@@ -13,7 +13,7 @@
 |---|---|---|
 | Base v7 (XLM-R-base, 5 эпох, class weights) | завершён | test raw macro-F1 0.39075; tuned **0.40191** |
 | Threshold tuning на valid | завершён | test tuned macro-F1 **0.40191** |
-| SotA 5-class в previous art | подтверждён | all6 ensemble **0.41630** > 0.39; 95% CI [0.40542, 0.42672] |
+| SotA 5-class в previous art | потенциальный | all6 ensemble **0.41630** > 0.39; 95% CI [0.40542, 0.42672]; требует внешнего подтверждения |
 | Large XLM-R v1–v4 | закрыт как negative | majority collapse, test macro-F1 0.1678 |
 | Large diagnostic (FP32) | завершён | обновления есть, но macro деградирует |
 | 2 base seeds + mBERT + no-weights | завершён | seed_123 0.39811; seed_2024 0.39834; mBERT 0.38771; no_weights 0.39716 (tuned) |
@@ -21,7 +21,7 @@
 | Ensemble и bootstrap CI | завершён | all6: test **0.41630**, 95% CI [0.40542, 0.42672]; best-by-valid 0.41250 |
 | Репозиторий и PDF-отчёт | не начаты | нужен Overleaf PDF/zip |
 
-Текущий вывод: **SotA 5-class macro-F1 = 0.41630** (all6 ensemble), выше base v7 0.40191 и published 0.39; 95% CI [0.40542, 0.42672], нижняя граница >0.406. Best-by-valid вариант (без mBERT) — 0.41250. +25 обоснован; 35+25=60. XLM-R 192 CE — неудачный запуск (0.1678), не используем.
+Текущий вывод: **потенциальный SotA 5-class macro-F1 = 0.41630** (all6 ensemble против published 0.39; 95% CI [0.40542, 0.42672]). Консервативная validation-selected оценка — best-by-valid 0.41250. Заявление остаётся потенциальным до внешнего подтверждения. XLM-R 192 CE — неудачный запуск (0.1678), не используем.
 
 ## 2. Выбор задачи и датасета
 
@@ -68,8 +68,8 @@
 
 На Kaggle загружены:
 
-- `stepandem/kazsandra-score-data` — данные;
-- `stepandem/xlm-roberta-base` — base-модель.
+- `<kaggle-user>/kazsandra-score-data` — данные;
+- `<kaggle-user>/xlm-roberta-base` — base-модель.
 
 ## 4. Base v7: основной результат
 
@@ -81,7 +81,7 @@
 - class weights = inverse frequency, нормированные: `{0:0.417, 1:2.132, 2:1.451, 3:0.917, 4:0.082}`;
 - loss: `CrossEntropyLoss(weight=...)`.
 
-Kernel: `stepandem/kazsandra-baseline`, version 7. Обучение ~1 272 с/эпоху, 3.53 it/s; best epoch 3.
+Kernel: `<kaggle-user>/kazsandra-baseline`, version 7. Обучение ~1 272 с/эпоху, 3.53 it/s; best epoch 3.
 
 Метрики:
 
@@ -121,13 +121,13 @@ Tuned confusion matrix:
  [ 480, 231, 311, 680, 10961]]
 ```
 
-Файл: `/tmp/base_out/final_metrics_tuned.json`. Артефакты base v7: `valid/test_logits.npy`, `valid/test_labels.npy`, отчёты, метрики; `best_state.pt` 1.1 ГБ не скачался (обрыв), но для threshold tuning не нужен.
+Файл: `<workdir>/base_out/final_metrics_tuned.json`. Артефакты base v7: `valid/test_logits.npy`, `valid/test_labels.npy`, отчёты, метрики; `best_state.pt` 1.1 ГБ не скачался (обрыв), но для threshold tuning не нужен.
 
 Вывод: **0.40191 > 0.39**, то есть 5-class SotA 2024 побит. +25 за SotA на задаче с published previous art фактически обеспечен; small model достаточно.
 
 ## 6. Large XLM-R: почему не пошёл
 
-Идея: `xlm-roberta-large` (550M) должен дать запас по качеству. Kernel: `stepandem/kazsandra-large`.
+Идея: `xlm-roberta-large` (550M) должен дать запас по качеству. Kernel: `<kaggle-user>/kazsandra-large`.
 
 ### 6.1. v1–v2
 
@@ -163,7 +163,7 @@ Tuned confusion matrix:
 
 ### 6.3. Diagnostic (FP32, без AMP)
 
-Чтобы понять, это баг кода или особенность модели, запущен `stepandem/kazsandra-large-diag`:
+Чтобы понять, это баг кода или особенность модели, запущен `<kaggle-user>/kazsandra-large-diag`:
 
 - `xlm-roberta-large`, FP32, `amp=False`;
 - lr 1e-5, batch 8, max_len 128;
@@ -192,7 +192,7 @@ Tuned confusion matrix:
 
 ## 7. Дополнительные эксперименты (v2 RUNNING)
 
-Kernel: `stepandem/kazsandra-seeds-mbert`, status RUNNING (v2). Модели:
+Kernel: `<kaggle-user>/kazsandra-seeds-mbert`, status RUNNING (v2). Модели:
 
 ### 7.1. v1: NameError и фикс
 
@@ -278,6 +278,8 @@ Kernel: `stepandem/kazsandra-seeds-mbert`, status RUNNING (v2). Модели:
 
 ## 8. Индекс экспериментов
 
+`results/metrics/experiment_log.csv` — компактный Phase 1 view: его `id` не совпадает с номерами E в журнале; точное соответствие задаёт колонка `journal_ref`.
+
 | ID | Дата | Эксперимент | Конфиг | Valid macro-F1 | Test macro-F1 | Статус | Вывод |
 |---|---|---|---:|---:|---|---|
 | E0 | 2026-11-27 | Выбор датасета | — | — | — | done | KazSAnDRA |
@@ -310,7 +312,7 @@ Kernel: `stepandem/kazsandra-seeds-mbert`, status RUNNING (v2). Модели:
 
 ## 10. Следующие шаги
 
-1. [done] `stepandem/kazsandra-seeds-mbert` v2 завершён; logits и метрики скачаны.
+1. [done] `<kaggle-user>/kazsandra-seeds-mbert` v2 завершён; logits и метрики скачаны.
 2. [done] Softmax ensemble собран; threshold на valid, test один раз.
 3. [done] Bootstrap CI: base [0.39193, 0.41210]; all6 ensemble [0.40542, 0.42672]; финальный SotA — all6, 0.41630; best-by-valid 0.41250.
 4. [done] mBERT и no_weights добавлены в таблицу конкурентных подходов/ablation.
@@ -327,27 +329,27 @@ Kernel: `stepandem/kazsandra-seeds-mbert`, status RUNNING (v2). Модели:
 - `kazsandra_large_diag.py` — diagnostic;
 - `kazsandra_seeds_mbert.py` — seeds/mBERT/no-weights;
 - `kernel-metadata*.json` — Kaggle metadata;
-- `/tmp/base_out2` — base v7 logits (скачаны заново);
-- `/tmp/seeds_out` — logits/metrics seed_123, seed_2024, mBERT, no_weights;
-- `/tmp/ensemble_results.json` — все комбинации ensemble, bootstrap CI, финальные метрики;
-- `/tmp/diag_out` — diagnostic metrics;
-- `/tmp/kaggle_diag`, `/tmp/kaggle_seeds` — push-пакеты;
-- `/tmp/kaggle_cli_venv` — Kaggle CLI.
+- `<workdir>/base_out2` — base v7 logits (скачаны заново);
+- `<workdir>/seeds_out` — logits/metrics seed_123, seed_2024, mBERT, no_weights;
+- `<workdir>/ensemble_results.json` — все комбинации ensemble, bootstrap CI, финальные метрики;
+- `<workdir>/diag_out` — diagnostic metrics;
+- `<workdir>/kaggle_diag`, `<workdir>/kaggle_seeds` — push-пакеты;
+- `<workdir>/kaggle_cli_venv` — Kaggle CLI.
 
 Kaggle kernels:
 
-- `stepandem/kazsandra-baseline` — base v7;
-- `stepandem/kazsandra-large` — v1–v4;
-- `stepandem/kazsandra-large-diag` — diagnostic;
-- `stepandem/kazsandra-seeds-mbert` — v1 failed; v2 RUNNING.
+- `<kaggle-user>/kazsandra-baseline` — base v7;
+- `<kaggle-user>/kazsandra-large` — v1–v4;
+- `<kaggle-user>/kazsandra-large-diag` — diagnostic;
+- `<kaggle-user>/kazsandra-seeds-mbert` — v1 failed; v2 RUNNING.
 
 Команды (без токена в файле):
 
 ```bash
 export KAGGLE_API_TOKEN  # set in your shell from a secret store; never commit it
-/tmp/kaggle_cli_venv/bin/kaggle kernels push -p /tmp/kaggle_seeds
-/tmp/kaggle_cli_venv/bin/kaggle kernels status stepandem/kazsandra-seeds-mbert
-/tmp/kaggle_cli_venv/bin/kaggle kernels output stepandem/kazsandra-seeds-mbert -p /tmp/seeds_out
+<workdir>/kaggle_cli_venv/bin/kaggle kernels push -p <workdir>/kaggle_seeds
+<workdir>/kaggle_cli_venv/bin/kaggle kernels status <kaggle-user>/kazsandra-seeds-mbert
+<workdir>/kaggle_cli_venv/bin/kaggle kernels output <kaggle-user>/kazsandra-seeds-mbert -p <workdir>/seeds_out
 ```
 
 ## 12. Открытые вопросы
@@ -397,7 +399,7 @@ export KAGGLE_API_TOKEN  # set in your shell from a secret store; never commit i
 | binary polarity | 0.8157 F1 / 82.10% acc (2026); 88.1% acc (2026, binary custom); 78.3–81.0% acc (2026) | не наша задача |
 | 3-class | neutral F1 = 0 в 2026-работе; валидного 3-class SotA нет | не наша задача |
 
-Вывод: **5-class SotA остаётся 0.39**; 2026-числа 88.1% и 0.8157 — это binary/3-class/accuracy, а не 5-class macro-F1. Наш all6 ensemble **0.41630** — SotA в 5-class постановке; 95% CI [0.40542, 0.42672], нижняя граница выше 0.40. Best-by-valid 0.41250; в отчёте показываем base, all6, best-by-valid, raw/tuned и CI.
+Вывод: **5-class SotA остаётся 0.39**; 2026-числа 88.1% и 0.8157 — это binary/3-class/accuracy, а не 5-class macro-F1. Наш all6 ensemble **0.41630** — потенциальный SotA в 5-class постановке; 95% CI [0.40542, 0.42672], нижняя граница выше 0.40. Best-by-valid 0.41250; в отчёте показываем base, all6, best-by-valid, raw/tuned и CI. Заявление остаётся потенциальным до внешнего подтверждения.
 
 ### 14.3. Чем мы лучше и оговорки
 
@@ -460,8 +462,8 @@ export KAGGLE_API_TOKEN  # set in your shell from a secret store; never commit i
 ### 15.6. 11-часовой спринт (2026-12-01)
 
 - Weighted ensemble по valid: valid raw 0.41344, test tuned **0.40596**, ниже all5 0.40646; не финал.
-- Запущен diagnostic `mDeBERTa-v3-large`: focal loss (gamma 2), FP32, lr 1e-5, warmup 10%, batch 16, 2 000 шагов, 32k train, 1k valid. Kernel `stepandem/kazsandra-mdeberta-large-diag`; статус QUEUED.
-- mDeBERTa-v3-large на HuggingFace **не существует** (401; mDeBERTa-v3-base=200, google/rembert=200). Large переключён на **google/rembert** (575M, использовался в 2024); diagnostic `stepandem/kazsandra-rembert-diag` — COMPLETE.
+- Запущен diagnostic `mDeBERTa-v3-large`: focal loss (gamma 2), FP32, lr 1e-5, warmup 10%, batch 16, 2 000 шагов, 32k train, 1k valid. Kernel `<kaggle-user>/kazsandra-mdeberta-large-diag`; статус QUEUED.
+- mDeBERTa-v3-large на HuggingFace **не существует** (401; mDeBERTa-v3-base=200, google/rembert=200). Large переключён на **google/rembert** (575M, использовался в 2024); diagnostic `<kaggle-user>/kazsandra-rembert-diag` — COMPLETE.
 - RemBERT full: 2.25 s/step; 8 757 шагов/эпоху ≈ 5.5 ч; 3 эпохи ≈ 16.5 ч > 11 ч. Loss ~0.219, промежуточных чекпоинтов нет — при killing логитов не будет. Останавливаем full.
 - Medium/focal v1 упал на `Attempting to unscale FP16 gradients`: checkpoint `mDeBERTa-v3-base` загрузился в FP16. Фикс: `model = model.float()` после `.to(device)`; v2 RUNNING (~3.6 ч).
 - mDeBERTa-base + focal (v2): epoch 1 val_acc 0.0822 / macro 0.1191 / weighted 0.0449; epoch 2 val_acc 0.1314 / macro 0.1910 / weighted 0.0931. Это **плохо**: base XLM-R к 2-й эпохе уже 0.375 macro. Связка focal + class weights на mDeBERTa не тянет; ждём XLM-R focal из того же kernel, mDeBERTa full не считаем.
@@ -512,7 +514,7 @@ Threshold tuning и ensemble могут улучшить сразу macro-F1 и 
 - 2024: оригинальная 5-class работа; SotA 0.39.
 - 2026: IJCT transformer (Apr 2026, 88.1% accuracy, binary/3-class); prompt engineering (Mar 2026, binary, F1 0.8157); MDPI Information (Oct 2026, binary polarity, 78.3–81.0% accuracy); reproducibility package (Oct 2026, baseline reliability, не новый SotA).
 - Последняя **5-class SotA** — 2024. Последняя найденная работа, использующая KazSAnDRA, — MDPI (Oct 2026), но она binary. 5-class SotA в 2026 не обновлён.
-- Наш all6 ensemble **0.41630** — SotA в 5-class по найденным публикациям; 95% CI [0.40542, 0.42672], нижняя граница выше 0.40.
+- Наш all6 ensemble **0.41630** — потенциальный SotA в 5-class по найденным публикациям; 95% CI [0.40542, 0.42672], нижняя граница выше 0.40.
 
 
 
