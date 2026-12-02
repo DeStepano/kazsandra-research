@@ -60,6 +60,8 @@ kernel is under `kaggle/xlmr-repro/`; the token is read from
 - [Model card](docs/MODEL_CARD.md)
 - [Experiment log](docs/EXPERIMENT_LOG.md)
 - [Research summary](docs/RESEARCH_SUMMARY.md)
+- [Phase 2 experiment protocol](docs/EXPERIMENT_PROTOCOL.md) and [protocol config](configs/phase2_protocol.yaml)
+- [Tokenization statistics](docs/tokenization_stats.json) and [domain statistics](docs/domain_stats.json)
 - [Experiment index (CSV)](results/metrics/experiment_log.csv) — compact Phase 1 view; `journal_ref` points to the closest journal section or experiment (best-by-valid references section 7.6).
 
 ## Status

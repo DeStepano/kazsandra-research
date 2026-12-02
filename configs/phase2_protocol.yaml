@@ -1,0 +1,95 @@
+protocol_version: 1
+
+benchmark:
+  dataset: KazSAnDRA
+  task: five_class_score_classification
+  train_rows: 140126
+  valid_rows: 17516
+  test_rows: 17516
+  class_ids: [0, 1, 2, 3, 4]
+  original_ratings: [1, 2, 3, 4, 5]
+  primary_metric: macro_f1
+  published_five_class_reference: 0.39
+  official_test_primary: true
+
+data:
+  text_column: text_cleaned
+  fallback_text_column: text
+  max_len: 128
+  tokenization_stats: docs/tokenization_stats.json
+  domain_stats: docs/domain_stats.json
+  audit_normalization: lowercase; non-word to space; collapse whitespace
+  duplicate_definition: same text and same rating (authors)
+  dedup_views: [cross_split_only, strict_cross_and_within]
+  cross_split_rows: 16854
+  strict_rows: 16829
+
+training:
+  seed: 42
+  batch_size: 32
+  eval_batch_size: 64
+  epochs: 5
+  lr: 2.0e-5
+  weight_decay: 0.01
+  grad_clip: 1.0
+  max_len: 128
+  amp: true
+  class_weight_mode: inverse
+  class_weight_modes_allowed: [none, inverse, sqrt, effective]
+  early_stopping_metric: valid_macro_f1
+  early_stopping_patience: 2
+  save_state: false
+
+selection:
+  bias_calibration_split: valid
+  test_evaluations: once_after_freeze
+  conservative_primary: best_by_valid
+  additional_all_model_result: all6
+  min_valid_gain_for_new_seed: 0.005
+
+bootstrap:
+  n: 10000
+  seed: 42
+  group_by: normalized_text
+  paired_against: xlm_roberta_base
+  dedup_views: [cross_split_only, strict_cross_and_within]
+
+phase2_experiments:
+  - id: P2-KAZROBERTA
+    model: kz-transformers/kaz-roberta-conversational
+    priority: 1
+    loss: cross_entropy
+  - id: P2-CORN
+    model: xlm-roberta-base
+    head: four_threshold_corn
+    priority: 2
+  - id: P2-KAZBERT
+    model: Eraly-ml/KazBERT
+    priority: 3
+    loss: cross_entropy
+  - id: P2-WEIGHTS
+    model: xlm-roberta-base
+    variants: [sqrt, effective]
+    priority: 4
+  - id: P2-ENSEMBLE
+    priority: 5
+    methods: [weighted_soft_voting, temperature_scaling]
+  - id: P2-LOGIT-ADJUST
+    model: xlm-roberta-base
+    priority: 6
+  - id: P2-TFIDF
+    priority: 7
+    methods: [word_logreg, word_svm, char_svm]
+
+outputs:
+  logits_dir: results/logits
+  metrics_dir: results/metrics
+  metric_fields: [accuracy, macro_f1, weighted_f1, per_class_f1, confusion]
+
+kaggle:
+  accelerator: NvidiaTeslaT4
+  enable_internet: model_dependent
+  private_by_default: true
+  data_source: <kaggle-user>/kazsandra-score-data
+  base_model_source: <kaggle-user>/xlm-roberta-base
+  token_env: KAGGLE_API_TOKEN

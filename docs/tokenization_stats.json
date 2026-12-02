@@ -1,0 +1,140 @@
+{
+  "max_lengths": [
+    128,
+    192
+  ],
+  "models": {
+    "xlm_roberta": {
+      "model_id": "FacebookAI/xlm-roberta-base",
+      "splits": {
+        "train": {
+          "rows": 140126,
+          "length_mean": 17.89073405363744,
+          "p50": 13.0,
+          "p90": 34.0,
+          "p95": 47.0,
+          "p99": 95.0,
+          "max": 522,
+          "truncated_128": 475,
+          "truncated_128_pct": 0.3389806317171688,
+          "truncated_192": 74,
+          "truncated_192_pct": 0.05280961420435894
+        },
+        "valid": {
+          "rows": 17516,
+          "length_mean": 18.14255537794017,
+          "p50": 13.0,
+          "p90": 34.0,
+          "p95": 48.0,
+          "p99": 95.84999999999854,
+          "max": 327,
+          "truncated_128": 51,
+          "truncated_128_pct": 0.2911623658369491,
+          "truncated_192": 7,
+          "truncated_192_pct": 0.03996346197762046
+        },
+        "test": {
+          "rows": 17516,
+          "length_mean": 17.78796528887874,
+          "p50": 13.0,
+          "p90": 34.0,
+          "p95": 46.0,
+          "p99": 96.0,
+          "max": 316,
+          "truncated_128": 64,
+          "truncated_128_pct": 0.3653802237953871,
+          "truncated_192": 8,
+          "truncated_192_pct": 0.04567252797442339
+        }
+      }
+    },
+    "kaz_roberta_conversational": {
+      "model_id": "kz-transformers/kaz-roberta-conversational",
+      "splits": {
+        "train": {
+          "rows": 140126,
+          "length_mean": 14.508549448353625,
+          "p50": 10.0,
+          "p90": 27.0,
+          "p95": 37.0,
+          "p99": 75.0,
+          "max": 695,
+          "truncated_128": 197,
+          "truncated_128_pct": 0.1405877567332258,
+          "truncated_192": 50,
+          "truncated_192_pct": 0.03568217175970199
+        },
+        "valid": {
+          "rows": 17516,
+          "length_mean": 14.699417675268327,
+          "p50": 10.0,
+          "p90": 27.0,
+          "p95": 37.0,
+          "p99": 77.0,
+          "max": 265,
+          "truncated_128": 20,
+          "truncated_128_pct": 0.11418131993605847,
+          "truncated_192": 6,
+          "truncated_192_pct": 0.03425439598081754
+        },
+        "test": {
+          "rows": 17516,
+          "length_mean": 14.40414478191368,
+          "p50": 10.0,
+          "p90": 26.0,
+          "p95": 37.0,
+          "p99": 75.0,
+          "max": 298,
+          "truncated_128": 25,
+          "truncated_128_pct": 0.14272664992007308,
+          "truncated_192": 5,
+          "truncated_192_pct": 0.028545329984014618
+        }
+      }
+    },
+    "kazbert": {
+      "model_id": "Eraly-ml/KazBERT",
+      "splits": {
+        "train": {
+          "rows": 140126,
+          "length_mean": 15.812675734695917,
+          "p50": 11.0,
+          "p90": 30.0,
+          "p95": 42.0,
+          "p99": 83.0,
+          "max": 457,
+          "truncated_128": 262,
+          "truncated_128_pct": 0.1869745800208384,
+          "truncated_192": 38,
+          "truncated_192_pct": 0.027118450537373506
+        },
+        "valid": {
+          "rows": 17516,
+          "length_mean": 16.029744233843342,
+          "p50": 11.0,
+          "p90": 30.0,
+          "p95": 42.0,
+          "p99": 85.0,
+          "max": 259,
+          "truncated_128": 25,
+          "truncated_128_pct": 0.14272664992007308,
+          "truncated_192": 2,
+          "truncated_192_pct": 0.011418131993605847
+        },
+        "test": {
+          "rows": 17516,
+          "length_mean": 15.689940625713634,
+          "p50": 11.0,
+          "p90": 30.0,
+          "p95": 41.0,
+          "p99": 83.0,
+          "max": 307,
+          "truncated_128": 30,
+          "truncated_128_pct": 0.1712719799040877,
+          "truncated_192": 2,
+          "truncated_192_pct": 0.011418131993605847
+        }
+      }
+    }
+  }
+}

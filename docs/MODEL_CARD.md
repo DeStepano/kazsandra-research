@@ -22,7 +22,19 @@
 - No learned weights; equal softmax averaging.
 - Class bias selected on validation only.
 - Official test macro-F1: 0.41630; 95% bootstrap CI [0.40608, 0.42649] (n=10,000).
+- Group bootstrap by normalized text: [0.40626, 0.42624] (n=10,000).
 - `best_by_valid` variant without mBERT: 0.41250.
+
+## Selection protocol and caveat
+
+Bias calibration was performed on validation only. The composition of `all6`
+was compared after test results had already been inspected in earlier
+experiments, so it is **not** a clean pre-registered selection. The primary
+conservative result is therefore `best_by_valid` at **0.41250**, selected on
+validation. `all6` at **0.41630** is reported as an additional all-model
+sensitivity result, not as the primary method. The raw all6 result before
+bias calibration is **0.40347**. All three views should appear in the report so
+the selection history is explicit.
 
 ## Negative results
 
