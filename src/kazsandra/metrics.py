@@ -14,9 +14,10 @@ def confusion_matrix(y_true, y_pred, num_classes: int = NUM_CLASSES) -> np.ndarr
         raise ValueError(f"shape mismatch: {y_true.shape} != {y_pred.shape}")
     if y_true.size == 0:
         return np.zeros((num_classes, num_classes), dtype=np.int64)
+    for name, arr in (("y_true", y_true), ("y_pred", y_pred)):
+        if arr.size and (arr.min() < 0 or arr.max() >= num_classes):
+            raise ValueError(f"{name} labels must be in [0, {num_classes})")
     flat = y_true * num_classes + y_pred
-    if flat.min() < 0 or flat.max() >= num_classes * num_classes:
-        raise ValueError("labels must be in [0, num_classes)")
     return np.bincount(flat, minlength=num_classes * num_classes).reshape(
         num_classes, num_classes
     )
@@ -79,20 +80,29 @@ def tune_bias(
     logits,
     rounds: int = 4,
     grid=np.arange(-2.0, 2.01, 0.1),
+    num_classes: int = NUM_CLASSES,
 ) -> tuple[np.ndarray, float]:
+    """Tune per-class logit biases by coordinate search.
+
+    Validation data only; never pass test data.
+    """
     y_true = np.asarray(y_true, dtype=np.int64)
     logits = np.asarray(logits, dtype=np.float64)
     if logits.ndim != 2:
         raise ValueError("logits must be 2-D")
+    if logits.shape[1] != num_classes:
+        raise ValueError(
+            f"logits must have {num_classes} columns, got {logits.shape[1]}"
+        )
     bias = np.zeros(logits.shape[1], dtype=np.float64)
-    best = -1.0
-    best_bias = bias.copy()
+    best = macro_f1(y_true, logits.argmax(axis=1), num_classes)
+    best_bias = np.zeros(logits.shape[1], dtype=np.float64)
     for _ in range(rounds):
         for c in range(logits.shape[1]):
             base = bias[c]
             for delta in grid:
                 bias[c] = base + float(delta)
-                score = macro_f1(y_true, (logits + bias).argmax(axis=1))
+                score = macro_f1(y_true, (logits + bias).argmax(axis=1), num_classes)
                 if score > best:
                     best = score
                     best_bias = bias.copy()
@@ -104,6 +114,10 @@ def tune_bias(
 def bootstrap_ci(y_true, y_pred, n: int = 1000, seed: int = 42) -> dict:
     y_true = np.asarray(y_true, dtype=np.int64)
     y_pred = np.asarray(y_pred, dtype=np.int64)
+    if len(y_pred) != len(y_true):
+        raise ValueError(
+            f"y_pred length {len(y_pred)} != y_true length {len(y_true)}"
+        )
     rng = np.random.default_rng(seed)
     scores = np.empty(n, dtype=np.float64)
     for i in range(n):
@@ -120,6 +134,14 @@ def paired_bootstrap(y_true, pred_a, pred_b, n: int = 1000, seed: int = 42) -> d
     y_true = np.asarray(y_true, dtype=np.int64)
     pred_a = np.asarray(pred_a, dtype=np.int64)
     pred_b = np.asarray(pred_b, dtype=np.int64)
+    if len(pred_a) != len(y_true):
+        raise ValueError(
+            f"pred_a length {len(pred_a)} != y_true length {len(y_true)}"
+        )
+    if len(pred_b) != len(y_true):
+        raise ValueError(
+            f"pred_b length {len(pred_b)} != y_true length {len(y_true)}"
+        )
     rng = np.random.default_rng(seed)
     deltas = np.empty(n, dtype=np.float64)
     for i in range(n):
