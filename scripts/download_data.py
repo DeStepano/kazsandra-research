@@ -4,9 +4,12 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import urllib.request
 import zipfile
 from pathlib import Path
+
+from kazsandra.constants import OFFICIAL_ROWS, SPLIT_FILES
 
 BASE_URL = "https://raw.githubusercontent.com/IS2AI/KazSAnDRA/main/dataset/"
 FILES = {
@@ -14,6 +17,30 @@ FILES = {
     "valid": "09_sc_valid.zip",
     "test": "10_sc_test.zip",
 }
+
+
+def extract_csv(
+    archive_path: str | Path,
+    split: str,
+    out_dir: str | Path,
+    expected_rows: int | None = None,
+) -> Path:
+    """Extract a split CSV to its canonical name and verify its row count."""
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    target = out / SPLIT_FILES[split]
+    with zipfile.ZipFile(archive_path) as zf:
+        csv_name = next(name for name in zf.namelist() if name.endswith(".csv"))
+        target.write_bytes(zf.read(csv_name))
+    if expected_rows is not None:
+        with target.open(newline="", encoding="utf-8") as handle:
+            rows = sum(1 for _ in csv.reader(handle)) - 1
+        if rows != expected_rows:
+            raise ValueError(
+                f"{split} split row-count mismatch: expected {expected_rows}, "
+                f"found {rows} in {target}"
+            )
+    return target
 
 
 def download_data(out_dir: str) -> None:
@@ -27,11 +54,10 @@ def download_data(out_dir: str) -> None:
             )
             with urllib.request.urlopen(request, timeout=180) as response:
                 archive.write_bytes(response.read())
-        with zipfile.ZipFile(archive) as zf:
-            csv_name = next(name for name in zf.namelist() if name.endswith(".csv"))
-            target = out / f"{split}.csv"
-            target.write_bytes(zf.read(csv_name))
-            print(f"extracted {target}")
+        target = extract_csv(
+            archive, split, out, expected_rows=OFFICIAL_ROWS[split]
+        )
+        print(f"extracted {target}")
 
 
 def main() -> None:
