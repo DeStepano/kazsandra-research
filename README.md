@@ -5,20 +5,61 @@ Reproducible research on five-class score classification for KazSAnDRA
 
 - Dataset: official SC splits 140,126 / 17,516 / 17,516; CC-BY-4.0.
 - Primary metric: macro-F1 on the official 17,516-row test split.
-- Published five-class reference: 0.39 macro-F1 (LREC-COLING 2024).
-- Status: Phase 1 audit and reproducible foundation.
 
-Requires Python 3.10+.
+## Current Phase 1 result
 
-This repository does not ship raw data or model weights. Run
-`python scripts/download_data.py` to obtain the three official CSV files.
+| Model | Test raw macro-F1 | Test tuned macro-F1 |
+|---|---:|---:|
+| XLM-R-base | 0.39075 | 0.40191 |
+| mDeBERTa-v3-base CE | 0.39922 | 0.40416 |
+| all6 softmax ensemble | 0.40347 | **0.41630** |
+| best-by-valid ensemble | 0.39668 | 0.41250 |
 
-## Install and test
+Published five-class reference: **0.39** macro-F1 (Yeshpanov & Varol,
+LREC-COLING 2024). The 0.41630 result is a potential new five-class SotA; the
+validation-selected 0.41250 is the conservative view. Raw all6 already exceeds
+0.39 without calibration.
+
+Deduplication sensitivity: on the 16,854-row cross-split-deduplicated test the
+all6 ensemble scores **0.42392** and XLM-R-base 0.40811; strict within-test
+dedup (16,829 rows) gives all6 **0.42431**. These are audit checks, not the
+official benchmark.
+
+## Setup
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install -e ".[dev]"
+pip install -e ".[dev]"
 python scripts/download_data.py
+```
+
+## Reproduce the audit
+
+```bash
+python scripts/check_data.py
+python scripts/audit_current.py
+python scripts/evaluate_final.py
 python -m pytest
 ```
+
+## Data and weights
+
+Raw KazSAnDRA data and fine-tuned weights are not committed. Download the
+official SC splits with `scripts/download_data.py`. The Kaggle reproduction
+kernel is under `kaggle/xlmr-repro/`; the token is read from
+`KAGGLE_API_TOKEN` and is never committed.
+
+## Documentation
+
+- [Dataset card](docs/DATASET_CARD.md)
+- [Model card](docs/MODEL_CARD.md)
+- [Experiment log](docs/EXPERIMENT_LOG.md)
+- [Research summary](docs/RESEARCH_SUMMARY.md)
+- [Experiment index (CSV)](results/metrics/experiment_log.csv)
+
+## Status
+
+Phase 1: audit and reproducible foundation. Phase 2 will cover Kazakh-specific
+models and ordinal classification; Phase 3 will cover the final ensemble,
+error analysis, and the PDF report.
