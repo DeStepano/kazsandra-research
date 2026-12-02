@@ -43,6 +43,11 @@ def test_extract_csv_writes_canonical_filename(tmp_path):
 
 def test_extract_csv_rejects_row_count_mismatch(tmp_path):
     archive = _make_archive(tmp_path, "text,label\na,0\nb,1\nc,2\n")
+    target = tmp_path / SPLIT_FILES["valid"]
+    target.write_text("stale,label\nx,9\n", encoding="utf-8")
 
     with pytest.raises(ValueError, match="row-count mismatch"):
         downloader.extract_csv(archive, "valid", tmp_path, expected_rows=4)
+
+    assert not target.exists()
+    assert not (tmp_path / (target.name + ".tmp")).exists()

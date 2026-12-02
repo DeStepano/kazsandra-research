@@ -29,17 +29,25 @@ def extract_csv(
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     target = out / SPLIT_FILES[split]
-    with zipfile.ZipFile(archive_path) as zf:
-        csv_name = next(name for name in zf.namelist() if name.endswith(".csv"))
-        target.write_bytes(zf.read(csv_name))
-    if expected_rows is not None:
-        with target.open(newline="", encoding="utf-8") as handle:
-            rows = sum(1 for _ in csv.reader(handle)) - 1
-        if rows != expected_rows:
-            raise ValueError(
-                f"{split} split row-count mismatch: expected {expected_rows}, "
-                f"found {rows} in {target}"
-            )
+    temp = target.with_name(target.name + ".tmp")
+    try:
+        with zipfile.ZipFile(archive_path) as zf:
+            csv_name = next(name for name in zf.namelist() if name.endswith(".csv"))
+            temp.write_bytes(zf.read(csv_name))
+        if expected_rows is not None:
+            with temp.open(newline="", encoding="utf-8") as handle:
+                rows = sum(1 for _ in csv.reader(handle)) - 1
+            if rows != expected_rows:
+                temp.unlink(missing_ok=True)
+                target.unlink(missing_ok=True)
+                raise ValueError(
+                    f"{split} split row-count mismatch: expected {expected_rows}, "
+                    f"found {rows} in {target}"
+                )
+        temp.replace(target)
+    except Exception:
+        temp.unlink(missing_ok=True)
+        raise
     return target
 
 
