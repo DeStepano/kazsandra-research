@@ -30,6 +30,8 @@ from transformers import (
     get_linear_schedule_with_warmup,
 )
 
+# Runtime source of truth. `configs/xlmr_repro.yaml` is the human-readable
+# contract and must stay in sync with these values; tests enforce the match.
 CONFIG = {
     "name": "xlmr_repro",
     "model_name": "/kaggle/input/xlm-roberta-base",
@@ -57,6 +59,9 @@ FILES = {
     "test": ("10_sc_test/10_sc_test.csv", "10_sc_test.csv"),
 }
 
+NUM_CLASSES = 5
+OFFICIAL_ROWS = {"train": 140126, "valid": 17516, "test": 17516}
+
 
 def load_config() -> dict:
     config_path = os.environ.get("KAZSANDRA_CONFIG")
@@ -74,7 +79,7 @@ def set_seed(seed: int) -> None:
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
-        torch.backends.cudnn.benchmark = True
+        torch.backends.cudnn.benchmark = False
 
 
 def load_splits(config: dict) -> dict[str, pd.DataFrame]:
@@ -87,7 +92,19 @@ def load_splits(config: dict) -> dict[str, pd.DataFrame]:
         if not path.exists():
             raise FileNotFoundError(f"missing {split}: {path}")
         frame = pd.read_csv(path)
+        expected_rows = OFFICIAL_ROWS[split]
+        if len(frame) != expected_rows:
+            raise ValueError(
+                f"{split}: expected {expected_rows} rows, found {len(frame)} "
+                f"in {path}"
+            )
         frame["label"] = frame["label"].astype(int)
+        unknown = sorted(set(frame["label"].unique()) - set(range(NUM_CLASSES)))
+        if unknown:
+            raise ValueError(
+                f"{split}: labels must be in 0..{NUM_CLASSES - 1}, "
+                f"found {unknown}"
+            )
         text_col = config["text_col"] if config["text_col"] in frame.columns else "text"
         frame["text"] = frame[text_col].fillna(frame["text"]).astype(str)
         splits[split] = frame
@@ -112,6 +129,11 @@ def make_optimizer(model, config: dict):
 
 def main() -> None:
     config = load_config()
+    if config["class_weight_mode"] != "none":
+        raise ValueError(
+            "this reproduction supports only class_weight_mode='none', "
+            f"got {config['class_weight_mode']!r}"
+        )
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print("device:", device, flush=True)
     if device.type != "cuda":
@@ -119,18 +141,23 @@ def main() -> None:
         sys.exit(2)
     print("gpu:", torch.cuda.get_device_name(0), flush=True)
     set_seed(int(config["seed"]))
+    output_dir = Path(config["output_dir"])
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     splits = load_splits(config)
     train, valid, test = splits["train"], splits["valid"], splits["test"]
     model_path = Path(config["model_name"])
-    model_name = (
-        str(model_path)
-        if (model_path / "config.json").exists()
-        else "FacebookAI/xlm-roberta-base"
-    )
-    print("model_name:", model_name, flush=True)
+    model_config = model_path / "config.json"
+    if not model_config.exists():
+        raise FileNotFoundError(
+            f"expected local XLM-R model at {model_config}; "
+            "internet is disabled and no Hub fallback is allowed"
+        )
+    print("model_name:", model_path, flush=True)
 
-    tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=True)
+    tokenizer = AutoTokenizer.from_pretrained(
+        str(model_path), use_fast=True, local_files_only=True
+    )
     print("tokenizer loaded", flush=True)
 
     def encode(frame):
@@ -162,7 +189,7 @@ def main() -> None:
     test_loader = make_loader(test, int(config["eval_batch_size"]), False)
 
     model = AutoModelForSequenceClassification.from_pretrained(
-        model_name, num_labels=5
+        str(model_path), num_labels=NUM_CLASSES, local_files_only=True
     ).to(device)
     model = model.float()
     optimizer = make_optimizer(model, config)
@@ -173,13 +200,18 @@ def main() -> None:
         num_training_steps=total_steps,
     )
     use_amp = bool(config["amp"]) and device.type == "cuda"
-    scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+    if hasattr(torch.amp, "GradScaler"):
+        scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+    else:
+        scaler = torch.cuda.amp.GradScaler(enabled=use_amp)
     criterion = torch.nn.CrossEntropyLoss(
         label_smoothing=float(config["label_smoothing"])
     )
 
     def autocast():
-        return torch.amp.autocast("cuda", enabled=use_amp)
+        if hasattr(torch.amp, "autocast"):
+            return torch.amp.autocast("cuda", enabled=use_amp)
+        return torch.cuda.amp.autocast(enabled=use_amp)
 
     def evaluate(loader):
         model.eval()
@@ -264,10 +296,8 @@ def main() -> None:
         model.load_state_dict(best["state"])
         print("best epoch:", best["epoch"], "best val macro_f1:", best["macro_f1"])
         if config["save_state"]:
-            torch.save(best["state"], Path(config["output_dir"]) / "best_state.pt")
+            torch.save(best["state"], output_dir / "best_state.pt")
 
-    output_dir = Path(config["output_dir"])
-    output_dir.mkdir(parents=True, exist_ok=True)
     for split, loader in [("valid", valid_loader), ("test", test_loader)]:
         metrics = evaluate(loader)
         print(f"\n=== {split} ===")
