@@ -1,13 +1,23 @@
 import json
+import shutil
 import subprocess
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 METRICS_DIR = ROOT / "results" / "metrics"
 FORBIDDEN_KEYS = {"text", "class2_examples_test", "rating_leak_examples"}
 FORBIDDEN_SECRET_TOKENS = ("KGAT_", "KAGGLE_KEY=", "kaggle_api_token")
-FORBIDDEN_DOC_MARKERS = ("/Users/", "Desktop/NLP", "/tmp/", "KGAT_", "kaggle_api_token")
-FORBIDDEN_TRACKED_DIRS = {"data", "hf", ".kaggle"}
+FORBIDDEN_DOC_MARKERS = (
+    "/Users/",
+    "Desktop/NLP",
+    "/tmp/",
+    "KGAT_",
+    "kaggle_api_token",
+    "stepandem",
+)
+FORBIDDEN_TRACKED_DIRS = {"data", "hf", ".kaggle", ".superpowers", "weights"}
 FORBIDDEN_TRACKED_SUFFIXES = {".pt", ".bin", ".safetensors", ".onnx"}
 FORBIDDEN_TRACKED_NAMES = {"kaggle.json", "kaggle_api_token"}
 SCAN_SKIP_DIRS = {
@@ -76,8 +86,11 @@ def test_no_kaggle_secret_is_tracked():
 
 
 def _tracked_files():
+    git = shutil.which("git")
+    if git is None or not (ROOT / ".git").exists():
+        pytest.skip("git is unavailable; skipping tracked-file guard")
     result = subprocess.run(
-        ["git", "ls-files", "-z"],
+        [git, "ls-files", "-z"],
         cwd=ROOT,
         check=True,
         capture_output=True,
@@ -123,3 +136,16 @@ def test_public_docs_do_not_expose_local_absolute_paths():
                 offenders.append(f"{path.relative_to(ROOT)}: {marker}")
 
     assert not offenders, f"local paths or secrets in public docs: {offenders}"
+
+
+def test_tracked_superpowers_content_has_no_secrets():
+    leaks = []
+    for relative in _tracked_files():
+        if ".superpowers" not in relative.parts:
+            continue
+        text = (ROOT / relative).read_text(errors="ignore")
+        for token in FORBIDDEN_SECRET_TOKENS:
+            if token in text:
+                leaks.append(f"{relative}: {token}")
+
+    assert not leaks, f"secret-like tokens in tracked .superpowers: {leaks}"

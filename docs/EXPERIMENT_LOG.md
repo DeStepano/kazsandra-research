@@ -2,6 +2,8 @@
 
 Технический журнал проекта по NLP. Фиксируем гипотезы, запуски, метрики, причины неудач и решения. Это не финальный отчёт, а рабочая история, из которой потом собираются Related Work, описание подхода и ablation-таблицы.
 
+> **Историческая запись (важно).** Это рабочий журнал, а не финальный отчёт. Ранние формулировки о «побитом SotA» и о прибавке за SotA устарели (superseded) и не являются текущим заявлением. Актуальный статус: **потенциальный новый SotA** в 5-class постановке, официальный all6 ensemble — **0.41630**, консервативная validation-selected оценка (best-by-valid) — **0.41250**. Заявление остаётся потенциальным до внешнего подтверждения; в публичных документах нет grading-арифметики.
+
 - Дата создания: 2026-12-01
 - Дедлайн курсового: 2026-12-20
 - Окружение: MacBook Air M1 16 GB только для анализа и Kaggle API; обучение только на Kaggle GPU T4 x2.
@@ -27,7 +29,7 @@
 
 Требования:
 
-- published previous art на этом датасете по этой задаче, чтобы можно было претендовать на +25;
+- published previous art на этом датасете по этой задаче, чтобы можно было претендовать на потенциальный новый SotA;
 - достаточно популярный датасет, а не нишевый;
 - открытые данные и лицензия;
 - реальная возможность побить опубликованный SotA на Kaggle T4;
@@ -47,11 +49,11 @@
 
 Решение: **KazSAnDRA, score classification (5 классов)**. Задача — предсказать рейтинг 1–5 по казахскому отзыву. Метрика — macro-F1, потому что классы сильно разбалансированы.
 
-Почему +25 реалистичен:
+Почему потенциальный новый SotA реалистичен:
 
 - previous art: Yeshpanov & Varol, LREC-COLING 2024, «KazSAnDRA: Kazakh Sentiment Analysis Dataset of Reviews and Attitudes», pp. 9656–9665; лучший 5-class macro-F1 = **0.39**.
 - 2026-работы не закрывают 5-class SotA: IJCT-2026 заявляет 88.1% accuracy, но это 3 класса negative/neutral/positive, neutral F1 = 0; GPT/Gemini-2026 — бинарная polarity-выборка; reproducibility package 2026 не новый SotA.
-- +15 не планируем: своей разметки нет. 35 базы + 25 = 60.
+- Дополнительную разметку не планируем: своей разметки нет; цель — превзойти published 0.39 на существующих данных.
 
 ## 3. Данные
 
@@ -123,7 +125,7 @@ Tuned confusion matrix:
 
 Файл: `<workdir>/base_out/final_metrics_tuned.json`. Артефакты base v7: `valid/test_logits.npy`, `valid/test_labels.npy`, отчёты, метрики; `best_state.pt` 1.1 ГБ не скачался (обрыв), но для threshold tuning не нужен.
 
-Вывод: **0.40191 > 0.39**, то есть 5-class SotA 2024 побит. +25 за SotA на задаче с published previous art фактически обеспечен; small model достаточно.
+Вывод (ранний, superseded): **0.40191 > 0.39** — результат выше published 0.39, но заявление о побитом SotA преждевременно. Текущий статус — потенциальный новый SotA (кандидат), см. баннер; small model достаточно.
 
 ## 6. Large XLM-R: почему не пошёл
 
@@ -263,10 +265,10 @@ Kernel: `<kaggle-user>/kazsandra-seeds-mbert`, status RUNNING (v2). Модели
 
 - Лучший по valid: **base+123+2024+mbert+no_weights**, valid 0.42260; test raw 0.40010, tuned **0.40646**; accuracy 0.74989; weighted 0.74754.
 - `base+123+2024+no_weights` имеет самый высокий test 0.41358, но valid 0.42111 ниже; выбирать его по test нельзя — это test leakage. В отчёте он идёт как observed upper variant, не как финал.
-- 95% bootstrap CI (1000 ресэмплов): base tuned [0.39193, 0.41210]; ensemble tuned [0.39739, 0.41647]. Нижняя граница ensemble выше 0.39, то есть SotA-преимущество сохраняется и в bootstrap.
+- 95% bootstrap CI (1000 ресэмплов): base tuned [0.39193, 0.41210]; ensemble tuned [0.39739, 0.41647]. Нижняя граница ensemble выше 0.39, то есть преимущество над published 0.39 сохраняется и в bootstrap.
 - Ensemble лучше base по macro-F1, accuracy и weighted-F1; per-class F1: 0.5834, 0.1479, 0.1518, 0.2691, 0.8801. Для класса 2 per-class ниже base, поэтому «лучше по всем метрикам» не заявляем.
 - Per-class base → ensemble: 0.5717→0.5834; 0.1256→0.1479; 0.2069→0.1518; 0.2358→0.2691; 0.8696→0.8801. Итог: 4 из 5 классов лучше, class 2 единственный просел; macro/accuracy/weighted при этом выше.
-- Итог: **финальный SotA — ensemble 0.40646 test macro-F1**, +0.00455 к base; 35 + 25 = 60.
+- Итог (ранний, superseded): ensemble 0.40646 test macro-F1, +0.00455 к base; это промежуточный кандидат, а не подтверждённый SotA (см. баннер и E12).
 
 ### 7.6. CE-medium: mDeBERTa-base CE + XLM-R 192 CE
 
@@ -278,13 +280,13 @@ Kernel: `<kaggle-user>/kazsandra-seeds-mbert`, status RUNNING (v2). Модели
 
 ## 8. Индекс экспериментов
 
-`results/metrics/experiment_log.csv` — компактный Phase 1 view: его `id` не совпадает с номерами E в журнале; точное соответствие задаёт колонка `journal_ref`.
+`results/metrics/experiment_log.csv` — компактный Phase 1 view: его `id` не совпадает с номерами E в журнале. Колонка `journal_ref` указывает на ближайший раздел/эксперимент журнала; соответствие приблизительное, а для best-by-valid указан раздел `7.6`.
 
 | ID | Дата | Эксперимент | Конфиг | Valid macro-F1 | Test macro-F1 | Статус | Вывод |
 |---|---|---|---:|---:|---|---|
 | E0 | 2026-11-27 | Выбор датасета | — | — | — | done | KazSAnDRA |
 | E1 | 2026-11-30 | Base v7 | XLM-R-base, 5e, weights, AMP | 0.39227 | 0.39075 | done | база |
-| E2 | 2026-11-30 | Threshold tuning | valid-only bias | 0.41269 | **0.40191** | done | SotA |
+| E2 | 2026-11-30 | Threshold tuning | valid-only bias | 0.41269 | **0.40191** | done | потенциальный SotA |
 | E3 | 2026-12-01 | Large v1–v4 | XLM-R-large, AMP | — | 0.1678 | done | negative |
 | E4 | 2026-12-01 | Large diagnostic | FP32, no AMP, 1k steps | — | — | done | majority collapse |
 | E5 | 2026-12-01 | seed_123 | XLM-R-base, 5e | 0.3966 | 0.3883 / 0.3981 | done | чуть хуже base; в ensemble |
@@ -294,7 +296,7 @@ Kernel: `<kaggle-user>/kazsandra-seeds-mbert`, status RUNNING (v2). Модели
 | E9 | 2026-12-01 | Ensemble | softmax + threshold | 0.4226 | 0.4001 / 0.40646 | done | all5; CI [0.39739, 0.41647] |
 | E10 | 2026-12-01 | mDeBERTa CE | mDeBERTa-base, CE, 5e | 0.3956 | 0.39922 / 0.40416 | done | focal был плох; CE хорош |
 | E11 | 2026-12-01 | XLM-R 192 CE | XLM-R-base, max_len 192 | 0.1678 | 0.1678 / 0.1678 | done | failed; discard |
-| E12 | 2026-12-01 | all6 ensemble | softmax + threshold | 0.42316 | 0.40347 / **0.41630** | done | финальный SotA; CI [0.40542, 0.42672] |
+| E12 | 2026-12-01 | all6 ensemble | softmax + threshold | 0.42316 | 0.40347 / **0.41630** | done | потенциальный новый SotA (кандидат); CI [0.40542, 0.42672] |
 | E13 | — | Repo/report | — | — | — | pending | сдача |
 
 ## 9. Причины неудач и уроки
@@ -304,7 +306,7 @@ Kernel: `<kaggle-user>/kazsandra-seeds-mbert`, status RUNNING (v2). Модели
 3. **AMP/FP16 нужно проверять.** v2 упал на `unscale FP16 gradients`; large v4 мог страдать от AMP. Диагностика с `amp=False` обязательна.
 4. **Диагностика важнее догадок.** `grad_norm`, `logit_std`, `encoder_delta` показали, что модель обновляется, но macro деградирует. Без этого можно было потратить ещё 6 часов.
 5. **Threshold tuning — только valid.** Bias подбирается на valid, test трогаем один раз; иначе это leakage.
-6. **SotA-запас.** 0.40191 vs 0.39 — небольшой margin; поэтому нужны seed ensemble и bootstrap CI, чтобы +25 выглядел убедительно.
+6. **SotA-запас.** 0.40191 vs 0.39 — небольшой margin; поэтому нужны seed ensemble и bootstrap CI, чтобы запас над published 0.39 выглядел убедительно.
 7. **Large — честный negative.** В отчёте его можно показать как competitive approach и объяснить majority collapse; это лучше, чем скрывать.
 8. **Kaggle status бывает stale.** Diagnostic показывал QUEUED, но output уже был; проверять output, а не только status.
 9. **Секреты.** Kaggle token не коммитим; CLI использует env + dummy `kaggle.json`; в репозитории только инструкция.
@@ -314,7 +316,7 @@ Kernel: `<kaggle-user>/kazsandra-seeds-mbert`, status RUNNING (v2). Модели
 
 1. [done] `<kaggle-user>/kazsandra-seeds-mbert` v2 завершён; logits и метрики скачаны.
 2. [done] Softmax ensemble собран; threshold на valid, test один раз.
-3. [done] Bootstrap CI: base [0.39193, 0.41210]; all6 ensemble [0.40542, 0.42672]; финальный SotA — all6, 0.41630; best-by-valid 0.41250.
+3. [done] Bootstrap CI: base [0.39193, 0.41210]; all6 ensemble [0.40542, 0.42672]; потенциальный SotA-кандидат — all6, 0.41630; best-by-valid 0.41250.
 4. [done] mBERT и no_weights добавлены в таблицу конкурентных подходов/ablation.
 5. Собрать репозиторий: README, `scripts/download_data.py`, конфиги, тесты, метрики, `EXPERIMENT_LOG.md`.
 6. Написать PDF-отчёт по Overleaf-шаблону; нужен PDF/zip шаблона.
@@ -354,7 +356,7 @@ export KAGGLE_API_TOKEN  # set in your shell from a secret store; never commit i
 
 ## 12. Открытые вопросы
 
-- Засчитают ли +25 при threshold-tuned результате, а не только raw? В отчёте показываем оба: raw 0.39075 и tuned 0.40191.
+- Будет ли засчитан новый SotA при threshold-tuned результате, а не только raw? В отчёте показываем оба: raw 0.39075 и tuned 0.40191.
 - Нужен ли отдельный эксперимент с focal loss/ordinal, если seed ensemble не даст заметного прироста? Решим после результатов.
 - Где взять Overleaf-шаблон в PDF/zip? Ссылка программно не открывается; нужен файл от пользователя.
 - Включать ли negative large в основной отчёт или только в appendix? Скорее в раздел competitive approaches с объяснением.
@@ -479,7 +481,7 @@ export KAGGLE_API_TOKEN  # set in your shell from a secret store; never commit i
 - Правильный следующий шаг: **без focal**, CE + class weights; mDeBERTa-base CE и XLM-R 192 CE; затем ensemble с base/seed/mBERT/no_weights.
 - Если RemBERT full не даст ≥0.39, не добавляем; fallback — mDeBERTa-v3-base / XLM-R-base focal.
 - Fallback: `mDeBERTa-v3-base` и/или XLM-R-base с focal (по ~1.8 ч) + ensemble.
-- Цель — побить 0.40646; published SotA 0.39; +25 уже есть, но хочется запас.
+- Цель — побить 0.40646; published SotA 0.39; результат уже выше, но хочется запас.
 
 ### 15.7. Что сохраняем из моделей
 
@@ -494,7 +496,7 @@ export KAGGLE_API_TOKEN  # set in your shell from a secret store; never commit i
 
 ### 16.1. Можно ли брать эту постановку
 
-Да. Это официальная **score classification** KazSAnDRA: 5 классов (1–5), официальные `06/09/10` splits, primary metric — **macro-F1**. Именно в этой постановке есть published previous art: Yeshpanov & Varol, LREC-COLING 2024, 5-class macro-F1 0.39. Поэтому +25 за SotA на задаче с previous art обоснован.
+Да. Это официальная **score classification** KazSAnDRA: 5 классов (1–5), официальные `06/09/10` splits, primary metric — **macro-F1**. Именно в этой постановке есть published previous art: Yeshpanov & Varol, LREC-COLING 2024, 5-class macro-F1 0.39. Поэтому заявка на потенциальный новый SotA на задаче с previous art обоснована.
 
 Важно: 2026-работы с 88.1% accuracy и 0.8157 F1 — это **binary/3-class** постановки; их нельзя ставить в одну таблицу с 5-class macro-F1. В Related Work они идут как «другие постановки», а не как конкуренты по нашей метрике.
 
@@ -506,7 +508,7 @@ export KAGGLE_API_TOKEN  # set in your shell from a secret store; never commit i
 - secondary: accuracy, weighted-F1, per-class F1, confusion matrix.
 - ordinal MAE/QWK — только как дополнительная диагностика; published previous art по ним нет, SotA не заявляем.
 
-Threshold tuning и ensemble могут улучшить сразу macro-F1 и accuracy (у base tuned accuracy 0.73196), но per-class F1 для редких классов 1–3 может колебаться. Поэтому отчёт: primary SotA по macro-F1, остальные метрики — как supporting evidence, без заявления «лучше по всем».
+Threshold tuning и ensemble могут улучшить сразу macro-F1 и accuracy (у base tuned accuracy 0.73196), но per-class F1 для редких классов 1–3 может колебаться. Поэтому отчёт: primary-заявка (потенциальный SotA) по macro-F1, остальные метрики — как supporting evidence, без заявления «лучше по всем».
 
 ### 16.3. Сколько работ и какая последняя
 
