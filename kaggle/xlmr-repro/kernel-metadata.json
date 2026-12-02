@@ -1,0 +1,16 @@
+{
+  "id": "stepandem/kazsandra-xlmr-repro",
+  "title": "kazsandra-xlmr-repro",
+  "code_file": "reproduce_xlmr.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": false,
+  "competition_sources": [],
+  "dataset_sources": [
+    "stepandem/kazsandra-score-data",
+    "stepandem/xlm-roberta-base"
+  ],
+  "kernel_sources": []
+}
