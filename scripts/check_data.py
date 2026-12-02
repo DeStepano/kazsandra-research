@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from kazsandra.constants import RATING_BY_CLASS
 from kazsandra.data import (
     class_counts,
     class_weights,
@@ -22,7 +23,10 @@ def main() -> None:
     splits = load_splits(DATA)
     validate_official_splits(splits)
     OUT.mkdir(parents=True, exist_ok=True)
-    audit = {"label_mapping": {str(i): i + 1 for i in range(5)}, "splits": {}}
+    audit = {
+        "label_mapping": {str(k): v for k, v in RATING_BY_CLASS.items()},
+        "splits": {},
+    }
     for split, frame in splits.items():
         counts = class_counts(frame)
         audit["splits"][split] = {
@@ -41,7 +45,7 @@ def main() -> None:
             else {},
         }
     target = OUT / "data_integrity.json"
-    target.write_text(json.dumps(audit, indent=2, ensure_ascii=False))
+    target.write_text(json.dumps(audit, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(audit["splits"]["test"], indent=2, ensure_ascii=False))
     print(f"saved {target}")
 

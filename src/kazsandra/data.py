@@ -17,10 +17,17 @@ def load_split(path: str | Path, text_col: str = "text_cleaned") -> pd.DataFrame
     if "label" not in df.columns:
         raise ValueError(f"{path} has no label column")
     df["label"] = df["label"].astype(int)
-    if "text" not in df.columns:
-        raise ValueError(f"{path} has no text column")
-    source_col = text_col if text_col in df.columns else "text"
-    df["text"] = df[source_col].fillna(df["text"]).astype(str)
+    cleaned = text_col if text_col in df.columns else None
+    raw = "text" if "text" in df.columns else None
+    if cleaned is None and raw is None:
+        raise ValueError(f"{path} has neither {text_col!r} nor 'text' column")
+    if cleaned is None:
+        values = df[raw]
+    elif raw is None:
+        values = df[cleaned]
+    else:
+        values = df[cleaned].astype(object).fillna(df[raw])
+    df["text"] = values.astype(str)
     return df
 
 
@@ -30,6 +37,9 @@ def load_splits(data_dir: str | Path) -> dict[str, pd.DataFrame]:
 
 
 def validate_official_splits(splits: dict[str, pd.DataFrame]) -> None:
+    for split in OFFICIAL_ROWS:
+        if split not in splits:
+            raise ValueError(f"missing split: {split}")
     for split, expected in OFFICIAL_ROWS.items():
         actual = len(splits[split])
         if actual != expected:
@@ -46,22 +56,22 @@ def class_counts(df: pd.DataFrame) -> dict[int, int]:
 
 
 def class_weights(df: pd.DataFrame, mode: str = "inverse") -> dict[int, float]:
+    if mode not in {"none", "inverse", "sqrt", "effective"}:
+        raise ValueError(f"unknown class-weight mode: {mode}")
     counts = df["label"].value_counts().reindex(range(NUM_CLASSES), fill_value=0)
+    if mode == "none":
+        return {i: 1.0 for i in range(NUM_CLASSES)}
     if (counts <= 0).any():
         raise ValueError(f"all classes must be present: {counts.to_dict()}")
     counts = counts.astype(float)
     total = counts.sum()
-    if mode == "none":
-        weights = np.ones(NUM_CLASSES, dtype=np.float64)
-    elif mode == "inverse":
+    if mode == "inverse":
         weights = 1.0 / counts.to_numpy()
     elif mode == "sqrt":
         weights = 1.0 / np.sqrt(counts.to_numpy())
-    elif mode == "effective":
+    else:
         beta = (total - 1.0) / total
         weights = (1.0 - beta) / (1.0 - np.power(beta, counts.to_numpy()))
-    else:
-        raise ValueError(f"unknown class-weight mode: {mode}")
     weights = weights / weights.mean()
     return {i: float(weights[i]) for i in range(NUM_CLASSES)}
 
@@ -92,13 +102,24 @@ def dedup_test_mask(
     return (~cross & ~within).to_numpy()
 
 
-RATING_HINT = re.compile(
-    r"(?<!\d)[1-5](?!\d)\s*(?:/\s*5|из\s*5|★|⭐|звезд\w*|жұлдыз\w*)"
-    r"|\b(?:ставлю|оценка|рейтинг|баға|бағам|пять|бес|төрт|үш|екі|бір)\b"
-    r"[^.!?]{0,24}?(?<!\d)[1-5](?!\d)",
-    re.IGNORECASE,
-)
+RATING_PATTERNS = [
+    re.compile(r"(?<![\d.,-])[1-5]\s*(?:/\s*5|из\s*5)(?![\d])", re.IGNORECASE),
+    re.compile(
+        r"(?<![\d.,-])[1-5](?![\d.,])\s*"
+        r"(?:★|⭐|звезд\w*|звёзд\w*|жұлдыз\w*)",
+        re.IGNORECASE,
+    ),
+    re.compile(r"(?:★|⭐){1,5}"),
+    re.compile(
+        r"\b(?:ставлю|оценка|рейтинг|баға|бағам)\b[^.!?\n]{0,16}?"
+        r"(?<![\d.,-])[1-5](?![\d.,])(?!\s*\d{3})",
+        re.IGNORECASE,
+    ),
+]
 
 
 def mask_rating_hints(text: object) -> str:
-    return RATING_HINT.sub("___", str(text))
+    masked = str(text)
+    for pattern in RATING_PATTERNS:
+        masked = pattern.sub("___", masked)
+    return masked
