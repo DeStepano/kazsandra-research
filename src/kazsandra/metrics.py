@@ -1,0 +1,159 @@
+"""Pure-NumPy metrics used by both local audits and Kaggle experiments."""
+
+from __future__ import annotations
+
+import numpy as np
+
+from kazsandra.constants import NUM_CLASSES
+
+
+def confusion_matrix(y_true, y_pred, num_classes: int = NUM_CLASSES) -> np.ndarray:
+    y_true = np.asarray(y_true, dtype=np.int64)
+    y_pred = np.asarray(y_pred, dtype=np.int64)
+    if y_true.shape != y_pred.shape:
+        raise ValueError(f"shape mismatch: {y_true.shape} != {y_pred.shape}")
+    if y_true.size == 0:
+        return np.zeros((num_classes, num_classes), dtype=np.int64)
+    flat = y_true * num_classes + y_pred
+    if flat.min() < 0 or flat.max() >= num_classes * num_classes:
+        raise ValueError("labels must be in [0, num_classes)")
+    return np.bincount(flat, minlength=num_classes * num_classes).reshape(
+        num_classes, num_classes
+    )
+
+
+def per_class_scores(confusion: np.ndarray) -> dict:
+    tp = np.diag(confusion).astype(np.float64)
+    fp = confusion.sum(axis=0).astype(np.float64) - tp
+    fn = confusion.sum(axis=1).astype(np.float64) - tp
+    support = confusion.sum(axis=1).astype(np.int64)
+    precision = np.divide(
+        tp, tp + fp, out=np.zeros_like(tp), where=(tp + fp) > 0
+    )
+    recall = np.divide(
+        tp, tp + fn, out=np.zeros_like(tp), where=(tp + fn) > 0
+    )
+    f1 = np.divide(
+        2.0 * precision * recall,
+        precision + recall,
+        out=np.zeros_like(tp),
+        where=(precision + recall) > 0,
+    )
+    return {
+        "precision": precision,
+        "recall": recall,
+        "f1": f1,
+        "support": support,
+    }
+
+
+def report(y_true, y_pred, num_classes: int = NUM_CLASSES) -> dict:
+    cm = confusion_matrix(y_true, y_pred, num_classes)
+    scores = per_class_scores(cm)
+    total = float(cm.sum())
+    accuracy = float(np.trace(cm) / total) if total else 0.0
+    support_total = float(scores["support"].sum())
+    weighted = (
+        float(np.sum(scores["f1"] * scores["support"]) / support_total)
+        if support_total
+        else 0.0
+    )
+    return {
+        "macro_f1": float(np.mean(scores["f1"])),
+        "accuracy": accuracy,
+        "weighted_f1": weighted,
+        "per_class_f1": scores["f1"].tolist(),
+        "precision": scores["precision"].tolist(),
+        "recall": scores["recall"].tolist(),
+        "support": scores["support"].tolist(),
+        "confusion": cm.tolist(),
+    }
+
+
+def macro_f1(y_true, y_pred, num_classes: int = NUM_CLASSES) -> float:
+    return float(report(y_true, y_pred, num_classes)["macro_f1"])
+
+
+def tune_bias(
+    y_true,
+    logits,
+    rounds: int = 4,
+    grid=np.arange(-2.0, 2.01, 0.1),
+) -> tuple[np.ndarray, float]:
+    y_true = np.asarray(y_true, dtype=np.int64)
+    logits = np.asarray(logits, dtype=np.float64)
+    if logits.ndim != 2:
+        raise ValueError("logits must be 2-D")
+    bias = np.zeros(logits.shape[1], dtype=np.float64)
+    best = -1.0
+    best_bias = bias.copy()
+    for _ in range(rounds):
+        for c in range(logits.shape[1]):
+            base = bias[c]
+            for delta in grid:
+                bias[c] = base + float(delta)
+                score = macro_f1(y_true, (logits + bias).argmax(axis=1))
+                if score > best:
+                    best = score
+                    best_bias = bias.copy()
+            bias[c] = base
+        bias = best_bias.copy()
+    return bias, float(best)
+
+
+def bootstrap_ci(y_true, y_pred, n: int = 1000, seed: int = 42) -> dict:
+    y_true = np.asarray(y_true, dtype=np.int64)
+    y_pred = np.asarray(y_pred, dtype=np.int64)
+    rng = np.random.default_rng(seed)
+    scores = np.empty(n, dtype=np.float64)
+    for i in range(n):
+        idx = rng.integers(0, len(y_true), len(y_true))
+        scores[i] = macro_f1(y_true[idx], y_pred[idx])
+    return {
+        "low": float(np.percentile(scores, 2.5)),
+        "high": float(np.percentile(scores, 97.5)),
+        "sd": float(np.std(scores)),
+    }
+
+
+def paired_bootstrap(y_true, pred_a, pred_b, n: int = 1000, seed: int = 42) -> dict:
+    y_true = np.asarray(y_true, dtype=np.int64)
+    pred_a = np.asarray(pred_a, dtype=np.int64)
+    pred_b = np.asarray(pred_b, dtype=np.int64)
+    rng = np.random.default_rng(seed)
+    deltas = np.empty(n, dtype=np.float64)
+    for i in range(n):
+        idx = rng.integers(0, len(y_true), len(y_true))
+        deltas[i] = macro_f1(y_true[idx], pred_a[idx]) - macro_f1(
+            y_true[idx], pred_b[idx]
+        )
+    observed = macro_f1(y_true, pred_a) - macro_f1(y_true, pred_b)
+    return {
+        "delta": float(observed),
+        "low": float(np.percentile(deltas, 2.5)),
+        "high": float(np.percentile(deltas, 97.5)),
+        "sd": float(np.std(deltas)),
+    }
+
+
+def group_bootstrap_ci(
+    y_true, y_pred, groups, n: int = 1000, seed: int = 42
+) -> dict:
+    y_true = np.asarray(y_true, dtype=np.int64)
+    y_pred = np.asarray(y_pred, dtype=np.int64)
+    groups = np.asarray(groups)
+    if len(groups) != len(y_true):
+        raise ValueError("groups and labels must have equal length")
+    unique = np.unique(groups)
+    group_indices = [np.flatnonzero(groups == value) for value in unique]
+    rng = np.random.default_rng(seed)
+    scores = np.empty(n, dtype=np.float64)
+    for i in range(n):
+        chosen = rng.integers(0, len(unique), len(unique))
+        idx = np.concatenate([group_indices[j] for j in chosen])
+        scores[i] = macro_f1(y_true[idx], y_pred[idx])
+    return {
+        "low": float(np.percentile(scores, 2.5)),
+        "high": float(np.percentile(scores, 97.5)),
+        "sd": float(np.std(scores)),
+    }
