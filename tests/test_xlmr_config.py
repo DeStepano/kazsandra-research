@@ -65,10 +65,10 @@ def test_kernel_script_is_byte_identical_copy():
     assert SCRIPT.read_bytes() == KERNEL_SCRIPT.read_bytes()
 
 
-def test_kernel_metadata_is_offline_and_uses_local_datasets():
+def test_kernel_metadata_uses_kaggle_sources_and_internet_fallback():
     metadata = json.loads(KERNEL_METADATA.read_text(encoding="utf-8"))
     assert metadata["code_file"] == "reproduce_xlmr.py"
-    assert metadata["enable_internet"] is False
+    assert metadata["enable_internet"] is True
     assert set(metadata["dataset_sources"]) == {
         "stepandem/kazsandra-score-data",
         "stepandem/xlm-roberta-base",

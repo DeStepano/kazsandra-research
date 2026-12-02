@@ -12,6 +12,8 @@ import os
 import random
 import sys
 import time
+import urllib.request
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -59,8 +61,38 @@ FILES = {
     "test": ("10_sc_test/10_sc_test.csv", "10_sc_test.csv"),
 }
 
+BASE_URL = "https://raw.githubusercontent.com/IS2AI/KazSAnDRA/main/dataset/"
+DATA_ZIPS = {
+    "train": "06_sc_train_ib.zip",
+    "valid": "09_sc_valid.zip",
+    "test": "10_sc_test.zip",
+}
+
 NUM_CLASSES = 5
 OFFICIAL_ROWS = {"train": 140126, "valid": 17516, "test": 17516}
+
+
+def _download_splits(root: Path) -> None:
+    """Download/extract official CSVs when the Kaggle dataset is unavailable."""
+    root.mkdir(parents=True, exist_ok=True)
+    print("Kaggle data dataset unavailable; downloading from GitHub", flush=True)
+    for split, zip_name in DATA_ZIPS.items():
+        archive = root / zip_name
+        if not archive.exists():
+            part = archive.with_name(archive.name + ".part")
+            request = urllib.request.Request(
+                BASE_URL + zip_name, headers={"User-Agent": "Mozilla/5.0"}
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=300) as response:
+                    part.write_bytes(response.read())
+                part.replace(archive)
+            except Exception:
+                part.unlink(missing_ok=True)
+                raise
+        with zipfile.ZipFile(archive) as zf:
+            csv_name = next(name for name in zf.namelist() if name.endswith(".csv"))
+            (root / FILES[split][1]).write_bytes(zf.read(csv_name))
 
 
 def load_config() -> dict:
@@ -84,6 +116,12 @@ def set_seed(seed: int) -> None:
 
 def load_splits(config: dict) -> dict[str, pd.DataFrame]:
     root = Path(config["data_dir"])
+    if not all(
+        (root / relative).exists() or (root / flat).exists()
+        for relative, flat in FILES.values()
+    ):
+        root = Path(config["output_dir"]) / "kazsandra_data"
+        _download_splits(root)
     splits = {}
     for split, (relative, flat) in FILES.items():
         path = root / relative
@@ -147,16 +185,14 @@ def main() -> None:
     splits = load_splits(config)
     train, valid, test = splits["train"], splits["valid"], splits["test"]
     model_path = Path(config["model_name"])
-    model_config = model_path / "config.json"
-    if not model_config.exists():
-        raise FileNotFoundError(
-            f"expected local XLM-R model at {model_config}; "
-            "internet is disabled and no Hub fallback is allowed"
-        )
-    print("model_name:", model_path, flush=True)
+    local_only = (model_path / "config.json").exists()
+    model_name = str(model_path) if local_only else "FacebookAI/xlm-roberta-base"
+    if not local_only:
+        print("local model unavailable; using Hugging Face fallback", flush=True)
+    print("model_name:", model_name, flush=True)
 
     tokenizer = AutoTokenizer.from_pretrained(
-        str(model_path), use_fast=True, local_files_only=True
+        model_name, use_fast=True, local_files_only=local_only
     )
     print("tokenizer loaded", flush=True)
 
@@ -189,7 +225,7 @@ def main() -> None:
     test_loader = make_loader(test, int(config["eval_batch_size"]), False)
 
     model = AutoModelForSequenceClassification.from_pretrained(
-        str(model_path), num_labels=NUM_CLASSES, local_files_only=True
+        model_name, num_labels=NUM_CLASSES, local_files_only=local_only
     ).to(device)
     model = model.float()
     optimizer = make_optimizer(model, config)
