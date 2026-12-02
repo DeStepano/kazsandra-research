@@ -89,17 +89,32 @@ def add_normalized(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+CROSS_SPLIT_DEFINITION = "test rows absent from train+valid normalized text"
+STRICT_DEDUP_DEFINITION = (
+    "cross-split exclusion plus within-test first-occurrence dedup"
+)
+
+
+def cross_split_mask(
+    train: pd.DataFrame,
+    valid: pd.DataFrame,
+    test: pd.DataFrame,
+) -> np.ndarray:
+    """Keep test rows whose normalized text is absent from train and valid."""
+    train_norm = set(train["text"].map(normalize_text))
+    valid_norm = set(valid["text"].map(normalize_text))
+    test_norm = test["text"].map(normalize_text)
+    return (~test_norm.isin(train_norm | valid_norm)).to_numpy()
+
+
 def dedup_test_mask(
     train: pd.DataFrame,
     valid: pd.DataFrame,
     test: pd.DataFrame,
 ) -> np.ndarray:
-    train_norm = set(train["text"].map(normalize_text))
-    valid_norm = set(valid["text"].map(normalize_text))
     test_norm = test["text"].map(normalize_text)
-    cross = test_norm.isin(train_norm | valid_norm)
     within = test_norm.duplicated(keep="first")
-    return (~cross & ~within).to_numpy()
+    return (cross_split_mask(train, valid, test) & ~within.to_numpy())
 
 
 RATING_PATTERNS = [
