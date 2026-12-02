@@ -73,7 +73,7 @@ def main() -> None:
         )
 
     (METRICS / "audit_current.json").write_text(
-        json.dumps(output, indent=2, ensure_ascii=False),
+        json.dumps(output, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
     print("saved", METRICS / "audit_current.json")

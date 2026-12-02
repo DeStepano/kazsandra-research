@@ -140,6 +140,13 @@ def test_paired_bootstrap_rejects_length_mismatch():
         paired_bootstrap([0, 1], [0, 1], [0], n=10)
 
 
+def test_group_bootstrap_rejects_length_mismatch():
+    with pytest.raises(ValueError, match="y_pred length"):
+        group_bootstrap_ci([0, 1], [0], [0, 1], n=10)
+    with pytest.raises(ValueError, match="groups and labels"):
+        group_bootstrap_ci([0, 1], [0, 1], [0], n=10)
+
+
 def test_group_bootstrap_is_reproducible():
     y = np.repeat(np.arange(5), 20)
     pred = y.copy()

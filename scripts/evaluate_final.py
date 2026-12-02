@@ -190,7 +190,9 @@ def main() -> None:
 
     METRICS.mkdir(parents=True, exist_ok=True)
     target = METRICS / "final_phase1.json"
-    target.write_text(json.dumps(output, indent=2, ensure_ascii=False), encoding="utf-8")
+    target.write_text(
+        json.dumps(output, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
     print("saved", target)
 
 

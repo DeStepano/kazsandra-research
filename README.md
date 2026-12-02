@@ -21,9 +21,9 @@ validation-selected 0.41250 is the conservative view. Raw all6 already exceeds
 0.39 without calibration.
 
 Deduplication sensitivity: on the 16,854-row cross-split-deduplicated test the
-all6 ensemble scores **0.42392** and XLM-R-base 0.40811; strict within-test
-dedup (16,829 rows) gives all6 **0.42431**. These are audit checks, not the
-official benchmark.
+all6 ensemble scores **0.42392** and XLM-R-base 0.40811; strict dedup
+(cross-split + within-test first occurrence; 16,829 rows) gives all6
+**0.42431**. These are audit checks, not the official benchmark.
 
 ## Setup
 
@@ -40,8 +40,12 @@ python scripts/download_data.py
 python scripts/check_data.py
 python scripts/audit_current.py
 python scripts/evaluate_final.py
+python scripts/run_baselines.py
 python -m pytest
 ```
+
+`scripts/run_baselines.py` is CPU-only (about 85 s) and writes
+`results/metrics/baselines.json`.
 
 ## Data and weights
 

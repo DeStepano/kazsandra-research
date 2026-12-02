@@ -36,7 +36,6 @@ def make_pipeline(kind: str = "word", classifier: str = "svm") -> Pipeline:
         model = LogisticRegression(
             max_iter=2000,
             class_weight="balanced",
-            n_jobs=-1,
             random_state=42,
         )
     else:

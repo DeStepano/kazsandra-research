@@ -32,7 +32,10 @@ def main() -> None:
             "test_macro_f1", round(results[name]["test"]["macro_f1"], 5),
         )
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
+    OUT.write_text(
+        json.dumps(results, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
     print(f"saved {OUT}")
 
 

@@ -21,7 +21,7 @@
   XLM-R without class weights, mDeBERTa-v3-base CE.
 - No learned weights; equal softmax averaging.
 - Class bias selected on validation only.
-- Official test macro-F1: 0.41630; 95% bootstrap CI [0.40542, 0.42672].
+- Official test macro-F1: 0.41630; 95% bootstrap CI [0.40608, 0.42649] (n=10,000).
 - `best_by_valid` variant without mBERT: 0.41250.
 
 ## Negative results

@@ -39,10 +39,9 @@ def extract_csv(
                 rows = sum(1 for _ in csv.reader(handle)) - 1
             if rows != expected_rows:
                 temp.unlink(missing_ok=True)
-                target.unlink(missing_ok=True)
                 raise ValueError(
                     f"{split} split row-count mismatch: expected {expected_rows}, "
-                    f"found {rows} in {target}"
+                    f"found {rows}; kept existing {target}"
                 )
         temp.replace(target)
     except Exception:
@@ -57,11 +56,17 @@ def download_data(out_dir: str) -> None:
     for split, zip_name in FILES.items():
         archive = out / zip_name
         if not archive.exists():
+            part = archive.with_name(archive.name + ".part")
             request = urllib.request.Request(
                 BASE_URL + zip_name, headers={"User-Agent": "Mozilla/5.0"}
             )
-            with urllib.request.urlopen(request, timeout=180) as response:
-                archive.write_bytes(response.read())
+            try:
+                with urllib.request.urlopen(request, timeout=180) as response:
+                    part.write_bytes(response.read())
+                part.replace(archive)
+            except Exception:
+                part.unlink(missing_ok=True)
+                raise
         target = extract_csv(
             archive, split, out, expected_rows=OFFICIAL_ROWS[split]
         )

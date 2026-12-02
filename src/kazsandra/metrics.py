@@ -164,6 +164,10 @@ def group_bootstrap_ci(
     y_true = np.asarray(y_true, dtype=np.int64)
     y_pred = np.asarray(y_pred, dtype=np.int64)
     groups = np.asarray(groups)
+    if len(y_pred) != len(y_true):
+        raise ValueError(
+            f"y_pred length {len(y_pred)} != y_true length {len(y_true)}"
+        )
     if len(groups) != len(y_true):
         raise ValueError("groups and labels must have equal length")
     unique = np.unique(groups)
