@@ -7,6 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
+from kazsandra.constants import NUM_CLASSES
+
 MODELS = {
     "base": "base",
     "seed_123": "seed_123",
@@ -34,6 +36,12 @@ def weighted_probabilities(logits_list, weights) -> np.ndarray:
     if len(logits_list) != len(weights):
         raise ValueError("one weight per logits array is required")
     weights = np.asarray(weights, dtype=np.float64)
+    if weights.ndim != 1:
+        raise ValueError("weights must be one-dimensional")
+    if not np.all(np.isfinite(weights)):
+        raise ValueError("weights must be finite")
+    if np.any(weights < 0):
+        raise ValueError("weights must be non-negative")
     if weights.sum() <= 0:
         raise ValueError("weights must sum to a positive value")
     weights = weights / weights.sum()
@@ -45,6 +53,10 @@ def weighted_probabilities(logits_list, weights) -> np.ndarray:
 
 
 def temperature_scale(logits, temperature: float) -> np.ndarray:
+    """Return temperature-scaled logits, not probabilities.
+
+    Apply :func:`softmax` to the result to obtain a calibrated distribution.
+    """
     if temperature <= 0:
         raise ValueError("temperature must be positive")
     return np.asarray(logits, dtype=np.float64) / float(temperature)
@@ -59,8 +71,8 @@ def load_model_arrays(results_dir: str | Path, model: str, split: str) -> dict:
     prefix = MODELS.get(model, model)
     logits = np.load(root / f"{prefix}_{split}_logits.npy")
     labels = np.load(root / f"{prefix}_{split}_labels.npy")
-    if logits.ndim != 2 or logits.shape[1] != 5:
-        raise ValueError(f"{model}/{split}: expected 5-class logits")
+    if logits.ndim != 2 or logits.shape[1] != NUM_CLASSES:
+        raise ValueError(f"{model}/{split}: expected {NUM_CLASSES}-class logits")
     if len(labels) != len(logits):
         raise ValueError(f"{model}/{split}: labels/logits length mismatch")
     return {"logits": logits, "labels": labels}

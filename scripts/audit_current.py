@@ -33,8 +33,10 @@ def main() -> None:
     valid_labels = arrays["base"]["valid"]["labels"]
     test_labels = arrays["base"]["test"]["labels"]
     for model in MODELS:
-        assert np.array_equal(arrays[model]["valid"]["labels"], valid_labels)
-        assert np.array_equal(arrays[model]["test"]["labels"], test_labels)
+        if not np.array_equal(arrays[model]["valid"]["labels"], valid_labels):
+            raise ValueError(f"{model}: valid labels do not match base labels")
+        if not np.array_equal(arrays[model]["test"]["labels"], test_labels):
+            raise ValueError(f"{model}: test labels do not match base labels")
 
     expected = json.loads(
         (METRICS / "ensemble_final.json").read_text(encoding="utf-8")
@@ -55,7 +57,12 @@ def main() -> None:
             "test_tuned": tuned,
             "bootstrap_ci": ci,
         }
-        assert abs(tuned["macro_f1"] - expected[name]["test_tuned"]["macro_f1"]) < 1e-6
+        expected_f1 = expected[name]["test_tuned"]["macro_f1"]
+        if abs(tuned["macro_f1"] - expected_f1) >= 1e-6:
+            raise RuntimeError(
+                f"{name}: tuned test macro-F1 {tuned['macro_f1']!r} does not "
+                f"match frozen {expected_f1!r}"
+            )
         print(
             name,
             "valid_tuned", round(valid_tuned, 5),
