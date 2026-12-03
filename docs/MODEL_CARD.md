@@ -65,8 +65,9 @@ The best point estimate is 0.42043 from a validation-selected weighted
 ensemble (Phase 1 group 0.5, official XLM-R 1.25, KazBERT 2.0), with a 95%
 bootstrap CI of [0.40971, 0.43105]. The paired difference from all6 is
 +0.00413 with a 95% interval of [-0.00334, 0.01183], so the improvement is not
-statistically significant. The extended ensemble is a sensitivity result; the
-frozen Phase 1 all6 result (0.41630) remains the primary conservative result.
+statistically significant. The extended ensemble is a sensitivity result; the primary conservative result
+remains the validation-selected best-by-valid ensemble at 0.41250, while all6
+is 0.41630.
 
 ## Negative results
 

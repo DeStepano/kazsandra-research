@@ -13,16 +13,18 @@ otherwise. Raw review text, model weights, and credentials are not committed.
   the official 17,516-row test split.
 - Published five-class previous art: **0.39** macro-F1 (Yeshpanov & Varol,
   LREC-COLING 2024).
-- Frozen Phase 1 result: **all6 softmax ensemble, test macro-F1 0.41630**
-  (95% bootstrap CI [0.40608, 0.42649]).
+- Primary conservative result: **validation-selected best-by-valid ensemble,
+  test macro-F1 0.41250**; its raw score is 0.39668.
+- Frozen Phase 1 additional result: **all6 softmax ensemble, test macro-F1
+  0.41630** (95% bootstrap CI [0.40608, 0.42649]).
 - Best exploratory Phase 2 result: **weighted ensemble, 0.42043**
   (95% CI [0.40971, 0.43105]); paired difference from all6 is
   **+0.00413** with 95% CI [-0.00334, 0.01183], i.e. not significant.
 - Claim we consider defensible: **potential new state of the art** on the
   five-class KazSAnDRA benchmark, not a confirmed SotA.
-- Main open question for the oracle: should the frozen all6 result or the
-  higher exploratory weighted result be the report's primary number, and is
-  the +25 "SotA on a task with previous art" claim adequately supported?
+- Main open question for the oracle: is this three-level hierarchy (0.41250
+  primary, 0.41630 additional, 0.42043 exploratory) scientifically and
+  strategically correct, and is the +25 claim adequately supported?
 
 ## 2. Course rubric and how the project maps to it
 
@@ -109,10 +111,12 @@ The frozen rules are in `docs/EXPERIMENT_PROTOCOL.md` and
 
 Known protocol weakness: the composition of the Phase 1 all6 ensemble was
 compared after test results had been inspected in earlier exploratory runs.
-This is documented. The validation-selected conservative Phase 1 candidate is
-best-by-valid at 0.41250; all6 at 0.41630 is an additional all-model
-sensitivity result. The report should not pretend that all6 was pre-registered
-before any test inspection.
+This is documented. The hierarchy is: **primary conservative = best-by-valid
+0.41250**, selected on validation; **additional frozen Phase 1 = all6
+0.41630**, an all-model sensitivity result; **exploratory Phase 2 = weighted
+0.42043**, whose weights and bias both use validation and whose test had
+already been inspected. The report should not pretend that any of these was
+pre-registered before any test inspection.
 
 ## 6. Phase 1 models and frozen results
 
@@ -128,8 +132,8 @@ inverse frequency normalized to mean 1, early stopping on validation macro-F1.
 | mBERT | 0.38330 | 0.38771 |
 | XLM-R without class weights | 0.35414 | 0.39716 |
 | mDeBERTa-v3-base CE | 0.39922 | 0.40416 |
-| all6 softmax ensemble | 0.40347 | **0.41630** |
-| best-by-valid ensemble | 0.39668 | 0.41250 |
+| all6 softmax ensemble | 0.40347 | 0.41630 |
+| best-by-valid ensemble | 0.39668 | **0.41250** |
 
 all6 members: base, seed_123, seed_2024, mBERT, no_weights, mDeBERTa CE.
 Softmax probabilities are averaged with equal weights; class bias is tuned on
@@ -198,32 +202,32 @@ Weighted result details: test accuracy 0.75594; weighted-F1 0.75384; per-class
 F1 [0.5947, 0.1616, 0.2153, 0.2459, 0.8845]; 95% CI [0.40971, 0.43105];
 paired difference from all6 +0.00413, 95% CI [-0.00334, 0.01183].
 
-## 9. Why the main result is 0.41630, not 0.42043
+## 9. Why the hierarchy is 0.41250 > 0.41630 > 0.42043
 
 This is the most important selection question.
 
-Reasons to keep all6 0.41630 as primary:
-1. It is the frozen Phase 1 result with the full audit: raw and tuned scores,
-   official test, deduplicated views, domain breakdown, bootstrap and group
-   bootstrap, paired comparison with base, and a documented ensemble history.
-2. The weighted 0.42043 result was found after the test split had already been
-   inspected in earlier experiments; its selection protocol is not
-   pre-registered. It is a best point estimate, not a confirmatory result.
-3. The paired bootstrap difference 0.42043 - 0.41630 is +0.00413 with a 95%
-   interval that includes zero. We cannot claim a real improvement.
-4. The weighted ensemble gives a large weight to KazBERT, whose standalone
+Reasons to keep best-by-valid 0.41250 as primary:
+1. It is the result of the cleanest validation-selected rule: choose the
+   ensemble subset on validation, then tune bias on validation. The composition
+   was not chosen by looking at test results.
+2. Its raw score is 0.39668, so it already exceeds the published 0.39 without
+   calibration. The SotA claim does not depend on bias tuning.
+3. all6 (0.41630) was compared after test inspection; it is a useful
+   all-model sensitivity result but not a clean primary estimate.
+4. The weighted 0.42043 result was found after test inspection and uses the
+   same validation split for both weights and bias; the paired difference from
+   all6 is +0.00413 with a 95% CI that includes zero. It is a best point
+   estimate, not a confirmatory improvement.
+5. The weighted ensemble gives a large weight to KazBERT, whose standalone
    test macro-F1 is only 0.38507. That may be genuine diversity, but it is also
    a plausible validation-overfitting pattern. The all-four Phase 2 ensemble
    has an even better validation score (0.42949) but a worse test score
    (0.41534), which is direct evidence of validation-selection risk.
-5. The project already exceeds the published 0.39 with the frozen all6 result
-   and its raw score. Reporting 0.41630 as primary is more defensible than
-   making a non-significant exploratory number the headline.
 
-The report can still present 0.42043 prominently as **best exploratory point
-estimate** and as an ablation of weighted ensembling. If the course rewards
-the highest reported number, the oracle should advise whether to switch the
-headline; scientifically, 0.41630 is the safer primary claim.
+The report can still present 0.41630 and 0.42043 prominently as additional and
+best exploratory estimates. If the course rewards the highest reported number,
+the oracle should advise whether to switch the headline; scientifically,
+0.41250 is the safest primary claim.
 
 ## 10. Error analysis
 
@@ -299,7 +303,7 @@ but not placed in the direct comparison table.
 - `configs/phase2_protocol.yaml`: machine-readable protocol.
 - `report/main.tex`: report draft with sections, Phase 1/Phase 2 tables,
   confusion matrix, error analysis, references.
-- `report/references.bib`: KazSAnDRA citation and dataset repository.
+- `report/lit.bib`: KazSAnDRA citation and dataset repository.
 - `scripts/check_data.py`: row counts, label mapping, aggregate integrity JSON.
 - `scripts/audit_current.py`: reproduces base 0.40191 and all6 0.41630 from
   saved logits.
@@ -385,14 +389,13 @@ documented in `docs/EXPERIMENT_LOG.md` and the Kaggle metadata.
 
 ## 16. Questions for the oracle
 
-1. Is it scientifically defensible to keep all6 0.41630 as the primary result
-   while reporting 0.42043 as exploratory? Or should the higher weighted result
-   be the headline given the course grading?
+1. Is the hierarchy primary = 0.41250, additional = 0.41630, exploratory =
+   0.42043 scientifically defensible, or should a higher result be the headline
+   given the course grading?
 2. Does the current evidence support the +25 "SotA on a task with published
    previous art" claim, or is the selection/rounding caveat too strong?
 3. Is the Phase 1 all6 history (test-informed composition) a fatal problem for
-   the SotA claim, or is the best-by-valid 0.41250 enough as the conservative
-   result?
+   the SotA claim, or is best-by-valid 0.41250 enough as the primary result?
 4. Is the weighted ensemble search (three group weights, validation-only) an
    acceptable method, or should it be omitted because it overfits validation?
 5. Are there any label-mapping, split-size, metric, or threshold-tuning errors
@@ -411,11 +414,11 @@ documented in `docs/EXPERIMENT_LOG.md` and the Kaggle metadata.
 
 ## 17. Bottom line for the reviewer
 
-The project has a reproducible benchmark, a frozen all6 ensemble at 0.41630,
-a documented exploratory weighted ensemble at 0.42043, a clear comparison to
-the published 0.39, and a detailed audit/limitations section. The main
-scientific weakness is selection history and the non-significant weighted
-gain; the main practical need is the official report template and GitHub push.
-The reviewer should decide whether the headline should be the conservative
-frozen result or the higher exploratory point estimate, and whether the +25
-claim is sufficiently supported under the course's grading rules.
+The project has a reproducible benchmark, a validation-selected primary
+ensemble at 0.41250, a frozen all6 sensitivity result at 0.41630, an
+exploratory weighted ensemble at 0.42043, a clear comparison to the published
+0.39, and a detailed audit/limitations section. The main scientific weakness is
+selection history and the non-significant weighted gain; the main practical
+need is the official report template and GitHub push. The reviewer should
+decide whether the hierarchy is correct and whether the +25 claim is
+sufficiently supported under the course's grading rules.

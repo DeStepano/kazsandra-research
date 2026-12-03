@@ -1,18 +1,7 @@
-# Report draft
+# Report
 
-This directory holds the LaTeX draft of the KazSAnDRA report. The official
-Overleaf template for the course is not yet available, so `main.tex` uses a
-clean generic article layout. Once the template is available, replace only the
-preamble and keep the section structure and content.
-
-Build:
-
-```bash
-pdflatex main
-bibtex main
-pdflatex main
-pdflatex main
-```
-
-The draft is intentionally written in English; the course template can be
-switched to Russian later without changing the technical content.
+The report now uses the course template provided by the instructor. The file
+`main.tex` keeps the template's section structure and preamble; the content is
+specific to the KazSAnDRA project. `lit.bib` contains the KazSAnDRA citation.
+The generated PDF should be placed in the submission form, not necessarily
+committed to the repository.

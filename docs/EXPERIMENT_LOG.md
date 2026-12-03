@@ -2,7 +2,7 @@
 
 Технический журнал проекта по NLP. Фиксируем гипотезы, запуски, метрики, причины неудач и решения. Это не финальный отчёт, а рабочая история, из которой потом собираются Related Work, описание подхода и ablation-таблицы.
 
-> **Историческая запись (важно).** Это рабочий журнал, а не финальный отчёт. Ранние формулировки о «побитом SotA» и о прибавке за SotA устарели (superseded) и не являются текущим заявлением. Актуальный статус: **потенциальный новый SotA** в 5-class постановке, официальный all6 ensemble — **0.41630**, консервативная validation-selected оценка (best-by-valid) — **0.41250**. Заявление остаётся потенциальным до внешнего подтверждения; в публичных документах нет grading-арифметики.
+> **Историческая запись (важно).** Это рабочий журнал, а не финальный отчёт. Ранние формулировки о «побитом SotA» и о прибавке за SotA устарели (superseded) и не являются текущим заявлением. Актуальный статус: **потенциальный новый SotA** в 5-class постановке; основной консервативный результат — validation-selected best-by-valid **0.41250**, дополнительный frozen Phase 1 all6 ensemble — **0.41630**, Phase 2 exploratory weighted ensemble — **0.42043**. Заявление остаётся потенциальным до внешнего подтверждения; в публичных документах нет grading-арифметики.
 
 > **Канонический bootstrap (n=10,000).** all6 official: [0.40608, 0.42649]; group by normalized text: [0.40626, 0.42624]; base official: [0.39192, 0.41196]. Ранние 1,000-resample значения ниже — исторические и не являются текущими; актуальные значения — в `results/metrics/final_phase1.json`.
 
@@ -17,16 +17,16 @@
 |---|---|---|
 | Base v7 (XLM-R-base, 5 эпох, class weights) | завершён | test raw macro-F1 0.39075; tuned **0.40191** |
 | Threshold tuning на valid | завершён | test tuned macro-F1 **0.40191** |
-| SotA 5-class в previous art | потенциальный | all6 ensemble **0.41630** > 0.39; 95% CI [0.40608, 0.42649]; требует внешнего подтверждения |
+| SotA 5-class в previous art | потенциальный | primary best-by-valid **0.41250**; additional all6 **0.41630** > 0.39; exploratory weighted **0.42043**; требует внешнего подтверждения |
 | Large XLM-R v1–v4 | закрыт как negative | majority collapse, test macro-F1 0.1678 |
 | Large diagnostic (FP32) | завершён | обновления есть, но macro деградирует |
 | 2 base seeds + mBERT + no-weights | завершён | seed_123 0.39811; seed_2024 0.39834; mBERT 0.38771; no_weights 0.39716 (tuned) |
 | mDeBERTa-v3-base CE | завершён | test raw 0.39922; tuned **0.40416**; focal-версия была 0.191 macro |
-| Ensemble и bootstrap CI | завершён | all6: test **0.41630**, 95% CI [0.40608, 0.42649]; best-by-valid 0.41250 |
+| Ensemble и bootstrap CI | завершён | best-by-valid **0.41250** primary; all6 **0.41630**, 95% CI [0.40608, 0.42649]; weighted **0.42043** exploratory |
 | Репозиторий Phase 1 | завершён | пакет, аудит, TF-IDF, XLM-R kernel-пакет, docs; см. README |
 | PDF-отчёт | не начат | нужен Overleaf PDF/zip |
 
-Текущий вывод: **потенциальный SotA 5-class macro-F1 = 0.41630** (all6 ensemble против published 0.39; 95% CI [0.40608, 0.42649]). Консервативная validation-selected оценка — best-by-valid 0.41250. Заявление остаётся потенциальным до внешнего подтверждения. XLM-R 192 CE — неудачный запуск (0.1678), не используем.
+Текущий вывод: **потенциальный SotA 5-class macro-F1**; основной консервативный результат — best-by-valid **0.41250** (raw 0.39668), дополнительный all6 — **0.41630** (95% CI [0.40608, 0.42649]), exploratory weighted — **0.42043**. Заявление остаётся потенциальным до внешнего подтверждения. XLM-R 192 CE — неудачный запуск (0.1678), не используем.
 
 ## 2. Выбор задачи и датасета
 
@@ -280,8 +280,8 @@ Kernel: `<kaggle-user>/kazsandra-seeds-mbert`, status RUNNING (v2). Модели
 - `mDeBERTa-v3-base` CE: best epoch 2; valid acc 0.6942 / macro 0.3956 / weighted 0.7184; test raw **0.39922**, tuned **0.40416**; это нормальный результат, подтверждает, что проблема была в focal.
 - XLM-R-base max_len 192 CE: test raw/tuned **0.1678**, loss 1.6123 ≈ ln(5); majority collapse/не обучается; не используем. Вероятно, max_len 192/второй запуск; base с 128 работает.
 - all6 ensemble (base + seed_123 + seed_2024 + mBERT + no_weights + mDeBERTa CE): valid tuned 0.42316; test raw 0.40347, tuned **0.41630**; accuracy 0.73807; weighted 0.74628; CI [0.40608, 0.42649]; per-class [0.5893, 0.1516, 0.2037, 0.2621, 0.8747].
-- best-by-valid без mBERT (base+123+2024+no_weights+mDeBERTa): valid tuned 0.42481; test raw 0.39668, tuned **0.41250**; accuracy 0.74212; weighted 0.74686; CI [0.40294, 0.42249]; per-class [0.5805, 0.1635, 0.1878, 0.2520, 0.8786].
-- Финал: **all6 0.41630** как all-model ensemble; best-by-valid 0.41250 — sensitivity-check. Оба варианта выше 0.39; XLM-R 192 не берём.
+- best-by-valid без mBERT (base+123+2024+no_weights+mDeBERTa): valid tuned 0.42481; test raw 0.39668, tuned **0.41250**; accuracy 0.74212; weighted 0.74686; canonical CI [0.40239, 0.42271], group CI [0.40248, 0.42254]; per-class [0.5805, 0.1635, 0.1878, 0.2520, 0.8786].
+- Иерархия: **primary best-by-valid 0.41250**; all6 0.41630 — additional sensitivity; Phase 2 weighted 0.42043 — exploratory. Все выше 0.39; XLM-R 192 не берём.
 
 ## 8. Индекс экспериментов
 
@@ -321,7 +321,7 @@ Kernel: `<kaggle-user>/kazsandra-seeds-mbert`, status RUNNING (v2). Модели
 
 1. [done] `<kaggle-user>/kazsandra-seeds-mbert` v2 завершён; logits и метрики скачаны.
 2. [done] Softmax ensemble собран; threshold на valid, test один раз.
-3. [done] Bootstrap CI: base [0.39192, 0.41196]; all6 ensemble [0.40608, 0.42649]; потенциальный SotA-кандидат — all6, 0.41630; best-by-valid 0.41250.
+3. [done] Bootstrap CI: base [0.39192, 0.41196]; all6 ensemble [0.40608, 0.42649]; primary best-by-valid 0.41250; additional all6 0.41630.
 4. [done] mBERT и no_weights добавлены в таблицу конкурентных подходов/ablation.
 5. Собрать репозиторий: README, `scripts/download_data.py`, конфиги, тесты, метрики, `EXPERIMENT_LOG.md`.
 6. Написать PDF-отчёт по Overleaf-шаблону; нужен PDF/zip шаблона.
@@ -406,7 +406,7 @@ export KAGGLE_API_TOKEN  # set in your shell from a secret store; never commit i
 | binary polarity | 0.8157 F1 / 82.10% acc (2026); 88.1% acc (2026, binary custom); 78.3–81.0% acc (2026) | не наша задача |
 | 3-class | neutral F1 = 0 в 2026-работе; валидного 3-class SotA нет | не наша задача |
 
-Вывод: **5-class SotA остаётся 0.39**; 2026-числа 88.1% и 0.8157 — это binary/3-class/accuracy, а не 5-class macro-F1. Наш all6 ensemble **0.41630** — потенциальный SotA в 5-class постановке; 95% CI [0.40608, 0.42649], нижняя граница выше 0.40. Best-by-valid 0.41250; в отчёте показываем base, all6, best-by-valid, raw/tuned и CI. Заявление остаётся потенциальным до внешнего подтверждения.
+Вывод: **5-class SotA остаётся 0.39**; 2026-числа 88.1% и 0.8157 — это binary/3-class/accuracy, а не 5-class macro-F1. Наш primary best-by-valid **0.41250** (raw 0.39668) — потенциальный SotA; additional all6 **0.41630** (95% CI [0.40608, 0.42649]); exploratory weighted **0.42043**. В отчёте показываем base, all6, best-by-valid, weighted, raw/tuned и CI. Заявление остаётся потенциальным до внешнего подтверждения.
 
 ### 14.3. Чем мы лучше и оговорки
 
@@ -521,7 +521,7 @@ Threshold tuning и ensemble могут улучшить сразу macro-F1 и 
 - 2024: оригинальная 5-class работа; SotA 0.39.
 - 2026: IJCT transformer (Apr 2026, 88.1% accuracy, binary/3-class); prompt engineering (Mar 2026, binary, F1 0.8157); MDPI Information (Oct 2026, binary polarity, 78.3–81.0% accuracy); reproducibility package (Oct 2026, baseline reliability, не новый SotA).
 - Последняя **5-class SotA** — 2024. Последняя найденная работа, использующая KazSAnDRA, — MDPI (Oct 2026), но она binary. 5-class SotA в 2026 не обновлён.
-- Наш all6 ensemble **0.41630** — потенциальный SotA в 5-class по найденным публикациям; 95% CI [0.40608, 0.42649], нижняя граница выше 0.40.
+- Наш primary best-by-valid **0.41250** — потенциальный SotA; additional all6 **0.41630**, 95% CI [0.40608, 0.42649]; exploratory weighted **0.42043**.
 
 ## 17. Phase 2: результаты (2026-12-03)
 
@@ -568,9 +568,9 @@ Phase 2 models имеет лучший valid (0.42949), но test падает �
 
 ### 17.3. Решение
 
-- Основной замороженный результат остаётся **all6 = 0.41630**.
-- **0.42043** — exploratory best point estimate; в отчёте показываем его
-  отдельно, с paired CI и оговоркой о незначимости.
+- Основной консервативный результат — **best-by-valid = 0.41250**; all6 = 0.41630 — additional sensitivity.
+- **0.41630** — additional frozen Phase 1; **0.42043** — exploratory best point
+  estimate; оба показываем отдельно, с CI и оговорками.
 - Phase 2-модели идут в ablation/discussion: воспроизведение XLM-R, CORN,
   казах-специфичные энкодеры, проверка diversity.
 - Дальнейшие training-эксперименты не обязательны для SotA-заявки; приоритет —

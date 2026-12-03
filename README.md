@@ -12,13 +12,16 @@ Reproducible research on five-class score classification for KazSAnDRA
 |---|---:|---:|
 | XLM-R-base | 0.39075 | 0.40191 |
 | mDeBERTa-v3-base CE | 0.39922 | 0.40416 |
-| all6 softmax ensemble | 0.40347 | **0.41630** |
-| best-by-valid ensemble | 0.39668 | 0.41250 |
+| best-by-valid ensemble | 0.39668 | **0.41250** |
+| all6 softmax ensemble | 0.40347 | 0.41630 |
 
 Published five-class reference: **0.39** macro-F1 (Yeshpanov & Varol,
-LREC-COLING 2024). The 0.41630 result is a potential new five-class SotA; the
-validation-selected 0.41250 is the conservative view. Raw all6 already exceeds
-0.39 without calibration.
+LREC-COLING 2024). The primary result is the validation-selected
+**best-by-valid ensemble at 0.41250**; its raw score is 0.39668, already above
+0.39. The six-model all6 ensemble reaches 0.41630, but its composition was
+compared after test inspection, so it is an additional sensitivity result. A
+Phase 2 weighted ensemble reaches 0.42043 as an exploratory point estimate, but
+the paired difference from all6 is not significant; see the Phase 2 snapshot.
 
 Deduplication sensitivity: on the 16,854-row cross-split-deduplicated test the
 all6 ensemble scores **0.42392** and XLM-R-base 0.40811; strict dedup
@@ -86,8 +89,9 @@ tests/              unit, integration and repository-hygiene tests
 ## Phase 2 snapshot (not frozen)
 
 Phase 2 finished on the second Kaggle account. These numbers are provisional;
-the primary result remains the frozen Phase 1 all6 ensemble, and the extended
-ensemble is reported as a sensitivity result.
+the primary result remains the validation-selected Phase 1 best-by-valid
+ensemble at 0.41250, while all6 and the extended ensembles are sensitivity
+results.
 
 | Experiment | Valid tuned macro-F1 | Test raw macro-F1 | Test tuned macro-F1 |
 |---|---:|---:|---:|
@@ -104,13 +108,13 @@ The best point estimate is **0.42043** from a validation-selected weighted
 ensemble (Phase 1 group weight 0.5, official XLM-R weight 1.25, KazBERT weight
 2.0). Its paired bootstrap difference from all6 is +0.00413 with a 95% interval
 of [-0.00334, 0.01183], so the gain is not statistically significant. The
-conservative frozen result remains all6 at **0.41630**. Full Phase 2
-diagnostics are in `results/metrics/phase2_ensemble.json`; the Phase 2
-evaluation can be reproduced with `scripts/evaluate_phase2.py`.
+primary conservative result remains best-by-valid at **0.41250**; all6 is
+**0.41630**. Full Phase 2 diagnostics are in `results/metrics/phase2_ensemble.json`;
+the Phase 2 evaluation can be reproduced with `scripts/evaluate_phase2.py`.
 
 ## Status
 
 Phase 1: frozen audit and reproducible foundation. Phase 2: Kazakh-specific
 encoders, ordinal CORN, and ensemble extensions completed; no statistically
-significant improvement over all6. Phase 3: final method selection, error
-analysis, and the PDF report.
+significant improvement over the primary conservative result. Phase 3: final
+method selection, error analysis, and the PDF report.
