@@ -120,5 +120,5 @@ aligned to the official 17,516-row test split.
 - [ ] Logits and labels saved and shape-checked.
 - [ ] Bootstrap/group/dedup evaluation recorded.
 - [ ] Negative result documented if it fails.
-- [ ] `docs/EXPERIMENT_LOG.md` updated with hypothesis, config, metrics, and
-      conclusion.
+- [ ] Internal experiment journal updated with hypothesis, config, metrics,
+      and conclusion (not published in the repository).

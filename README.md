@@ -65,21 +65,19 @@ kernel is under `kaggle/xlmr-repro/`; the token is read from
 
 - [Dataset card](docs/DATASET_CARD.md)
 - [Model card](docs/MODEL_CARD.md)
-- [Experiment log](docs/EXPERIMENT_LOG.md)
 - [Research summary](docs/RESEARCH_SUMMARY.md)
-- [Independent review handoff](docs/ORACLE_HANDOFF.md) — self-contained brief for an external reviewer/oracle.
 - [Phase 2 experiment protocol](docs/EXPERIMENT_PROTOCOL.md) and [protocol config](configs/phase2_protocol.yaml)
 - [Tokenization statistics](docs/tokenization_stats.json) and [domain statistics](docs/domain_stats.json)
 - [Phase 2 ensemble results](results/metrics/phase2_ensemble.json) and [aggregate error analysis](results/metrics/error_analysis.json)
 - [Experiment index (CSV)](results/metrics/experiment_log.csv) — compact Phase 1 view; `journal_ref` points to the closest journal section or experiment (best-by-valid references section 7.6).
 
-- [Report draft](report/) — LaTeX skeleton and bibliography; the official Overleaf template will be applied before submission.
+- [Report](report/) — report in the course template with bibliography.
 
 ## Repository layout
 
 ```text
 configs/            experiment configs and the Phase 2 protocol
-docs/               dataset card, model card, research summary, experiment log
+docs/               dataset card, model card, research summary, protocol
 kaggle/             Kaggle kernel metadata and standalone training scripts
 report/             LaTeX report draft, bibliography, figures
 results/            frozen metrics, predictions and experiment index

@@ -75,4 +75,4 @@ XLM-R-large collapsed to predicting only majority class 4 (test macro-F1
 0.1678, equal to the always-class-4 baseline). Focal loss combined with class
 weights over-corrected mDeBERTa-v3-base toward the minority classes (validation
 accuracy 0.13, macro-F1 0.19). Both are documented as negative ablations, not
-final models; see `docs/EXPERIMENT_LOG.md` sections 6 and 15.6.
+final models.
