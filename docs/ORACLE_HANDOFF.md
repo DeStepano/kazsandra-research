@@ -384,9 +384,8 @@ documented in `docs/EXPERIMENT_LOG.md` and the Kaggle metadata.
 9. **Weights not saved.** The repository contains logits, metrics and training
    scripts, but not fine-tuned weights. This is acceptable for reproducing the
    metrics from saved logits, not for direct inference without retraining.
-10. **Report template.** The official Overleaf template is not yet applied;
-    the current `report/main.tex` is a generic article skeleton. The final PDF
-    and template adaptation are pending.
+10. **Report PDF.** The report now uses the course template source; the final
+    PDF is generated in Overleaf and is not committed to the repository.
 
 ## 16. Questions for the oracle
 
