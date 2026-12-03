@@ -4,7 +4,9 @@ This document is a self-contained technical brief for an independent reviewer
 (oracle). It summarises the task, data audit, experiments, results, selection
 logic, limitations, and the exact repository artifacts. The repository is
 `kazsandra-research`; all paths below are relative to its root unless stated
-otherwise. Raw review text, model weights, and credentials are not committed.
+otherwise. Author: Демьянов Степан; Telegram https://t.me/era1ash; GitHub
+https://github.com/DeStepano. Raw review text, model weights, and credentials
+are not committed.
 
 ## 1. TL;DR
 
@@ -420,6 +422,6 @@ ensemble at 0.41250, a frozen all6 sensitivity result at 0.41630, an
 exploratory weighted ensemble at 0.42043, a clear comparison to the published
 0.39, and a detailed audit/limitations section. The main scientific weakness is
 selection history and the non-significant weighted gain; the main practical
-need is the official report template and GitHub push. The reviewer should
+need is the final PDF and GitHub push. The reviewer should
 decide whether the hierarchy is correct and whether the +25 claim is
 sufficiently supported under the course's grading rules.
