@@ -8,6 +8,7 @@ and are marked as exploratory until the final method is frozen.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -211,6 +212,8 @@ def main() -> None:
 
     METRICS.mkdir(parents=True, exist_ok=True)
     target = METRICS / "phase2_ensemble.json"
+    if os.environ.get("KAZSANDRA_PHASE2_TARGET"):
+        target = Path(os.environ["KAZSANDRA_PHASE2_TARGET"])
     target.write_text(
         json.dumps(output, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
