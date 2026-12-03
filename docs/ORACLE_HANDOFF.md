@@ -317,8 +317,9 @@ but not placed in the direct comparison table.
 - `scripts/reproduce_xlmr.py` and `scripts/train_*.py`: standalone Kaggle
   training scripts.
 - `src/kazsandra/`: data, metrics, ensemble, baselines package.
-- `tests/`: 76 tests covering constants, metrics, data, artifacts, ensemble,
-  final evaluation, XLM-R config, repo hygiene.
+- `tests/`: pytest suite covering constants, metrics, data, artifacts, ensemble,
+  final evaluation, XLM-R config, repo hygiene (count is environment- and
+  parametrization-dependent).
 - `kaggle/`: kernel metadata and standalone scripts for XLM-R reproduction,
   Kaz-RoBERTa, KazBERT, CORN.
 - `results/metrics/primary_candidate.json`: primary best-by-valid result with
