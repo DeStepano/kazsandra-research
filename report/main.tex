@@ -253,12 +253,12 @@ significant and we keep all6 as the frozen result.
 
 \begin{table}[H]
 \centering
-\caption{Phase~2 exploratory results. CORN uses the original four-threshold
-decode; the ensemble rows use validation-only bias calibration.}
+\caption{Phase~2 exploratory results. Bias-calibrated where applicable;
+CORN uses the original four-threshold decode.}
 \label{tab:phase2}
 \begin{tabular}{lrr}
 \toprule
-Model / ensemble & Valid tuned macro-F1 & Test tuned macro-F1 \\
+Model / ensemble & Valid macro-F1 & Test macro-F1 \\
 \midrule
 Official XLM-R reproduction & 0.41400 & 0.40991 \\
 Kaz-RoBERTa conversational & 0.41190 & 0.39782 \\
