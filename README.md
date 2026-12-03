@@ -62,6 +62,7 @@ kernel is under `kaggle/xlmr-repro/`; the token is read from
 - [Model card](docs/MODEL_CARD.md)
 - [Experiment log](docs/EXPERIMENT_LOG.md)
 - [Research summary](docs/RESEARCH_SUMMARY.md)
+- [Independent review handoff](docs/ORACLE_HANDOFF.md) — self-contained brief for an external reviewer/oracle.
 - [Phase 2 experiment protocol](docs/EXPERIMENT_PROTOCOL.md) and [protocol config](configs/phase2_protocol.yaml)
 - [Tokenization statistics](docs/tokenization_stats.json) and [domain statistics](docs/domain_stats.json)
 - [Phase 2 ensemble results](results/metrics/phase2_ensemble.json) and [aggregate error analysis](results/metrics/error_analysis.json)
