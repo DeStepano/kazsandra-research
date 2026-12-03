@@ -1,5 +1,7 @@
 # KazSAnDRA five-class score classification
 
+Author: **Демьянов Степан** — [Telegram](https://t.me/era1ash), [GitHub](https://github.com/DeStepano).
+
 Reproducible research on five-class score classification for KazSAnDRA
 (Kazakh user reviews, ratings 1-5).
 
