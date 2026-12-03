@@ -1,0 +1,7 @@
+{
+  "head": "four_threshold_corn",
+  "test_macro_f1_raw": 0.39195097405195956,
+  "test_macro_f1_threshold_tuned": 0.39195097405195956,
+  "valid_macro_f1_tuned": 0.3925468069867226,
+  "bias": []
+}

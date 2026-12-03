@@ -66,6 +66,32 @@ def probabilities_to_logits(probabilities) -> np.ndarray:
     return np.log(np.clip(np.asarray(probabilities, dtype=np.float64), 1e-12, 1.0))
 
 
+def corn_logits_to_class_logits(logits) -> np.ndarray:
+    """Convert four CORN threshold logits into five class logits.
+
+    CORN predicts P(y > k) for k = 1..4.  The cumulative probabilities are
+    made monotone before differencing, because independently trained
+    thresholds can cross on some examples.
+    """
+    values = np.asarray(logits, dtype=np.float64)
+    if values.ndim != 2 or values.shape[1] != NUM_CLASSES - 1:
+        raise ValueError(
+            f"CORN logits must have shape (n, {NUM_CLASSES - 1}), "
+            f"got {values.shape}"
+        )
+    cumulative = 1.0 / (1.0 + np.exp(-values))
+    cumulative = np.minimum.accumulate(cumulative, axis=1)
+    classes = np.empty((len(values), NUM_CLASSES), dtype=np.float64)
+    classes[:, 0] = 1.0 - cumulative[:, 0]
+    classes[:, 1] = cumulative[:, 0] - cumulative[:, 1]
+    classes[:, 2] = cumulative[:, 1] - cumulative[:, 2]
+    classes[:, 3] = cumulative[:, 2] - cumulative[:, 3]
+    classes[:, 4] = cumulative[:, 3]
+    classes = np.clip(classes, 1e-12, 1.0)
+    classes = classes / classes.sum(axis=1, keepdims=True)
+    return np.log(classes)
+
+
 def load_model_arrays(results_dir: str | Path, model: str, split: str) -> dict:
     root = Path(results_dir)
     prefix = MODELS.get(model, model)

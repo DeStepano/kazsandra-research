@@ -3,6 +3,7 @@ import pytest
 
 from kazsandra.ensemble import (
     average_probabilities,
+    corn_logits_to_class_logits,
     ensemble_logits,
     load_model_arrays,
     probabilities_to_logits,
@@ -112,3 +113,18 @@ def test_ensemble_logits_matches_probability_average_for_two_models():
     expected = probabilities_to_logits(average_probabilities([left, right]))
 
     assert np.allclose(result, expected)
+
+
+def test_corn_logits_convert_to_five_class_probabilities():
+    logits = np.array([[10.0, 10.0, 10.0, 10.0], [-10.0, 10.0, 10.0, 10.0]])
+    result = corn_logits_to_class_logits(logits)
+    probabilities = np.exp(result)
+
+    assert result.shape == (2, 5)
+    assert np.allclose(probabilities.sum(axis=1), 1.0)
+    assert probabilities.argmax(axis=1).tolist() == [4, 0]
+
+
+def test_corn_logits_reject_wrong_shape():
+    with pytest.raises(ValueError, match="CORN"):
+        corn_logits_to_class_logits(np.zeros((2, 5)))

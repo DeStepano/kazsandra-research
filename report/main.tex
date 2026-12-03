@@ -32,11 +32,15 @@ official 17{,}516-example test split as the primary metric. Our frozen Phase~1
 pipeline combines multilingual transformer models with class weighting,
 validation-only class-bias calibration, and a softmax ensemble. The ensemble
 reaches a test macro-F1 of 0.41630, compared with the previously published
-five-class result of 0.39. We report raw and calibrated scores, bootstrap
-confidence intervals, deduplicated-test sensitivity checks, domain-level
-results, and negative ablations. All experiments use the official splits and
-are reproducible from the released code; raw data and model weights are not
-committed.
+five-class result of 0.39. A Phase~2 extension with an official XLM-R
+reproduction and Kazakh-specific encoders reaches a best point estimate of
+0.41903, but its paired difference from the frozen ensemble is not
+statistically significant. We retain 0.41630 as the frozen result and report
+the extension as a sensitivity analysis. We report raw and calibrated scores,
+bootstrap confidence intervals, deduplicated-test sensitivity checks,
+domain-level results, and negative ablations. All experiments use the official
+splits and are reproducible from the released code; raw data and model weights
+are not committed.
 \end{abstract}
 
 \section{Introduction}
@@ -182,10 +186,10 @@ all-model sensitivity analysis.
 \subsection{Phase 2 models}
 
 Phase~2 extends the frozen benchmark with Kazakh-specific encoders
-(Kaz-RoBERTa and KazBERT) and a four-threshold CORN ordinal objective. These
-experiments are selected by validation performance and are not used to redefine
-the official benchmark. The final report will distinguish frozen Phase~1
-results from Phase~2 improvements.
+(Kaz-RoBERTa and KazBERT), an official XLM-R reproduction, and a
+four-threshold CORN ordinal objective. These experiments are selected by
+validation performance and do not change the official benchmark. The frozen
+Phase~1 result and the Phase~2 sensitivity results are reported separately.
 
 \section{Experimental Setup}
 
@@ -237,6 +241,43 @@ XLM-R-base reaches 0.40811. On the stricter 16{,}829-row test, the
 corresponding scores are 0.42431 and 0.40808. These are robustness checks, not
 replacements for the official benchmark.
 
+\subsection{Phase 2 sensitivity}
+
+Table~\ref{tab:phase2} reports the Phase~2 extension. The official XLM-R
+reproduction reaches 0.40991 after calibration and is the strongest standalone
+Phase~2 model. Kaz-RoBERTa and KazBERT are weaker alone, and CORN does not
+improve the five-class score. Adding KazBERT to all6 gives the best point
+estimate, 0.41903, but the paired difference from all6 is +0.00273 with a 95\%
+interval of [-0.00241, 0.00802]. The gain is therefore not statistically
+significant and we keep all6 as the frozen result.
+
+\begin{table}[H]
+\centering
+\caption{Phase~2 exploratory results. CORN uses the original four-threshold
+decode; the ensemble rows use validation-only bias calibration.}
+\label{tab:phase2}
+\begin{tabular}{lrr}
+\toprule
+Model / ensemble & Valid tuned macro-F1 & Test tuned macro-F1 \\
+\midrule
+Official XLM-R reproduction & 0.41400 & 0.40991 \\
+Kaz-RoBERTa conversational & 0.41190 & 0.39782 \\
+KazBERT & 0.40711 & 0.38507 \\
+CORN (original decode) & 0.39255 & 0.39195 \\
+all6 & 0.42316 & 0.41630 \\
+all6 + official XLM-R & 0.42497 & 0.41894 \\
+all6 + KazBERT & 0.42651 & \textbf{0.41903} \\
+all6 + official XLM-R + KazBERT & 0.42883 & 0.41893 \\
+all6 + all four Phase~2 models & 0.42949 & 0.41534 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The all-four Phase~2 ensemble illustrates the validation-selection risk: it has
+the best validation score but a lower test score. We do not select it after
+seeing the test result. The extended ensemble is a sensitivity analysis; the
+frozen benchmark remains the all6 result.
+
 \subsection{Per-class behaviour}
 
 The five-star class is the easiest: its F1 is above 0.86 in the calibrated
@@ -273,9 +314,10 @@ corpus contains duplicate texts with conflicting labels, and some reviews
 mention the rating explicitly. Our audit quantifies these issues but does not
 remove them from the official benchmark. The published 0.39 is rounded, and we
 do not have the original model predictions, so the comparison is against a
-reported number rather than a paired test on identical outputs. Finally, the
-test set is dominated by five-star reviews, and the small Bookstore domain has
-high variance.
+reported number rather than a paired test on identical outputs. The Phase~2
+extended ensemble is not a statistically significant improvement over all6;
+we report it as a sensitivity result. Finally, the test set is dominated by
+five-star reviews, and the small Bookstore domain has high variance.
 
 \section{Conclusion}
 
@@ -284,9 +326,11 @@ official KazSAnDRA benchmark. A validation-selected softmax ensemble of
 multilingual transformers reaches 0.41630 macro-F1, compared with the published
 0.39, while a conservative validation-selected subset reaches 0.41250. The
 result is supported by raw and calibrated scores, bootstrap intervals,
-deduplicated-test checks, and a detailed audit of the dataset. Phase~2 extends
-the study with Kazakh-specific encoders and ordinal classification; the final
-report will integrate those results without changing the official benchmark.
+deduplicated-test checks, and a detailed audit of the dataset. Phase~2 adds an
+official XLM-R reproduction, Kazakh-specific encoders, and an ordinal CORN
+ablation; the best extended point estimate is 0.41903, but the improvement is
+not statistically significant. The frozen result therefore remains the Phase~1
+all6 ensemble.
 
 \bibliographystyle{plainnat}
 \bibliography{references}

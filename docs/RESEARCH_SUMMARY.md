@@ -1,8 +1,9 @@
 # KazSAnDRA: краткое описание исследования
 
-> **Историческая справка.** Это Phase 1 summary. Актуальные замороженные
-> результаты — в README и `results/metrics/final_phase1.json`; старые
-> 1k bootstrap CI ниже заменены на n=10,000.
+> **Историческая справка.** Ниже сохранены Phase 1 формулировки и старые
+> 1k bootstrap CI; актуальные замороженные результаты — в README и
+> `results/metrics/final_phase1.json`, актуальные Phase 2 — в
+> `results/metrics/phase2_ensemble.json`.
 
 **Идея.** Мы решаем задачу 5-class score classification на казахском датасете отзывов KazSAnDRA: по тексту отзыва предсказать рейтинг 1–5. Primary metric — macro-F1 на официальном test split, потому что классы сильно разбалансированы (класс 5 — около 72%). В previous art именно для этой 5-class постановки опубликован лучший результат macro-F1 = 0.39 (Yeshpanov & Varol, LREC-COLING 2024). Работы 2026 года с числами 88.1% accuracy и F1 0.8157 используют binary/3-class постановки, поэтому с нашей 5-class macro-F1 напрямую не сравниваются.
 
@@ -40,6 +41,8 @@ Dedup-результаты — robustness views, а не замена official t
 | Mapping | 849 | 0.41869 |
 | Bookstore | 500 | 0.30188 |
 
-**Где код.** Репозиторий `kazsandra-research`: `scripts/download_data.py` скачивает официальные SC-сплиты, `results/metrics/data_integrity.json`, `results/metrics/audit_current.json` и `results/metrics/final_phase1.json` фиксируют проверки данных и замороженные метрики, `docs/EXPERIMENT_LOG.md` — полный журнал экспериментов. Данные и веса моделей не коммитятся; для воспроизведения достаточно скачать KazSAnDRA скриптом и запустить `scripts/audit_current.py` и `scripts/evaluate_final.py`.
+**Phase 2: казах-специфичные модели и ordinal.** После заморозки Phase 1 обучены четыре Phase 2 модели. Официальное воспроизведение XLM-R по рецепту статьи (16 эпох, без class weights) дало test raw 0.39461 / tuned 0.40991, то есть подтверждает published baseline около 0.39. Kaz-RoBERTa conversational: raw 0.37944 / tuned 0.39782; KazBERT: raw 0.37081 / tuned 0.38507; CORN с четырьмя порогами: original decode 0.39195, без значимого улучшения. Лучший расширенный ансамбль — all6 + KazBERT: valid 0.42651, test raw 0.40307, test tuned **0.41903**, 95% CI [0.40861, 0.42924]. Однако paired bootstrap против all6 даёт +0.00273 с 95% CI [-0.00241, 0.00802], то есть прирост статистически не значим. all6 + official XLM-R даёт 0.41894, all6 + XLM-R + KazBERT — 0.41893; all6 + все четыре Phase 2 модели имеет лучший valid (0.42949), но test 0.41534, что показывает риск выбора по шумному validation. Поэтому **фиксированный основной результат — all6 0.41630**, а 0.41903 — лучший point estimate / exploratory sensitivity, не отдельный подтверждённый SotA. Phase 2 артефакты: `results/metrics/phase2_ensemble.json`, `results/logits/*_phase2`, `scripts/evaluate_phase2.py`.
 
-**Статус.** Phase 1 (аудит и воспроизводимая база) зафиксирован. Phase 2 (казах-специфичные модели и ordinal classification) — отдельный этап; Phase 3 — финальный ансамбль, error analysis и PDF-отчёт.
+**Где код.** Репозиторий `kazsandra-research`: `scripts/download_data.py` скачивает официальные SC-сплиты, `results/metrics/data_integrity.json`, `results/metrics/audit_current.json` и `results/metrics/final_phase1.json` фиксируют проверки данных и замороженные метрики, `results/metrics/phase2_ensemble.json` — Phase 2, `docs/EXPERIMENT_LOG.md` — полный журнал экспериментов. Данные и веса моделей не коммитятся; для воспроизведения достаточно скачать KazSAnDRA скриптом и запустить `scripts/audit_current.py`, `scripts/evaluate_final.py` и `scripts/evaluate_phase2.py`.
+
+**Статус.** Phase 1 (аудит и воспроизводимая база) зафиксирован. Phase 2 (казах-специфичные модели, CORN и расширенный ансамбль) завершён: значимого улучшения над all6 нет, 0.41903 — exploratory point estimate. Phase 3 — финальный метод, error analysis и PDF-отчёт.

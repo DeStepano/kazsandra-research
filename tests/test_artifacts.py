@@ -24,7 +24,10 @@ def test_committed_logits_and_labels_have_expected_shapes():
         rows = OFFICIAL_ROWS[_split_for(path)]
         array = np.load(path)
         if path.name.endswith("_logits.npy"):
-            assert array.shape == (rows, NUM_CLASSES), path.name
+            if path.name.startswith("corn_"):
+                assert array.shape == (rows, NUM_CLASSES - 1), path.name
+            else:
+                assert array.shape == (rows, NUM_CLASSES), path.name
             assert np.isfinite(array).all(), path.name
         elif path.name.endswith("_labels.npy"):
             assert array.shape == (rows,), path.name

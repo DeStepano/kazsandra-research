@@ -523,5 +523,53 @@ Threshold tuning и ensemble могут улучшить сразу macro-F1 и 
 - Последняя **5-class SotA** — 2024. Последняя найденная работа, использующая KazSAnDRA, — MDPI (Oct 2026), но она binary. 5-class SotA в 2026 не обновлён.
 - Наш all6 ensemble **0.41630** — потенциальный SotA в 5-class по найденным публикациям; 95% CI [0.40608, 0.42649], нижняя граница выше 0.40.
 
+## 17. Phase 2: результаты (2026-12-03)
 
+Phase 2 завершён на втором Kaggle аккаунте (`lisalizka`). Все метрики ниже
+получены на официальном test 17 516 строк, 5 классов, macro-F1; bias для
+ансамблей подобран только на valid. Артефакты: `results/metrics/phase2_ensemble.json`,
+`results/logits/{xlmr_repro,kaz_roberta,kazbert,corn}_*`, скрипт
+`scripts/evaluate_phase2.py`.
 
+### 17.1. Standalone-модели
+
+| Модель | Valid raw | Valid tuned | Test raw | Test tuned |
+|---|---:|---:|---:|---:|
+| Official XLM-R reproduction (16 epochs, no weights) | 0.39447 | 0.41400 | 0.39461 | 0.40991 |
+| Kaz-RoBERTa conversational | 0.38286 | 0.41190 | 0.37944 | 0.39782 |
+| KazBERT | 0.38908 | 0.40711 | 0.37081 | 0.38507 |
+| CORN, original four-threshold decode | 0.39255 | — | 0.39195 | — |
+
+XLM-R reproduction подтверждает published baseline около 0.39. KazBERT и
+Kaz-RoBERTa слабее standalone, но проверяются как ensemble diversity. CORN
+сам по себе не улучшает 5-class macro-F1; его 4-пороговый decode даёт 0.39195,
+а 5-class bias-calibrated conversion — 0.40322, но это уже другой decoder.
+
+### 17.2. Расширенный ансамбль
+
+| Ансамбль | Valid tuned | Test raw | Test tuned |
+|---|---:|---:|---:|
+| all6 | 0.42316 | 0.40347 | 0.41630 |
+| all6 + official XLM-R | 0.42497 | 0.40907 | 0.41894 |
+| all6 + Kaz-RoBERTa | 0.42647 | 0.40358 | 0.41476 |
+| all6 + KazBERT | 0.42651 | 0.40307 | **0.41903** |
+| all6 + CORN (converted) | 0.42401 | 0.39842 | 0.41729 |
+| all6 + official XLM-R + KazBERT | 0.42883 | 0.40542 | 0.41893 |
+| all6 + all four Phase 2 models | 0.42949 | 0.40198 | 0.41534 |
+
+Лучший point estimate — all6 + KazBERT: **0.41903**, 95% CI
+[0.40861, 0.42924]. Paired bootstrap против all6: **+0.00273**,
+95% CI [-0.00241, 0.00802], то есть разница не значима. All6 + all four
+Phase 2 models имеет лучший valid (0.42949), но test падает до 0.41534 —
+это иллюстрирует риск выбора по шумному validation и не используется как
+финальный результат.
+
+### 17.3. Решение
+
+- Основной замороженный результат остаётся **all6 = 0.41630**.
+- **0.41903** — exploratory best point estimate; в отчёте показываем его
+  отдельно, с paired CI и оговоркой о незначимости.
+- Phase 2-модели идут в ablation/discussion: воспроизведение XLM-R, CORN,
+  казах-специфичные энкодеры, проверка diversity.
+- Дальнейшие training-эксперименты не обязательны для SotA-заявки; приоритет —
+  финальный отчёт, error analysis и оформление репозитория.

@@ -81,20 +81,30 @@ tests/              unit, integration and repository-hygiene tests
 
 ## Phase 2 snapshot (not frozen)
 
-Phase 2 is still running; these numbers are provisional and are not used as
-the final benchmark claim.
+Phase 2 finished on the second Kaggle account. These numbers are provisional;
+the primary result remains the frozen Phase 1 all6 ensemble, and the extended
+ensemble is reported as a sensitivity result.
 
-| Experiment | Test raw macro-F1 | Test tuned macro-F1 |
-|---|---:|---:|
-| Official XLM-R reproduction | 0.39461 | 0.40991 |
-| Kaz-RoBERTa conversational | 0.37944 | 0.39782 |
-| all6 + official XLM-R (exploratory) | 0.40907 | 0.41894 |
+| Experiment | Valid tuned macro-F1 | Test raw macro-F1 | Test tuned macro-F1 |
+|---|---:|---:|---:|
+| Official XLM-R reproduction | 0.41400 | 0.39461 | 0.40991 |
+| Kaz-RoBERTa conversational | 0.41190 | 0.37944 | 0.39782 |
+| KazBERT | 0.40711 | 0.37081 | 0.38507 |
+| CORN (original threshold decode) | 0.39255 | 0.39195 | — |
+| all6 + official XLM-R | 0.42497 | 0.40907 | **0.41894** |
+| all6 + KazBERT | 0.42651 | 0.40307 | **0.41903** |
+| all6 + XLM-R + KazBERT | 0.42883 | 0.40542 | 0.41893 |
 
-CORN and KazBERT are running on the second Kaggle account. The final report
-will freeze the validation-selected method after these experiments finish.
+The best point estimate is **0.41903** (all6 + KazBERT), but the paired
+bootstrap difference from all6 is +0.00273 with a 95% interval of
+[-0.00241, 0.00802], so the gain is not statistically significant. The
+conservative frozen result remains all6 at **0.41630**. Full Phase 2
+diagnostics are in `results/metrics/phase2_ensemble.json`; the Phase 2
+evaluation can be reproduced with `scripts/evaluate_phase2.py`.
 
 ## Status
 
 Phase 1: frozen audit and reproducible foundation. Phase 2: Kazakh-specific
-encoders, ordinal CORN, and ensemble extensions; results are being collected.
-Phase 3: final method selection, error analysis, and the PDF report.
+encoders, ordinal CORN, and ensemble extensions completed; no statistically
+significant improvement over all6. Phase 3: final method selection, error
+analysis, and the PDF report.

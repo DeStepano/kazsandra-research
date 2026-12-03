@@ -1,4 +1,4 @@
-# Model Card: Phase 1 reference models
+# Model Card: reference and Phase 2 models
 
 ## XLM-R-base
 
@@ -35,6 +35,36 @@ validation. `all6` at **0.41630** is reported as an additional all-model
 sensitivity result, not as the primary method. The raw all6 result before
 bias calibration is **0.40347**. All three views should appear in the report so
 the selection history is explicit.
+
+## Phase 2 reference models
+
+| Model | Valid tuned | Test raw | Test tuned |
+|---|---:|---:|---:|
+| Official XLM-R reproduction (16 epochs, no weights) | 0.41400 | 0.39461 | 0.40991 |
+| Kaz-RoBERTa conversational | 0.41190 | 0.37944 | 0.39782 |
+| KazBERT | 0.40711 | 0.37081 | 0.38507 |
+| CORN, original threshold decode | 0.39255 | 0.39195 | — |
+
+The official XLM-R reproduction is the strongest standalone Phase 2 model.
+Kaz-RoBERTa and KazBERT are weaker alone but add diversity to the ensemble.
+CORN uses four threshold outputs and is decoded with `(logit > 0).sum()`;
+the 0.39195 test score is the original CORN decode, not a five-class
+bias-calibrated score.
+
+## Phase 2 extended ensemble
+
+| Ensemble | Valid tuned | Test raw | Test tuned |
+|---|---:|---:|---:|
+| all6 | 0.42316 | 0.40347 | 0.41630 |
+| all6 + official XLM-R | 0.42497 | 0.40907 | 0.41894 |
+| all6 + KazBERT | 0.42651 | 0.40307 | **0.41903** |
+| all6 + official XLM-R + KazBERT | 0.42883 | 0.40542 | 0.41893 |
+
+The best point estimate is 0.41903 with a 95% bootstrap CI of
+[0.40861, 0.42924]. The paired difference from all6 is +0.00273 with a 95%
+interval of [-0.00241, 0.00802], so the improvement is not statistically
+significant. The extended ensemble is a sensitivity result; the frozen
+Phase 1 all6 result (0.41630) remains the primary conservative result.
 
 ## Negative results
 
