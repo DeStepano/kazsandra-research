@@ -48,7 +48,7 @@ def main() -> None:
         bias, valid_tuned = tune_bias(valid_labels, valid_logits)
         raw = report(test_labels, test_logits.argmax(axis=1))
         tuned = report(test_labels, (test_logits + bias).argmax(axis=1))
-        ci = bootstrap_ci(test_labels, (test_logits + bias).argmax(axis=1), n=1000)
+        ci = bootstrap_ci(test_labels, (test_logits + bias).argmax(axis=1), n=10000, seed=42)
         output[name] = {
             "models": names,
             "valid_tuned": float(valid_tuned),
