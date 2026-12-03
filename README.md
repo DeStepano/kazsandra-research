@@ -40,6 +40,8 @@ python scripts/download_data.py
 python scripts/check_data.py
 python scripts/audit_current.py
 python scripts/evaluate_final.py
+python scripts/evaluate_phase2.py
+python scripts/error_analysis.py
 python scripts/run_baselines.py
 python -m pytest
 ```
