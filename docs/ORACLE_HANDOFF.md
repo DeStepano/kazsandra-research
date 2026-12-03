@@ -301,8 +301,7 @@ but not placed in the direct comparison table.
   and Kaggle runs; early SotA/+25 claims are explicitly marked superseded.
 - `docs/EXPERIMENT_PROTOCOL.md`: frozen protocol for Phase 2.
 - `configs/phase2_protocol.yaml`: machine-readable protocol.
-- `report/main.tex`: report draft with sections, Phase 1/Phase 2 tables,
-  confusion matrix, error analysis, references.
+- `report/main.tex`: report in the course template, with Phase 1/Phase 2 tables, confusion matrix, error analysis, references.
 - `report/lit.bib`: KazSAnDRA citation and dataset repository.
 - `scripts/check_data.py`: row counts, label mapping, aggregate integrity JSON.
 - `scripts/audit_current.py`: reproduces base 0.40191 and all6 0.41630 from
@@ -322,6 +321,8 @@ but not placed in the direct comparison table.
   final evaluation, XLM-R config, repo hygiene.
 - `kaggle/`: kernel metadata and standalone scripts for XLM-R reproduction,
   Kaz-RoBERTa, KazBERT, CORN.
+- `results/metrics/primary_candidate.json`: primary best-by-valid result with
+  CI, group CI, and paired comparison to all6.
 - `results/metrics/final_phase1.json`: frozen Phase 1 metrics, dedup, domains,
   bootstrap.
 - `results/metrics/phase2_ensemble.json`: Phase 2 standalone, ensemble, weighted
