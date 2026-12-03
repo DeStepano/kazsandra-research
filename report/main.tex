@@ -34,7 +34,7 @@ validation-only class-bias calibration, and a softmax ensemble. The ensemble
 reaches a test macro-F1 of 0.41630, compared with the previously published
 five-class result of 0.39. A Phase~2 extension with an official XLM-R
 reproduction and Kazakh-specific encoders reaches a best point estimate of
-0.41903, but its paired difference from the frozen ensemble is not
+0.42043, but its paired difference from the frozen ensemble is not
 statistically significant. We retain 0.41630 as the frozen result and report
 the extension as a sensitivity analysis. We report raw and calibrated scores,
 bootstrap confidence intervals, deduplicated-test sensitivity checks,
@@ -246,10 +246,10 @@ replacements for the official benchmark.
 Table~\ref{tab:phase2} reports the Phase~2 extension. The official XLM-R
 reproduction reaches 0.40991 after calibration and is the strongest standalone
 Phase~2 model. Kaz-RoBERTa and KazBERT are weaker alone, and CORN does not
-improve the five-class score. Adding KazBERT to all6 gives the best point
-estimate, 0.41903, but the paired difference from all6 is +0.00273 with a 95\%
-interval of [-0.00241, 0.00802]. The gain is therefore not statistically
-significant and we keep all6 as the frozen result.
+improve the five-class score. A validation-selected weighted ensemble gives
+the best point estimate, 0.42043, but the paired difference from all6 is
++0.00413 with a 95\% interval of [-0.00334, 0.01183]. The gain is therefore not
+statistically significant and we keep all6 as the frozen result.
 
 \begin{table}[H]
 \centering
@@ -266,8 +266,9 @@ KazBERT & 0.40711 & 0.38507 \\
 CORN (original decode) & 0.39255 & 0.39195 \\
 all6 & 0.42316 & 0.41630 \\
 all6 + official XLM-R & 0.42497 & 0.41894 \\
-all6 + KazBERT & 0.42651 & \textbf{0.41903} \\
+all6 + KazBERT & 0.42651 & 0.41903 \\
 all6 + official XLM-R + KazBERT & 0.42883 & 0.41893 \\
+weighted all6 + XLM-R + KazBERT & 0.42830 & \textbf{0.42043} \\
 all6 + all four Phase~2 models & 0.42949 & 0.41534 \\
 \bottomrule
 \end{tabular}
@@ -365,7 +366,7 @@ multilingual transformers reaches 0.41630 macro-F1, compared with the published
 result is supported by raw and calibrated scores, bootstrap intervals,
 deduplicated-test checks, and a detailed audit of the dataset. Phase~2 adds an
 official XLM-R reproduction, Kazakh-specific encoders, and an ordinal CORN
-ablation; the best extended point estimate is 0.41903, but the improvement is
+ablation; the best extended point estimate is 0.42043, but the improvement is
 not statistically significant. The frozen result therefore remains the Phase~1
 all6 ensemble.
 

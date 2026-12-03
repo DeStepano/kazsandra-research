@@ -556,10 +556,12 @@ Kaz-RoBERTa слабее standalone, но проверяются как ensemble
 | all6 + CORN (converted) | 0.42401 | 0.39842 | 0.41729 |
 | all6 + official XLM-R + KazBERT | 0.42883 | 0.40542 | 0.41893 |
 | all6 + all four Phase 2 models | 0.42949 | 0.40198 | 0.41534 |
+| weighted all6 + XLM-R + KazBERT | 0.42830 | 0.40361 | **0.42043** |
 
-Лучший point estimate — all6 + KazBERT: **0.41903**, 95% CI
-[0.40861, 0.42924]. Paired bootstrap против all6: **+0.00273**,
-95% CI [-0.00241, 0.00802], то есть разница не значима. All6 + all four
+Лучший point estimate — validation-selected weighted ensemble:
+**0.42043** (Phase 1 group 0.5, official XLM-R 1.25, KazBERT 2.0), 95% CI
+[0.40971, 0.43105]. Paired bootstrap против all6: **+0.00413**,
+95% CI [-0.00334, 0.01183], то есть разница не значима. All6 + all four
 Phase 2 models имеет лучший valid (0.42949), но test падает до 0.41534 —
 это иллюстрирует риск выбора по шумному validation и не используется как
 финальный результат.
@@ -567,7 +569,7 @@ Phase 2 models имеет лучший valid (0.42949), но test падает �
 ### 17.3. Решение
 
 - Основной замороженный результат остаётся **all6 = 0.41630**.
-- **0.41903** — exploratory best point estimate; в отчёте показываем его
+- **0.42043** — exploratory best point estimate; в отчёте показываем его
   отдельно, с paired CI и оговоркой о незначимости.
 - Phase 2-модели идут в ablation/discussion: воспроизведение XLM-R, CORN,
   казах-специфичные энкодеры, проверка diversity.

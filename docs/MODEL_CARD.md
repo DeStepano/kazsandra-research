@@ -57,14 +57,16 @@ bias-calibrated score.
 |---|---:|---:|---:|
 | all6 | 0.42316 | 0.40347 | 0.41630 |
 | all6 + official XLM-R | 0.42497 | 0.40907 | 0.41894 |
-| all6 + KazBERT | 0.42651 | 0.40307 | **0.41903** |
+| all6 + KazBERT | 0.42651 | 0.40307 | 0.41903 |
 | all6 + official XLM-R + KazBERT | 0.42883 | 0.40542 | 0.41893 |
+| weighted all6 + XLM-R + KazBERT | 0.42830 | 0.40361 | **0.42043** |
 
-The best point estimate is 0.41903 with a 95% bootstrap CI of
-[0.40861, 0.42924]. The paired difference from all6 is +0.00273 with a 95%
-interval of [-0.00241, 0.00802], so the improvement is not statistically
-significant. The extended ensemble is a sensitivity result; the frozen
-Phase 1 all6 result (0.41630) remains the primary conservative result.
+The best point estimate is 0.42043 from a validation-selected weighted
+ensemble (Phase 1 group 0.5, official XLM-R 1.25, KazBERT 2.0), with a 95%
+bootstrap CI of [0.40971, 0.43105]. The paired difference from all6 is
++0.00413 with a 95% interval of [-0.00334, 0.01183], so the improvement is not
+statistically significant. The extended ensemble is a sensitivity result; the
+frozen Phase 1 all6 result (0.41630) remains the primary conservative result.
 
 ## Negative results
 

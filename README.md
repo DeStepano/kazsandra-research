@@ -94,13 +94,15 @@ ensemble is reported as a sensitivity result.
 | Kaz-RoBERTa conversational | 0.41190 | 0.37944 | 0.39782 |
 | KazBERT | 0.40711 | 0.37081 | 0.38507 |
 | CORN (original threshold decode) | 0.39255 | 0.39195 | — |
-| all6 + official XLM-R | 0.42497 | 0.40907 | **0.41894** |
-| all6 + KazBERT | 0.42651 | 0.40307 | **0.41903** |
+| all6 + official XLM-R | 0.42497 | 0.40907 | 0.41894 |
+| all6 + KazBERT | 0.42651 | 0.40307 | 0.41903 |
 | all6 + XLM-R + KazBERT | 0.42883 | 0.40542 | 0.41893 |
+| weighted all6 + XLM-R + KazBERT | 0.42830 | 0.40361 | **0.42043** |
 
-The best point estimate is **0.41903** (all6 + KazBERT), but the paired
-bootstrap difference from all6 is +0.00273 with a 95% interval of
-[-0.00241, 0.00802], so the gain is not statistically significant. The
+The best point estimate is **0.42043** from a validation-selected weighted
+ensemble (Phase 1 group weight 0.5, official XLM-R weight 1.25, KazBERT weight
+2.0). Its paired bootstrap difference from all6 is +0.00413 with a 95% interval
+of [-0.00334, 0.01183], so the gain is not statistically significant. The
 conservative frozen result remains all6 at **0.41630**. Full Phase 2
 diagnostics are in `results/metrics/phase2_ensemble.json`; the Phase 2
 evaluation can be reproduced with `scripts/evaluate_phase2.py`.

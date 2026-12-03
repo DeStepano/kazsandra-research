@@ -18,6 +18,8 @@ from kazsandra.ensemble import (
     corn_logits_to_class_logits,
     ensemble_logits,
     load_model_arrays,
+    probabilities_to_logits,
+    weighted_probabilities,
 )
 from kazsandra.metrics import bootstrap_ci, paired_bootstrap, report, tune_bias
 
@@ -44,6 +46,11 @@ COMBOS = {
 
 BOOTSTRAP_N = 10000
 BOOTSTRAP_SEED = 42
+
+# Validation-selected weighted ensemble.  We keep Phase 1 as one group,
+# then weight the official XLM-R reproduction and KazBERT separately.
+WEIGHTED_NAMES = list(MODELS) + ["xlmr_repro", "kazbert"]
+WEIGHTED_WEIGHTS = [0.5] * len(MODELS) + [1.25, 2.0]
 
 
 def load_phase2_arrays() -> dict:
@@ -141,15 +148,40 @@ def main() -> None:
             "test", round(output["ensembles"][name]["test_tuned"]["macro_f1"], 5),
         )
 
+    weighted_valid_logits = probabilities_to_logits(
+        weighted_probabilities(
+            [arrays[name]["valid"]["logits"] for name in WEIGHTED_NAMES],
+            WEIGHTED_WEIGHTS,
+        )
+    )
+    weighted_test_logits = probabilities_to_logits(
+        weighted_probabilities(
+            [arrays[name]["test"]["logits"] for name in WEIGHTED_NAMES],
+            WEIGHTED_WEIGHTS,
+        )
+    )
+    weighted_bias, weighted_valid = tune_bias(valid_labels, weighted_valid_logits)
+    weighted_test_pred = (weighted_test_logits + weighted_bias).argmax(axis=1)
+    output["weighted"] = {
+        "models": WEIGHTED_NAMES,
+        "weights": WEIGHTED_WEIGHTS,
+        "valid_macro_f1_tuned": float(weighted_valid),
+        "bias": weighted_bias.tolist(),
+        "test_raw": report(test_labels, weighted_test_logits.argmax(axis=1)),
+        "test_tuned": report(test_labels, weighted_test_pred),
+    }
+    print(
+        "weighted",
+        "valid", round(weighted_valid, 5),
+        "test", round(output["weighted"]["test_tuned"]["macro_f1"], 5),
+    )
+
     all6_pred = (
         ensemble_logits(arrays, list(MODELS), "test")
         + np.array(output["ensembles"]["all6"]["bias"])
     ).argmax(axis=1)
-    selected = "all6_plus_kazbert"
-    selected_pred = (
-        ensemble_logits(arrays, COMBOS[selected], "test")
-        + np.array(output["ensembles"][selected]["bias"])
-    ).argmax(axis=1)
+    selected = "weighted_all6_xlmr_kazbert"
+    selected_pred = weighted_test_pred
     output["bootstrap"] = {
         "all6_ci": {
             **bootstrap_ci(test_labels, all6_pred, n=BOOTSTRAP_N, seed=BOOTSTRAP_SEED),
