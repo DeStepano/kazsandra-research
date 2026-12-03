@@ -287,6 +287,29 @@ improve the recall of rare classes, but two-star F1 remains low. We report
 per-class precision, recall, F1, and confusion matrices rather than hiding this
 failure behind a single aggregate score.
 
+\begin{table}[H]
+\centering
+\caption{All6 confusion matrix on the official test split (rows: true rating;
+columns: predicted rating).}
+\label{tab:confusion}
+\begin{tabular}{rrrrrr}
+\toprule
+ & 1 & 2 & 3 & 4 & 5 \\
+\midrule
+1 & 1366 & 274 & 207 & 67 & 590 \\
+2 & 159 & 90 & 87 & 36 & 118 \\
+3 & 112 & 95 & 177 & 124 & 212 \\
+4 & 74 & 46 & 160 & 308 & 551 \\
+5 & 421 & 192 & 387 & 676 & 10987 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The two-star class has F1 0.152 in all6; the three-star class has 0.204. The
+five-star class reaches 0.875. The large $5\rightarrow4$ and $4\rightarrow3$
+cells are the main source of errors; they are semantically adjacent and
+therefore harder than the aggregate score suggests.
+
 \section{Analysis and Robustness}
 
 \paragraph{Domains.} The all6 ensemble reaches macro-F1 0.41418 on Appstore,
