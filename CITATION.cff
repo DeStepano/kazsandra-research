@@ -2,10 +2,11 @@ cff-version: 1.2.0
 message: "If you use this code, please cite the KazSAnDRA dataset paper."
 title: "KazSAnDRA five-class score classification research"
 authors:
-  - family-names: "Project"
-    given-names: "KazSAnDRA Research"
+  - family-names: "Демьянов"
+    given-names: "Степан"
 version: "0.1.0"
 license: MIT
+repository-code: "https://github.com/DeStepano/kazsandra-research"
 references:
   - type: article
     title: "KazSAnDRA: Kazakh Sentiment Analysis Dataset of Reviews and Attitudes"
