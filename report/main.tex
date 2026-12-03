@@ -307,6 +307,20 @@ over-corrected towards minority classes. Long-sequence XLM-R training also
 collapsed. We keep these results as negative ablations. They show that larger
 models and stronger reweighting are not automatically better on this benchmark.
 
+\paragraph{Errors.} The frozen all6 ensemble makes 4{,}588 errors on the
+17{,}516-row test set (26.19\%). Error rates are 27.47\% on Appstore, 20.48\% on
+Market, 21.79\% on Mapping, and 33.00\% on Bookstore. Short reviews (0--5
+words) have a 27.73\% error rate, while 21--50-word reviews have 27.80\%; length
+alone does not explain the failures. Reviews with explicit rating hints have a
+much lower error rate (9.55\%) than reviews without them (26.34\%), which is a
+useful diagnostic but also a reminder that the benchmark contains lexical
+shortcuts. The 662 test rows whose normalized text also appears in training or
+validation have a 67.07\% error rate, consistent with conflicting or
+context-dependent labels; the remaining 16{,}854 rows have 24.59\%. The most
+frequent confusions are $4\rightarrow3$ (676), $0\rightarrow4$ (590),
+$3\rightarrow4$ (551), and $4\rightarrow0$ (421). Aggregate diagnostics are in
+`results/metrics/error_analysis.json`; no review text is stored there.
+
 \section{Limitations}
 
 The ratings are subjective and sometimes contradict the review text. The

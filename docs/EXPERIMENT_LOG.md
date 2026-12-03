@@ -573,3 +573,17 @@ Phase 2 models имеет лучший valid (0.42949), но test падает �
   казах-специфичные энкодеры, проверка diversity.
 - Дальнейшие training-эксперименты не обязательны для SotA-заявки; приоритет —
   финальный отчёт, error analysis и оформление репозитория.
+
+### 17.4. Error analysis (all6)
+
+`scripts/error_analysis.py` сохраняет только агрегаты в
+`results/metrics/error_analysis.json`; raw text не пишется.
+
+- Overall: 4 588 / 17 516 ошибок, error rate 26.19%, accuracy 73.81%.
+- По доменам: Appstore 27.47%, Market 20.48%, Mapping 21.79%, Bookstore 33.00%.
+- По длине: 0–5 слов 27.73%; 21–50 слов 27.80%; длина сама по себе не объясняет ошибки.
+- Явные rating hints: error rate 9.55% (157 строк) против 26.34% без hints;
+  это полезный diagnostic, но также напоминание о lexical shortcuts.
+- 662 test-строки с cross-split дубликатами: error rate 67.07%; остальные
+  16 854 — 24.59%. Это согласуется с конфликтующими/контекстно-зависимыми метками.
+- Частые confusion pairs: 4→3 (676), 0→4 (590), 3→4 (551), 4→0 (421), 4→2 (387).
