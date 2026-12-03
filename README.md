@@ -64,8 +64,37 @@ kernel is under `kaggle/xlmr-repro/`; the token is read from
 - [Tokenization statistics](docs/tokenization_stats.json) and [domain statistics](docs/domain_stats.json)
 - [Experiment index (CSV)](results/metrics/experiment_log.csv) — compact Phase 1 view; `journal_ref` points to the closest journal section or experiment (best-by-valid references section 7.6).
 
+- [Report draft](report/) — LaTeX skeleton and bibliography; the official Overleaf template will be applied before submission.
+
+## Repository layout
+
+```text
+configs/            experiment configs and the Phase 2 protocol
+docs/               dataset card, model card, research summary, experiment log
+kaggle/             Kaggle kernel metadata and standalone training scripts
+report/             LaTeX report draft, bibliography, figures
+results/            frozen metrics, predictions and experiment index
+scripts/            data download, audit, evaluation, baselines, training
+src/kazsandra/      reusable data, metrics, ensemble and baseline code
+tests/              unit, integration and repository-hygiene tests
+```
+
+## Phase 2 snapshot (not frozen)
+
+Phase 2 is still running; these numbers are provisional and are not used as
+the final benchmark claim.
+
+| Experiment | Test raw macro-F1 | Test tuned macro-F1 |
+|---|---:|---:|
+| Official XLM-R reproduction | 0.39461 | 0.40991 |
+| Kaz-RoBERTa conversational | 0.37944 | 0.39782 |
+| all6 + official XLM-R (exploratory) | 0.40907 | 0.41894 |
+
+CORN and KazBERT are running on the second Kaggle account. The final report
+will freeze the validation-selected method after these experiments finish.
+
 ## Status
 
-Phase 1: audit and reproducible foundation. Phase 2 will cover Kazakh-specific
-models and ordinal classification; Phase 3 will cover the final ensemble,
-error analysis, and the PDF report.
+Phase 1: frozen audit and reproducible foundation. Phase 2: Kazakh-specific
+encoders, ordinal CORN, and ensemble extensions; results are being collected.
+Phase 3: final method selection, error analysis, and the PDF report.

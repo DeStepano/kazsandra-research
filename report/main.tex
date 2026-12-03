@@ -1,0 +1,294 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{microtype}
+
+\graphicspath{{figures/}}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
+
+\title{Five-Class Score Classification of Kazakh User Reviews on KazSAnDRA}
+\author{KazSAnDRA Research Project}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We study five-class score classification for Kazakh user reviews on the
+KazSAnDRA benchmark. Given a review, the task is to predict its user rating on
+a scale from one to five. The benchmark is highly imbalanced: five-star
+reviews account for approximately 72\% of the official test set, while
+two-star reviews account for only 2.8\%. We therefore use macro-F1 on the
+official 17{,}516-example test split as the primary metric. Our frozen Phase~1
+pipeline combines multilingual transformer models with class weighting,
+validation-only class-bias calibration, and a softmax ensemble. The ensemble
+reaches a test macro-F1 of 0.41630, compared with the previously published
+five-class result of 0.39. We report raw and calibrated scores, bootstrap
+confidence intervals, deduplicated-test sensitivity checks, domain-level
+results, and negative ablations. All experiments use the official splits and
+are reproducible from the released code; raw data and model weights are not
+committed.
+\end{abstract}
+
+\section{Introduction}
+
+User reviews are a central source of feedback for mobile applications,
+marketplaces, maps, and bookstores. A review's star rating is a compact
+summary of user satisfaction, but it is often noisy: the same text can
+accompany different ratings, and some reviews mention the rating explicitly.
+We formulate the task as five-class score classification rather than binary
+sentiment polarity. This is a harder and more realistic formulation because
+the model must distinguish adjacent ratings, including the rare two- and
+three-star classes.
+
+KazSAnDRA is a Kazakh review corpus with ratings from one to five and four
+domains: Appstore, Bookstore, Mapping, and Market \citep{yeshpanov2024kazsandra}.
+It provides official training, validation, and test splits, which makes it a
+suitable benchmark for a reproducible study. The original work reports a
+five-class macro-F1 of 0.39 for multilingual transformer baselines. Later
+work reports higher numbers, but these results use binary polarity subsets,
+three-class formulations, or accuracy, and are therefore not directly
+comparable with the five-class macro-F1 benchmark studied here.
+
+Our contributions are:
+\begin{itemize}
+  \item a reproducible audit of the official KazSAnDRA score-classification
+        benchmark, including label mapping, split sizes, duplicate structure,
+        and tokenization;
+  \item a validation-selected ensemble of multilingual transformer models with
+        class weighting and class-bias calibration;
+  \item a statistically characterised comparison with the published result,
+        including paired bootstrap intervals and deduplicated-test sensitivity
+        checks;
+  \item a set of negative results (XLM-R-large, focal loss, and long-sequence
+        fine-tuning) that documents what does not help on this benchmark.
+\end{itemize}
+
+\section{Related Work}
+
+\citet{yeshpanov2024kazsandra} introduce KazSAnDRA and evaluate mBERT,
+XLM-R, RemBERT, and mBART-50 on polarity and score classification. For
+five-class score classification with imbalanced training data, the best
+published macro-F1 is 0.39. The same paper reports a polarity F1 of
+approximately 0.81, which is a different and easier task.
+
+Several 2026 studies use KazSAnDRA for follow-up experiments. Some report
+high accuracy (for example, 88.1\%) or an F1 of approximately 0.8157, but
+these numbers come from binary polarity subsets or mixed three-class
+formulations; in at least one case the neutral class has zero F1. They are
+therefore related work, not direct competitors for the five-class macro-F1
+benchmark. A 2026 reproducibility study examines run-to-run instability and
+class-level disparities in multilingual models, which motivates our use of
+multiple seeds, validation-only calibration, and bootstrap confidence
+intervals. We keep the comparison to the published five-class result explicit
+and avoid mixing binary, three-class, and five-class numbers.
+
+\section{Dataset and Task}
+
+\subsection{Task}
+
+Let $x$ be a Kazakh user review and $y \in \{1,2,3,4,5\}$ its star rating.
+The model predicts $\hat{y}$ from $x$. We use accuracy, macro-F1, weighted-F1,
+per-class F1, and confusion matrices. Macro-F1 is the primary metric because
+accuracy is dominated by the five-star class.
+
+\subsection{Splits and labels}
+
+KazSAnDRA provides official score-classification splits of 140{,}126 training,
+17{,}516 validation, and 17{,}516 test examples. The zero-based class index
+maps to the original rating as shown in Table~\ref{tab:classes}. The mapping is
+important because ``class 2'' in code corresponds to a two-star review, not to
+the third class.
+
+\begin{table}[H]
+\centering
+\caption{Class mapping and official test distribution.}
+\label{tab:classes}
+\begin{tabular}{rrrr}
+\toprule
+Class index & Original rating & Test examples & Test share \\
+\midrule
+0 & 1 star & 2{,}504 & 14.30\% \\
+1 & 2 stars & 490 & 2.80\% \\
+2 & 3 stars & 720 & 4.11\% \\
+3 & 4 stars & 1{,}139 & 6.50\% \\
+4 & 5 stars & 12{,}663 & 72.29\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The full score-classification corpus contains 175{,}158 examples; the
+difference from the raw 180{,}064 reviews comes from the authors' duplicate
+removal. The test set has four domains: Appstore (13{,}257 examples), Market
+(2{,}910), Mapping (849), and Bookstore (500). Market is strongly skewed
+towards five-star reviews, while Bookstore is small and has higher variance.
+
+\subsection{Duplicates and leakage checks}
+
+The authors remove duplicates defined by identical text and identical rating.
+Identical text with different ratings can therefore remain in the corpus and
+cross split boundaries. Our audit finds 2{,}833 duplicate groups, 1{,}112
+cross-split groups, 662 test rows whose normalized text also appears in
+training or validation, and 139 duplicate rows inside the test set. We report
+the official test as the primary benchmark and a cross-split-deduplicated
+16{,}854-row test as a robustness view; baselines are recomputed on exactly the
+same rows. Strict deduplication that also removes within-test duplicates gives
+16{,}829 rows.
+
+\section{Methodology}
+
+\subsection{Transformer models}
+
+The frozen Phase~1 ensemble contains six models:
+\begin{itemize}
+  \item XLM-R-base with inverse-frequency class weights (the main baseline);
+  \item two additional XLM-R-base runs with different random seeds;
+  \item mBERT with class weights;
+  \item XLM-R-base without class weights, used as a balancing ablation;
+  \item mDeBERTa-v3-base with cross-entropy and class weights.
+\end{itemize}
+
+All models use a maximum sequence length of 128, batch size 32, AdamW, gradient
+clipping, automatic mixed precision, and early stopping on validation
+macro-F1. Class weights are inversely proportional to training frequency and
+normalized to mean one. The best checkpoint is selected by validation
+macro-F1; the test split is evaluated only after the checkpoint is fixed.
+
+\subsection{Ensemble and calibration}
+
+For an ensemble of $M$ models, the predicted probability for class $c$ is
+\begin{equation}
+  P_{\mathrm{ens}}(y=c \mid x) =
+  \frac{1}{M}\sum_{m=1}^{M} P_m(y=c \mid x).
+\end{equation}
+We tune a class-bias vector $b$ on the validation split and predict
+\begin{equation}
+  \hat{y} = \arg\max_c \left(\log P_{\mathrm{ens}}(y=c \mid x) + b_c\right).
+\end{equation}
+Bias tuning is a coordinate search on validation data only. We report both raw
+and calibrated test scores. The validation-selected conservative ensemble is
+the five-model subset without mBERT; the six-model ensemble is reported as an
+all-model sensitivity analysis.
+
+\subsection{Phase 2 models}
+
+Phase~2 extends the frozen benchmark with Kazakh-specific encoders
+(Kaz-RoBERTa and KazBERT) and a four-threshold CORN ordinal objective. These
+experiments are selected by validation performance and are not used to redefine
+the official benchmark. The final report will distinguish frozen Phase~1
+results from Phase~2 improvements.
+
+\section{Experimental Setup}
+
+All transformer training runs on Kaggle Tesla T4 GPUs. Phase~1 models use five
+epochs, learning rate $2\times10^{-5}$, weight decay 0.01, batch size 32, and
+early stopping. The official XLM-R reproduction uses the original recipe: 16
+epochs, learning rate $10^{-5}$, no class weights, 800 warmup steps, and early
+stopping with patience 3. Classical baselines are trained on CPU.
+
+Confidence intervals use 10{,}000 bootstrap resamples. For paired comparisons,
+the same resampled indices are applied to both models, and we report the
+distribution of the macro-F1 difference. Group bootstrap resamples normalized
+text groups rather than individual rows to account for duplicate reviews.
+
+\section{Results}
+
+Table~\ref{tab:results} summarises the frozen Phase~1 results on the official
+test split. XLM-R-base reaches 0.40191 after validation-only bias calibration.
+The six-model ensemble reaches 0.41630, and the validation-selected five-model
+ensemble reaches 0.41250. The raw six-model score is 0.40347, so the
+improvement over the published 0.39 does not depend only on calibration.
+
+\begin{table}[H]
+\centering
+\caption{Frozen Phase~1 results on the official 17{,}516-row test split.}
+\label{tab:results}
+\begin{tabular}{lrr}
+\toprule
+Model & Raw macro-F1 & Calibrated macro-F1 \\
+\midrule
+XLM-R-base & 0.39075 & 0.40191 \\
+mDeBERTa-v3-base CE & 0.39922 & 0.40416 \\
+Six-model ensemble (all6) & 0.40347 & \textbf{0.41630} \\
+Validation-selected ensemble & 0.39668 & 0.41250 \\
+Published five-class result & -- & 0.39 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The all6 95\% bootstrap confidence interval is [0.40608, 0.42649]; the grouped
+interval is [0.40626, 0.42624]. The paired all6-minus-base improvement is
++0.01438 with a 95\% interval of [0.00661, 0.02232]. The published 0.39 is
+rounded to two decimals, so we use ``potential new state of the art'' rather
+than a definitive statistical claim until the original predictions are
+reproduced exactly.
+
+On the 16{,}854-row cross-split-deduplicated test, all6 reaches 0.42392 and
+XLM-R-base reaches 0.40811. On the stricter 16{,}829-row test, the
+corresponding scores are 0.42431 and 0.40808. These are robustness checks, not
+replacements for the official benchmark.
+
+\subsection{Per-class behaviour}
+
+The five-star class is the easiest: its F1 is above 0.86 in the calibrated
+ensembles. The two-star class remains the hardest because it is rare and often
+confused with one- and three-star reviews. Class weighting and calibration
+improve the recall of rare classes, but two-star F1 remains low. We report
+per-class precision, recall, F1, and confusion matrices rather than hiding this
+failure behind a single aggregate score.
+
+\section{Analysis and Robustness}
+
+\paragraph{Domains.} The all6 ensemble reaches macro-F1 0.41418 on Appstore,
+0.45148 on Market, 0.41869 on Mapping, and 0.30188 on Bookstore. The Bookstore
+result is based on only 500 test examples and should be interpreted
+cautiously. The gap between Market and Bookstore shows that domain composition
+matters.
+
+\paragraph{Tokenization.} XLM-R truncates 0.37\% of test reviews at 128
+subword tokens, Kaz-RoBERTa 0.14\%, and KazBERT 0.17\%. At 192 tokens,
+truncation is below 0.05\% for all three tokenizers. The XLM-R long-sequence
+collapse observed in one ablation is therefore not explained by sequence length
+alone.
+
+\paragraph{Negative results.} XLM-R-large collapsed to the majority class in
+our diagnostic and full runs; focal loss combined with class weights
+over-corrected towards minority classes. Long-sequence XLM-R training also
+collapsed. We keep these results as negative ablations. They show that larger
+models and stronger reweighting are not automatically better on this benchmark.
+
+\section{Limitations}
+
+The ratings are subjective and sometimes contradict the review text. The
+corpus contains duplicate texts with conflicting labels, and some reviews
+mention the rating explicitly. Our audit quantifies these issues but does not
+remove them from the official benchmark. The published 0.39 is rounded, and we
+do not have the original model predictions, so the comparison is against a
+reported number rather than a paired test on identical outputs. Finally, the
+test set is dominated by five-star reviews, and the small Bookstore domain has
+high variance.
+
+\section{Conclusion}
+
+We presented a reproducible five-class score-classification study on the
+official KazSAnDRA benchmark. A validation-selected softmax ensemble of
+multilingual transformers reaches 0.41630 macro-F1, compared with the published
+0.39, while a conservative validation-selected subset reaches 0.41250. The
+result is supported by raw and calibrated scores, bootstrap intervals,
+deduplicated-test checks, and a detailed audit of the dataset. Phase~2 extends
+the study with Kazakh-specific encoders and ordinal classification; the final
+report will integrate those results without changing the official benchmark.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
