@@ -1,5 +1,5 @@
 {
-  "head": "four_threshold_corn",
+  "head": "independent_cumulative_threshold_bce",
   "test_macro_f1_raw": 0.39195097405195956,
   "test_macro_f1_threshold_tuned": 0.39195097405195956,
   "valid_macro_f1_tuned": 0.3925468069867226,

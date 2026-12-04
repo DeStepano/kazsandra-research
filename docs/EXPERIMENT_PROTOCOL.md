@@ -51,7 +51,7 @@ benchmark and defines the minimum contract for Phase 2 experiments.
 | ID | Experiment | Model / method | Priority |
 |---|---|---|---:|
 | P2-KAZROBERTA | Kazakh-specific encoder | `kz-transformers/kaz-roberta-conversational` | 1 |
-| P2-CORN | Ordinal classification | XLM-R-base with four-threshold CORN head | 2 |
+| P2-ORDINAL-BCE | Ordinal diagnostic | XLM-R-base with four independent cumulative-threshold BCE outputs (not formal CORN) | 2 |
 | P2-KAZBERT | Alternative Kazakh tokenizer | `Eraly-ml/KazBERT` | 3 |
 | P2-WEIGHTS | Class weighting | sqrt / effective-number weights on XLM-R-base | 4 |
 | P2-ENSEMBLE | Weighted ensemble | validation-selected weights / temperature | 5 |

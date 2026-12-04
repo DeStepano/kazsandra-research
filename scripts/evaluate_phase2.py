@@ -16,7 +16,7 @@ import numpy as np
 from kazsandra.constants import NUM_CLASSES, OFFICIAL_ROWS
 from kazsandra.ensemble import (
     MODELS,
-    corn_logits_to_class_logits,
+    threshold_bce_logits_to_class_logits,
     ensemble_logits,
     load_model_arrays,
     probabilities_to_logits,
@@ -61,7 +61,7 @@ def load_phase2_arrays() -> dict:
             logits = np.load(LOGITS / f"{prefix}_{split}_logits.npy")
             labels = np.load(LOGITS / f"{prefix}_{split}_labels.npy")
             if name == "corn":
-                logits = corn_logits_to_class_logits(logits)
+                logits = threshold_bce_logits_to_class_logits(logits)
             if logits.ndim != 2 or logits.shape[1] != NUM_CLASSES:
                 raise ValueError(f"{name}/{split}: expected five-class logits")
             if len(labels) != len(logits):

@@ -67,16 +67,17 @@ def probabilities_to_logits(probabilities) -> np.ndarray:
 
 
 def corn_logits_to_class_logits(logits) -> np.ndarray:
-    """Convert four CORN threshold logits into five class logits.
+    """Reconstruct five-class logits from independent cumulative-threshold BCE outputs.
 
-    CORN predicts P(y > k) for k = 1..4.  The cumulative probabilities are
-    made monotone before differencing, because independently trained
-    thresholds can cross on some examples.
+    This is a heuristic conversion, not the formal CORN decoder: sigmoid
+    probabilities are made monotone before differencing because independently
+    trained thresholds can cross. The historical function name is retained
+    for compatibility with existing evaluation scripts and saved artifacts.
     """
     values = np.asarray(logits, dtype=np.float64)
     if values.ndim != 2 or values.shape[1] != NUM_CLASSES - 1:
         raise ValueError(
-            f"CORN logits must have shape (n, {NUM_CLASSES - 1}), "
+            f"legacy CORN-named threshold logits must have shape (n, {NUM_CLASSES - 1}), "
             f"got {values.shape}"
         )
     cumulative = 1.0 / (1.0 + np.exp(-values))
@@ -90,6 +91,11 @@ def corn_logits_to_class_logits(logits) -> np.ndarray:
     classes = np.clip(classes, 1e-12, 1.0)
     classes = classes / classes.sum(axis=1, keepdims=True)
     return np.log(classes)
+
+
+# Preferred descriptive name. The old alias is kept for existing artifact names
+# and downstream notebooks that still import corn_logits_to_class_logits.
+threshold_bce_logits_to_class_logits = corn_logits_to_class_logits
 
 
 def load_model_arrays(results_dir: str | Path, model: str, split: str) -> dict:

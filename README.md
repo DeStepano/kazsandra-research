@@ -51,7 +51,7 @@ python scripts/run_baselines.py
 python -m pytest
 ```
 
-`scripts/run_baselines.py` is CPU-only (about 85 s) and writes
+`scripts/run_baselines.py` is CPU-only (runtime depends on hardware) and writes
 `results/metrics/baselines.json`.
 
 ## Data and weights
@@ -71,7 +71,7 @@ kernel is under `kaggle/xlmr-repro/`; the token is read from
 - [Phase 2 ensemble results](results/metrics/phase2_ensemble.json) and [aggregate error analysis](results/metrics/error_analysis.json)
 - [Experiment index (CSV)](results/metrics/experiment_log.csv) — compact Phase 1 view; `journal_ref` points to the closest journal section or experiment (best-by-valid references section 7.6).
 
-- [Report](report/) — report in the course template with bibliography.
+- [Report](report/) — XeLaTeX source, bibliography, figure, and the compiled PDF; the section structure follows the course template.
 
 ## Repository layout
 
@@ -86,7 +86,7 @@ src/kazsandra/      reusable data, metrics, ensemble and baseline code
 tests/              unit, integration and repository-hygiene tests
 ```
 
-## Phase 2 snapshot (not frozen)
+## Phase 2 snapshot (exploratory results)
 
 Phase 2 finished on the second Kaggle account. These numbers are provisional;
 the primary result remains the validation-selected Phase 1 best-by-valid
@@ -98,7 +98,7 @@ results.
 | Official XLM-R reproduction | 0.41400 | 0.39461 | 0.40991 |
 | Kaz-RoBERTa conversational | 0.41190 | 0.37944 | 0.39782 |
 | KazBERT | 0.40711 | 0.37081 | 0.38507 |
-| CORN (original threshold decode) | 0.39255 | 0.39195 | — |
+| Independent threshold-BCE (native decode; legacy artifact prefix `corn`) | 0.39255 | 0.39195 | — |
 | all6 + official XLM-R | 0.42497 | 0.40907 | 0.41894 |
 | all6 + KazBERT | 0.42651 | 0.40307 | 0.41903 |
 | all6 + XLM-R + KazBERT | 0.42883 | 0.40542 | 0.41893 |
@@ -115,6 +115,7 @@ the Phase 2 evaluation can be reproduced with `scripts/evaluate_phase2.py`.
 ## Status
 
 Phase 1: frozen audit and reproducible foundation. Phase 2: Kazakh-specific
-encoders, ordinal CORN, and ensemble extensions completed; no statistically
-significant improvement over the primary conservative result. Phase 3: final
-method selection, error analysis, and the PDF report.
+encoders, independent threshold-BCE diagnostic, and ensemble extensions are
+complete; no statistically significant improvement over the primary conservative
+result. The error analysis and the report are prepared; the report follows the
+course section structure and is compiled with XeLaTeX under `report/`.

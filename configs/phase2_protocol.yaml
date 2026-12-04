@@ -59,9 +59,9 @@ phase2_experiments:
     model: kz-transformers/kaz-roberta-conversational
     priority: 1
     loss: cross_entropy
-  - id: P2-CORN
+  - id: P2-ORDINAL-BCE
     model: xlm-roberta-base
-    head: four_threshold_corn
+    head: independent_cumulative_threshold_bce
     priority: 2
   - id: P2-KAZBERT
     model: Eraly-ml/KazBERT

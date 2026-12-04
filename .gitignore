@@ -1,22 +1,62 @@
-.venv/
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.ruff_cache/
-*.egg-info/
-build/
-data/
-hf/
-.kaggle/
+# Dataset files (downloaded by scripts/download_data.py)
+/data/
+
+# Model checkpoints and local caches
+/weights/
+/hf/
+outputs/
+wandb/
 *.pt
+*.pth
+*.ckpt
 *.bin
 *.safetensors
 *.onnx
+
+# Credentials and local environment
+.kaggle/
+kaggle.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Operating system and editors
+.DS_Store
+Thumbs.db
+__MACOSX/
+.idea/
+.vscode/
+
+# Build / temporary outputs
+build/
 results/tmp/
+/*.zip
+
+# LaTeX auxiliary files (keep main.pdf if intentionally committed)
+report/build/
 report/*.aux
 report/*.bbl
 report/*.blg
+report/*.fdb_latexmk
+report/*.fls
 report/*.log
 report/*.out
-report/*.synctex.gz
 report/*.toc
+report/*.synctex.gz
+
+# Private working notes; publish only curated summaries under docs/
+/kazsandra_internal/
+/kazsandra_experiment_log.md
+/kazsandra_oracle_handoff.md

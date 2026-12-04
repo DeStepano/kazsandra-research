@@ -43,13 +43,15 @@ the selection history is explicit.
 | Official XLM-R reproduction (16 epochs, no weights) | 0.41400 | 0.39461 | 0.40991 |
 | Kaz-RoBERTa conversational | 0.41190 | 0.37944 | 0.39782 |
 | KazBERT | 0.40711 | 0.37081 | 0.38507 |
-| CORN, original threshold decode | 0.39255 | 0.39195 | — |
+| Independent threshold-BCE, native decode (legacy artifact prefix `corn`) | 0.39255 | 0.39195 | — |
 
 The official XLM-R reproduction is the strongest standalone Phase 2 model.
 Kaz-RoBERTa and KazBERT are weaker alone but add diversity to the ensemble.
-CORN uses four threshold outputs and is decoded with `(logit > 0).sum()`;
-the 0.39195 test score is the original CORN decode, not a five-class
-bias-calibrated score.
+The ordinal diagnostic uses four independent cumulative-threshold outputs
+trained with binary cross-entropy and is decoded with `(logit > 0).sum()`. It is
+not a formal CORN implementation (there are no conditional risk sets). The
+0.39195 test score is the native threshold-count decode, not a five-class
+bias-calibrated score. Legacy artifact filenames retain the `corn` prefix.
 
 ## Phase 2 extended ensemble
 

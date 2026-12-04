@@ -68,6 +68,8 @@ text_col = "text_cleaned" if "text_cleaned" in train.columns else "text"
 for df in (train, valid, test):
     df[text_col] = df[text_col].fillna(df["text"]).astype(str)
 
+# Legacy script/artifact prefix: corn. This is independent cumulative-threshold BCE,
+# not the formal CORN method with conditional risk sets.
 NUM_LABELS = 4
 ORDINAL = True
 counts = train["label"].value_counts().sort_index()
@@ -239,7 +241,7 @@ def run(name, model_name, seed, use_weights=True, epochs=5):
             {
                 "name": name,
                 "model": model_name,
-                "head": "four_threshold_corn",
+                "head": "independent_cumulative_threshold_bce",
                 "seed": seed,
                 "use_weights": use_weights,
                 "epochs": epochs,
@@ -261,7 +263,7 @@ def run(name, model_name, seed, use_weights=True, epochs=5):
     with open(os.path.join(OUT_DIR, f"{name}_final_metrics.json"), "w") as f:
         json.dump(
             {
-                "head": "four_threshold_corn",
+                "head": "independent_cumulative_threshold_bce",
                 "test_macro_f1_raw": float(test_before),
                 "test_macro_f1_threshold_tuned": float(test_after),
                 "valid_macro_f1_tuned": float(valid_tuned),
