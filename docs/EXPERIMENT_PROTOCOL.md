@@ -1,7 +1,6 @@
 # Phase 2 Experiment Protocol
 
-This is the single protocol for new Kaggle runs. It freezes the Phase 1
-benchmark and defines the minimum contract for Phase 2 experiments.
+This document records the actual historical Phase 1 selection/test-use history and defines a stricter protocol for any future experiments. It does not retroactively turn the Phase 1 test split into an untouched holdout.
 
 ## Frozen benchmark
 
@@ -64,8 +63,20 @@ XLM-R-large already showed that scale is not a guarantee.
 ## Selection rule
 
 - Bias/threshold calibration: validation only.
-- Model/config selection: validation only; test is evaluated once after the
-  configuration is frozen.
+- Historical Phase 1: the experiment log shows test metrics for the initial
+  XLM-R run and subsequent individual candidates on 30 November--1 December,
+  then all6 and best-by-valid on 1 December. Thus the test set was inspected
+  iteratively and was not used only once after a complete freeze.
+- The best-by-valid ensemble membership and its bias vector were selected by
+  validation macro-F1. This validation-based rule does not remove the earlier
+  exposure to test metrics. The all6 composition was explicitly compared after
+  test inspection.
+- Phase 2 also explored multiple configurations; treat its test numbers as
+  exploratory rather than as a pristine one-shot estimate.
+- For future work, freeze model, hyperparameters, ensemble membership, and
+  calibration protocol using training/validation only, then run the locked test
+  once. For an unbiased final estimate after the historical reuse, obtain a
+  new external test set or a newly locked holdout.
 - A new single model is a seed candidate only if it improves validation
   macro-F1 by at least 0.005 or has a clear diversity benefit for an ensemble.
 - `best_by_valid` is the conservative primary ensemble candidate (0.41250).
@@ -122,3 +133,30 @@ aligned to the official 17,516-row test split.
 - [ ] Negative result documented if it fails.
 - [ ] Internal experiment journal updated with hypothesis, config, metrics,
       and conclusion (not published in the repository).
+
+## Phase 1 re-training artifacts
+
+The public repository now includes `scripts/train_phase1.py`, six explicit
+YAML configurations under `configs/phase1/`, and
+`scripts/reproduce_phase1.sh`. These files provide a reproducible GPU-based
+reimplementation with fixed model identifiers, seeds, sequence length, batch
+sizes, optimizer settings, class-weight mode, early stopping, and runtime
+metadata. The original historical Phase 1 training scripts and fine-tuned
+checkpoints were not retained, so this is not an exact replay of those runs.
+Each new run saves its configuration, software/CUDA/GPU environment, epoch
+history, best epoch, validation/test logits and labels, metrics, and checkpoint
+under `runs/phase1/<model>/`. See `configs/phase1/README.md` for instructions.
+
+The weighted Phase 2 mixture assigns weight 0.5 to each of the six Phase 1
+models (six separate contributions), 1.25 to official-recipe XLM-R, and 2.0 to
+KazBERT. The unnormalized sum is 6.25; the normalized weights are 0.08 for
+each Phase 1 member, 0.20 for official XLM-R, and 0.32 for KazBERT.
+
+For the reviewer-requested paired comparison, run
+`python scripts/evaluate_reviewer_feedback.py`. It compares best-by-valid with
+Phase 1 XLM-R-base and official-recipe Phase 2 XLM-R on identical test rows,
+using a common validation-only bias-calibration procedure and 10,000 paired
+bootstrap resamples. It writes `results/metrics/reviewer_comparison.json`.
+The primary per-rating error-analysis artifact is
+`results/metrics/error_analysis_best_by_valid.json`; regenerate richer
+subgroup diagnostics with `python scripts/error_analysis.py --ensemble best_by_valid`.
