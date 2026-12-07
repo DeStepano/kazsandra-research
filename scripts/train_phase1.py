@@ -80,6 +80,10 @@ def encode_frame(tokenizer, frame: pd.DataFrame, max_len: int) -> TensorDataset:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True, help="Path to a YAML model config")
+    parser.add_argument(
+        "--evaluate-test", action="store_true",
+        help="Evaluate the official test split. Use only after all model/config choices are frozen.",
+    )
     args = parser.parse_args()
     config_path = Path(args.config).resolve()
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
@@ -221,7 +225,9 @@ def main() -> None:
             "gpu": torch.cuda.get_device_name(0),
         },
     }
-    for split in ("valid", "test"):
+    evaluation_splits = ("valid", "test") if args.evaluate_test else ("valid",)
+    results["test_evaluated"] = bool(args.evaluate_test)
+    for split in evaluation_splits:
         logits, labels, _ = evaluate(loaders[split])
         np.save(output_dir / f"{split}_logits.npy", logits)
         np.save(output_dir / f"{split}_labels.npy", labels)
