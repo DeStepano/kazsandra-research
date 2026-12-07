@@ -21,9 +21,9 @@ Published five-class reference: **0.39** macro-F1 (Yeshpanov & Varol,
 LREC-COLING 2024). The primary result is the validation-selected
 **best-by-valid ensemble at 0.41250**; its raw score is 0.39668. Under the same
 validation-only bias-calibration procedure, it scores 0.40191 for Phase 1
-XLM-R-base (+0.01059; paired 95% bootstrap CI [0.00257, 0.01861]) and 0.40991
+XLM-R-base (+0.01059; paired 95% bootstrap CI [0.003, 0.019]) and 0.40991
 for the official-recipe Phase 2 XLM-R (+0.00260; paired 95% CI
-[-0.00783, 0.01295]). The latter interval includes zero, so a reliable advantage
+[-0.008, 0.013]). The latter interval includes zero, so a reliable advantage
 over the official-recipe XLM-R is not established. The six-model all6 ensemble reaches 0.41630, but its composition was
 compared after test inspection, so it is an additional sensitivity result. A
 Phase 2 weighted ensemble reaches 0.42043 as an exploratory point estimate, but
