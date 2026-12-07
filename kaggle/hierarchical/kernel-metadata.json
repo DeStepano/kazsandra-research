@@ -1,0 +1,13 @@
+{
+  "id": "lisalizka/kazsandra-hierarchical",
+  "title": "kazsandra-hierarchical",
+  "code_file": "train_hierarchical.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "competition_sources": [],
+  "dataset_sources": [],
+  "kernel_sources": []
+}

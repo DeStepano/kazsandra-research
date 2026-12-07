@@ -1,0 +1,83 @@
+{
+  "test_rows": 17516,
+  "groups_total": 171106,
+  "groups_multi": 2833,
+  "groups_conflict": 2833,
+  "test_cross_split": 662,
+  "test_inner_duplicate": 139,
+  "test_conflict": 711,
+  "subsets": {
+    "cross_split": {
+      "name": "cross_split",
+      "rows": 662,
+      "errors": 444,
+      "error_rate": 0.6706948640483383,
+      "macro_f1": 0.23937506990462074
+    },
+    "unique_cross": {
+      "name": "unique_cross",
+      "rows": 16854,
+      "errors": 4144,
+      "error_rate": 0.24587634982793402,
+      "macro_f1": 0.42391500594502507
+    },
+    "conflict": {
+      "name": "conflict",
+      "rows": 711,
+      "errors": 474,
+      "error_rate": 0.6666666666666666,
+      "macro_f1": 0.24170670953404363
+    },
+    "non_conflict": {
+      "name": "non_conflict",
+      "rows": 16805,
+      "errors": 4114,
+      "error_rate": 0.24480809282951502,
+      "macro_f1": 0.42429959560006036
+    }
+  },
+  "error_overlap": {
+    "both_correct": 12750,
+    "all6_only_correct": 178,
+    "primary_only_correct": 249,
+    "both_wrong": 4339
+  },
+  "domains": {
+    "appstore": {
+      "name": "appstore",
+      "rows": 13257,
+      "errors": 3642,
+      "error_rate": 0.2747227879610772,
+      "macro_f1": 0.4141765963037739,
+      "cross_split": 533,
+      "conflict": 578
+    },
+    "bookstore": {
+      "name": "bookstore",
+      "rows": 500,
+      "errors": 165,
+      "error_rate": 0.33,
+      "macro_f1": 0.3018843108813816,
+      "cross_split": 34,
+      "conflict": 34
+    },
+    "mapping": {
+      "name": "mapping",
+      "rows": 849,
+      "errors": 185,
+      "error_rate": 0.21790341578327443,
+      "macro_f1": 0.4186899460970297,
+      "cross_split": 21,
+      "conflict": 21
+    },
+    "market": {
+      "name": "market",
+      "rows": 2910,
+      "errors": 596,
+      "error_rate": 0.20481099656357388,
+      "macro_f1": 0.4514753074564677,
+      "cross_split": 74,
+      "conflict": 78
+    }
+  }
+}
