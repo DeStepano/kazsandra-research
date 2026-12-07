@@ -9,8 +9,9 @@ fine-tuned checkpoints were not retained in the public repository. Therefore,
 these configs make the training pipeline executable and repeatable, but they
 must not be described as an exact replay of the historical runs. Each new run
 writes its full config, software versions, CUDA/GPU metadata, epoch history,
-best epoch, validation/test metrics, logits, labels, and (optionally) checkpoint
-under `runs/phase1/<model>/`.
+best epoch, validation metrics/logits/labels, and checkpoint under
+`runs/phase1/<model>/`. The post-freeze evaluator writes official test
+logits/labels and per-model metrics under `results/`.
 
 Run from the repository root on a CUDA GPU:
 
