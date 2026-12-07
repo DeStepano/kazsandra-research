@@ -1,0 +1,18 @@
+# Reproducible reimplementation config; not claimed as an exact historical replay.
+name: mdeberta
+model_name: microsoft/mdeberta-v3-base
+data_dir: data
+output_dir: runs/phase1/mdeberta
+seed: 42
+max_len: 128
+batch_size: 32
+eval_batch_size: 64
+epochs: 5
+learning_rate: 2.0e-5
+weight_decay: 0.01
+warmup_ratio: 0.0
+grad_clip: 1.0
+class_weight_mode: inverse
+early_stopping_patience: 2
+amp: true
+save_checkpoint: true

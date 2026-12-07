@@ -42,10 +42,23 @@ training:
 
 selection:
   bias_calibration_split: valid
-  test_evaluations: once_after_freeze
+  historical_phase1_test_use: iterative_test_metrics_recorded_before_ensemble_selection
+  best_by_valid_membership: selected_by_validation_macro_f1
+  all6_membership: compared_after_test_inspection
+  phase2_test_use: exploratory_multi_configuration_evaluation
+  future_protocol: freeze_all_choices_on_train_valid_then_evaluate_locked_test_once
   conservative_primary: best_by_valid
   additional_all_model_result: all6
   min_valid_gain_for_new_seed: 0.005
+
+weighted_ensemble:
+  phase1_model_weights: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
+  official_xlmr_weight: 1.25
+  kazbert_weight: 2.0
+  normalization_sum: 6.25
+  normalized_phase1_weight_each: 0.08
+  normalized_official_xlmr_weight: 0.20
+  normalized_kazbert_weight: 0.32
 
 bootstrap:
   n: 10000
