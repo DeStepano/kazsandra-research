@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Aggregate error analysis for the frozen all6 ensemble.
+"""Per-class and subgroup error analysis for a frozen Phase 1 ensemble.
 
 The script writes only counts, rates, and confusion pairs.  It never writes
 review text, so the artifact can be committed safely.
