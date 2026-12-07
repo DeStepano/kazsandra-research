@@ -15,6 +15,7 @@ under `runs/phase1/<model>/`.
 Run from the repository root on a CUDA GPU:
 
 ```bash
+pip install -e .
 pip install -r requirements-train.txt
 python scripts/download_data.py
 bash scripts/reproduce_phase1.sh
