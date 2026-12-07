@@ -259,6 +259,39 @@ Accuracy and weighted-F1 are secondary metrics because the majority five-star cl
 \subsection{Experiment Setup}
 We compute 10,000 bootstrap resamples with seed 42. Paired comparisons use identical resampled row indices for both models; the group bootstrap resamples normalized-text groups. Bias vectors and the reported Phase~2 ensemble weights were optimized on validation data. The experiment log records test metrics for the initial XLM-R run and subsequent individual candidates on 30 November--1 December, followed by the all6 ensemble and then best-by-valid on 1 December. Consequently, the official test was not kept completely untouched throughout the iterative Phase~1 exploration. The best-by-valid membership was defined by validation performance, but this does not erase the earlier test exposure. The all6 composition was explicitly compared after test inspection. We disclose this history and interpret test metrics as exploratory estimates subject to selection/reuse bias, not as the result of a preregistered one-shot evaluation.
 
+\paragraph{Chronology of model selection and test use.}
+Table~\ref{tab:selection-history} separates the decisions made using validation
+from the subsequent exploratory use of test results. The dates and sequence
+below follow the committed experiment log; the log records dates but not
+within-day timestamps, so no finer ordering is claimed.
+
+\begin{table}[!htbp]
+\centering
+\caption{Documented selection and evaluation history.}
+\label{tab:selection-history}
+\small
+\rowcolors{2}{TableShade}{white}
+\begin{tabularx}{\linewidth}{@{}p{2.0cm}Y Y@{}}
+\toprule
+\textbf{Stage} & \textbf{What was done} & \textbf{How it is treated here} \\
+\midrule
+30 Nov & Initial XLM-R-base run; validation bias calibration; test metrics recorded. & Initial benchmark candidate; test exposure began here. \\
+1 Dec & Additional seeds, mBERT, no-weight XLM-R, and mDeBERTa were evaluated; their test metrics were logged. & Exploratory model-pool expansion; test results were visible before the ensemble comparison. \\
+1 Dec & The six-model all6 ensemble was evaluated and compared. & Post-test-inspection sensitivity result, not a locked primary candidate. \\
+1 Dec & The five-member best-by-valid subset was defined using validation macro-F1; mBERT was excluded. & Validation-selected primary membership, but selected after test metrics for individual candidates had already been inspected. \\
+Phase 2 & Additional encoders and multiple ensemble/weight configurations were evaluated. & Exploratory extensions; not an untouched final test evaluation. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+For future experiments, the protocol is to freeze the candidate set, all
+hyperparameters, ensemble membership, and calibration procedure using only
+training and validation data, then evaluate the locked test once. Since this
+historical project already involved iterative test inspection, a new external
+test set or a newly locked holdout is needed for a fully independent final
+estimate.
+
+
 \subsection{Baselines}
 Classical TF-IDF baselines are substantially weaker than the transformer systems. The majority classifier reaches 0.1678 macro-F1 despite 0.7229 accuracy, illustrating why accuracy is not suitable as the primary metric for this imbalanced dataset.
 
