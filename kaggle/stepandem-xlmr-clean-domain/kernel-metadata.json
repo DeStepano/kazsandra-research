@@ -1,0 +1,13 @@
+{
+  "id": "stepandem/kazsandra-xlmr-clean-domain",
+  "title": "kazsandra-xlmr-clean-domain",
+  "code_file": "train_clean_domain.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "competition_sources": [],
+  "dataset_sources": [],
+  "kernel_sources": []
+}
