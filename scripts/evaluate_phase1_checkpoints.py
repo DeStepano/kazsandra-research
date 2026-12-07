@@ -132,7 +132,7 @@ def main() -> None:
         metrics_dir = ROOT / "results" / "metrics"
         metrics_dir.mkdir(parents=True, exist_ok=True)
         (metrics_dir / f"retrained_phase1_{name}.json").write_text(
-            json.dumps(metrics, indent=2, ensure_ascii=False) + "\\n",
+            json.dumps(metrics, indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",
         )
         print(name, metrics["macro_f1"], flush=True)
