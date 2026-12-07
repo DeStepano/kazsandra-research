@@ -1,0 +1,13 @@
+{
+  "id": "lisalizka/kazsandra-xlmr-raw",
+  "title": "kazsandra-xlmr-raw",
+  "code_file": "train_raw.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "competition_sources": [],
+  "dataset_sources": [],
+  "kernel_sources": []
+}

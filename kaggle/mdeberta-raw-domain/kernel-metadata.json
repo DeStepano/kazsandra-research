@@ -1,0 +1,13 @@
+{
+  "id": "lisalizka/kazsandra-mdeberta-raw-domain",
+  "title": "kazsandra-mdeberta-raw-domain",
+  "code_file": "train_mdeberta_raw_domain.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "competition_sources": [],
+  "dataset_sources": [],
+  "kernel_sources": []
+}
