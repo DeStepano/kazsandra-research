@@ -27,9 +27,12 @@ Run one model:
 python scripts/train_phase1.py --config configs/phase1/xlmr_base.yaml
 ```
 
-After all six runs finish, copy each run's `valid_logits.npy`, `valid_labels.npy`,
-`test_logits.npy`, and `test_labels.npy` to `results/logits/` using the prefixes
-expected by `src/kazsandra/ensemble.py` (`base`, `seed_123`, `seed_2024`,
-`mbert`, `no_weights`, `mdeberta_base_ce`). Do not overwrite the frozen
-historical logits when performing a fresh rerun; archive new outputs separately
-and compare them first.
+The training script evaluates validation only by default and saves the selected
+checkpoint. The one-command runner then calls
+`scripts/evaluate_phase1_checkpoints.py` after all six runs have finished.
+This performs the official test inference once, after the candidate runs have
+been trained, and writes aligned validation/test logits and labels to
+`results/logits/` with the canonical prefixes expected by
+`src/kazsandra/ensemble.py`. Do not use `--evaluate-test` on each individual
+training run when preserving a locked-test protocol; that flag is only for
+explicit one-off diagnostics after model selection has been frozen.
