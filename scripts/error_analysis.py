@@ -154,8 +154,8 @@ def main() -> None:
             if true_class != predicted_class and matrix[true_class, predicted_class]:
                 pairs.append(
                     {
-                        "true_class": true_class,
-                        "predicted_class": predicted_class,
+                        "true_rating": true_class + 1,
+                        "predicted_rating": predicted_class + 1,
                         "count": int(matrix[true_class, predicted_class]),
                     }
                 )
