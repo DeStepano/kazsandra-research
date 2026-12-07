@@ -143,9 +143,14 @@ reimplementation with fixed model identifiers, seeds, sequence length, batch
 sizes, optimizer settings, class-weight mode, early stopping, and runtime
 metadata. The original historical Phase 1 training scripts and fine-tuned
 checkpoints were not retained, so this is not an exact replay of those runs.
-Each new run saves its configuration, software/CUDA/GPU environment, epoch
-history, best epoch, validation/test logits and labels, metrics, and checkpoint
-under `runs/phase1/<model>/`. See `configs/phase1/README.md` for instructions.
+Each training run saves its configuration, software/CUDA/GPU environment, epoch
+history, best epoch, validation logits/labels/metrics, and checkpoint under
+`runs/phase1/<model>/`. The training script does not load or evaluate the test
+split by default. After all candidate models and ensemble choices are frozen
+using validation, `scripts/evaluate_phase1_checkpoints.py` performs test
+inference and writes aligned test logits/labels plus per-model metrics to the
+canonical `results/` directories. `scripts/reproduce_phase1.sh` runs this
+sequence. See `configs/phase1/README.md` for instructions.
 
 The weighted Phase 2 mixture assigns weight 0.5 to each of the six Phase 1
 models (six separate contributions), 1.25 to official-recipe XLM-R, and 2.0 to
