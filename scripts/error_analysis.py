@@ -7,6 +7,7 @@ review text, so the artifact can be committed safely.
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 from pathlib import Path
@@ -16,6 +17,7 @@ import numpy as np
 from kazsandra.constants import NUM_CLASSES, OFFICIAL_ROWS
 from kazsandra.data import add_normalized, cross_split_mask, load_splits
 from kazsandra.ensemble import MODELS, ensemble_logits, load_model_arrays
+from kazsandra.metrics import report
 from kazsandra.metrics import confusion_matrix, macro_f1, tune_bias
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,6 +48,16 @@ def summarize(name: str, mask: np.ndarray, labels: np.ndarray, pred: np.ndarray)
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Error analysis for a frozen ensemble.")
+    parser.add_argument(
+        "--ensemble", choices=("best_by_valid", "all6"), default="best_by_valid",
+        help="Which frozen Phase 1 ensemble to analyse (default: best_by_valid).",
+    )
+    args = parser.parse_args()
+    model_names = (
+        ["base", "seed_123", "seed_2024", "no_weights", "mdeberta"]
+        if args.ensemble == "best_by_valid" else list(MODELS)
+    )
     arrays = {
         model: {
             split: load_model_arrays(LOGITS, model, split)
@@ -55,8 +67,8 @@ def main() -> None:
     }
     valid_labels = arrays["base"]["valid"]["labels"]
     test_labels = arrays["base"]["test"]["labels"]
-    valid_logits = ensemble_logits(arrays, list(MODELS), "valid")
-    test_logits = ensemble_logits(arrays, list(MODELS), "test")
+    valid_logits = ensemble_logits(arrays, model_names, "valid")
+    test_logits = ensemble_logits(arrays, model_names, "test")
     bias, _ = tune_bias(valid_labels, valid_logits)
     pred = (test_logits + bias).argmax(axis=1)
 
@@ -73,12 +85,14 @@ def main() -> None:
 
     output: dict = {
         "protocol": {
-            "ensemble": "all6",
+            "ensemble": args.ensemble,
+            "models": model_names,
             "bias": bias.tolist(),
             "test_rows": int(len(test_labels)),
             "primary_metric": "macro_f1",
         },
         "overall": summarize("overall", np.ones(len(test_labels), dtype=bool), test_labels, pred),
+        "classification": report(test_labels, pred),
         "domains": {},
         "length_bins": {},
         "signals": {},
@@ -150,11 +164,13 @@ def main() -> None:
     )[:15]
 
     METRICS.mkdir(parents=True, exist_ok=True)
-    target = METRICS / "error_analysis.json"
+    target = METRICS / f"error_analysis_{args.ensemble}.json"
     target.write_text(
         json.dumps(output, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     print("saved", target)
+    print("ensemble", args.ensemble)
+    print("macro_f1", round(output["classification"]["macro_f1"], 5))
     print("overall error rate", round(output["overall"]["error_rate"], 5))
 
 
