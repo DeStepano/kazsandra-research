@@ -8,6 +8,7 @@ model/config/ensemble choices, then run this script once to create test logits.
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 import numpy as np
@@ -127,7 +128,14 @@ def main() -> None:
         np.save(output_dir / f"{prefix}_valid_logits.npy", np.load(valid_logits_path))
         np.save(output_dir / f"{prefix}_valid_labels.npy", np.load(valid_labels_path))
 
-        print(name, report(labels, logits.argmax(axis=1))["macro_f1"], flush=True)
+        metrics = report(labels, logits.argmax(axis=1))
+        metrics_dir = ROOT / "results" / "metrics"
+        metrics_dir.mkdir(parents=True, exist_ok=True)
+        (metrics_dir / f"retrained_phase1_{name}.json").write_text(
+            json.dumps(metrics, indent=2, ensure_ascii=False) + "\\n",
+            encoding="utf-8",
+        )
+        print(name, metrics["macro_f1"], flush=True)
         del model
         torch.cuda.empty_cache()
 
