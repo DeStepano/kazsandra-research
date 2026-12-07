@@ -1,0 +1,124 @@
+{
+  "ensemble": "best_by_valid",
+  "models": [
+    "base",
+    "seed_123",
+    "seed_2024",
+    "no_weights",
+    "mdeberta"
+  ],
+  "source": "results/metrics/primary_candidate.json",
+  "split": "official_test",
+  "rows": 17516,
+  "error_count": 4517,
+  "error_rate": 0.257878511075588,
+  "macro_f1": 0.4125037022429098,
+  "accuracy": 0.742121488924412,
+  "weighted_f1": 0.746861390310687,
+  "per_rating": [
+    {
+      "rating": 1,
+      "support": 2504,
+      "precision": 0.6635850025680534,
+      "recall": 0.5159744408945687,
+      "f1": 0.5805436980453831
+    },
+    {
+      "rating": 2,
+      "support": 490,
+      "precision": 0.1217564870259481,
+      "recall": 0.24897959183673468,
+      "f1": 0.16353887399463807
+    },
+    {
+      "rating": 3,
+      "support": 720,
+      "precision": 0.18953323903818953,
+      "recall": 0.18611111111111112,
+      "f1": 0.18780658724597057
+    },
+    {
+      "rating": 4,
+      "support": 1139,
+      "precision": 0.25659690627843496,
+      "recall": 0.247585601404741,
+      "f1": 0.2520107238605898
+    },
+    {
+      "rating": 5,
+      "support": 12663,
+      "precision": 0.8752448867643602,
+      "recall": 0.8820184790334044,
+      "f1": 0.8786186280679673
+    }
+  ],
+  "confusion_matrix_rows_true_columns_predicted": [
+    [
+      1292,
+      372,
+      128,
+      62,
+      650
+    ],
+    [
+      137,
+      122,
+      69,
+      36,
+      126
+    ],
+    [
+      98,
+      136,
+      134,
+      123,
+      229
+    ],
+    [
+      60,
+      76,
+      134,
+      282,
+      587
+    ],
+    [
+      360,
+      296,
+      242,
+      596,
+      11169
+    ]
+  ],
+  "largest_confusions": [
+    {
+      "true_rating": 1,
+      "predicted_rating": 5,
+      "count": 650
+    },
+    {
+      "true_rating": 5,
+      "predicted_rating": 4,
+      "count": 596
+    },
+    {
+      "true_rating": 4,
+      "predicted_rating": 5,
+      "count": 587
+    },
+    {
+      "true_rating": 1,
+      "predicted_rating": 2,
+      "count": 372
+    }
+  ],
+  "calibration": {
+    "bias": [
+      -0.7,
+      0,
+      -0.1,
+      -0.1,
+      0
+    ],
+    "selected_on": "validation"
+  }
+}
