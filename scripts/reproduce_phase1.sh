@@ -17,3 +17,7 @@ for config in "${CONFIGS[@]}"; do
   echo "===== Training ${config} ====="
   python scripts/train_phase1.py --config "${config}"
 done
+
+# Only after every candidate and ensemble choice is frozen on validation,
+# evaluate the official test once and create canonical aligned prediction files.
+python scripts/evaluate_phase1_checkpoints.py --configs "${CONFIGS[@]}"
