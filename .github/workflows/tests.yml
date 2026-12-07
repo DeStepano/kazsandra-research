@@ -21,6 +21,13 @@ jobs:
         run: python -m compileall -q scripts src tests
       - name: Test
         run: pytest
+      - name: Run paired reviewer comparison
+        run: python scripts/evaluate_reviewer_feedback.py
+      - name: Upload reviewer comparison
+        uses: actions/upload-artifact@v4
+        with:
+          name: reviewer-comparison-json
+          path: results/metrics/reviewer_comparison.json
       - name: Install XeLaTeX toolchain
         run: |
           sudo apt-get update
