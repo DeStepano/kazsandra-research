@@ -189,9 +189,9 @@ The class weights used by the main weighted models are inverse to training-class
 where $n_c$ is the number of training examples in class $c$.
 
 The conservative Phase~1 candidate, \emph{best-by-valid}, is the five-model subset containing base XLM-R, both additional XLM-R seeds, the no-weight XLM-R run, and mDeBERTa; mBERT is excluded. The six-model \emph{all6} ensemble is reported separately because its composition was compared after test results had been inspected. In Phase~2, each of the six Phase~1 models receives weight $0.5$, the official-recipe XLM-R receives weight $1.25$, and KazBERT receives weight $2.0$. Thus, $0.5$ is assigned separately to each of the six Phase~1 models (including mBERT), not to the Phase~1 group as a whole. The sum of weights is $6(0.5)+1.25+2.0=6.25$, and the normalized mixture is
-\\begin{equation}
-P_{\\mathrm{weighted}}=\\frac{0.5\\sum_{i=1}^{6}P_i+1.25P_{\\mathrm{XLM-R}}+2.0P_{\\mathrm{KazBERT}}}{6.25}.
-\\end{equation}
+\begin{equation}
+P_{\mathrm{weighted}}=\frac{0.5\sum_{i=1}^{6}P_i+1.25P_{\mathrm{XLM-R}}+2.0P_{\mathrm{KazBERT}}}{6.25}.
+\end{equation}
 The weights and class-bias vector were selected using validation data.
 
 \section{Dataset}
@@ -337,22 +337,22 @@ For a direct comparison, we evaluate the primary five-model best-by-valid ensemb
 
 The primary ensemble obtains 0.41250 calibrated macro-F1 versus 0.40191 for Phase~1 XLM-R-base, a paired difference of +0.01059 (95\% paired-bootstrap interval [0.00257, 0.01861]). Against the official-recipe XLM-R, the ensemble obtains 0.41250 versus 0.40991, a difference of only +0.00260 (95\% paired-bootstrap interval [-0.00783, 0.01295]). The latter interval includes zero; the available test predictions therefore do not establish a statistically reliable advantage over the official-recipe XLM-R. These intervals use 10,000 paired row-bootstrap resamples (seed 42).
 
-\\begin{table}[!htbp]
-\\centering
-\\caption{Primary ensemble compared with XLM-R under a common evaluation and calibration protocol.}
-\\label{tab:xlmr-comparison}
-\\small
-\\rowcolors{2}{TableShade}{white}
-\\begin{tabular}{@{}lrrr@{}}
-\\toprule
-\\textbf{Model} & \\textbf{Raw macro-F1} & \\textbf{Calibrated macro-F1} & \\textbf{Difference vs. primary} \\\\
-\\midrule
-Best-by-valid (five models) & 0.39668 & \\textbf{0.41250} & -- \\\\
-XLM-R-base (Phase~1 recipe) & 0.39075 & 0.40191 & +0.01059 \\\\
-XLM-R (official Phase~2 recipe) & 0.39461 & 0.40991 & +0.00260 \\\\
-\\bottomrule
-\\end{tabular}
-\\end{table}
+\begin{table}[!htbp]
+\centering
+\caption{Primary ensemble compared with XLM-R under a common evaluation and calibration protocol.}
+\label{tab:xlmr-comparison}
+\small
+\rowcolors{2}{TableShade}{white}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Model} & \textbf{Raw macro-F1} & \textbf{Calibrated macro-F1} & \textbf{Difference vs. primary} \\
+\midrule
+Best-by-valid (five models) & 0.39668 & \textbf{0.41250} & -- \\
+XLM-R-base (Phase~1 recipe) & 0.39075 & 0.40191 & +0.01059 \\
+XLM-R (official Phase~2 recipe) & 0.39461 & 0.40991 & +0.00260 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 The paired comparison with the official-recipe XLM-R addresses the reviewer's concern about the small numerical gap: the observed difference is modest and its confidence interval overlaps zero. The Phase~1 baseline is additionally useful because it shares the ensemble member's training recipe. For best-by-valid, the paired difference relative to all6 is $-0.00379$ with a 95\% interval of [-0.00946, 0.00188], which includes zero. The all6 ensemble has a 95\% bootstrap interval of [0.40608, 0.42649] and a group interval of [0.40626, 0.42624]. These intervals describe our own predictions; we cannot perform a paired test against the original paper because the authors' per-example predictions are not available to us.
 
@@ -414,7 +414,7 @@ The primary error analysis below is computed for the five-model best-by-valid en
 \end{tabular}
 \end{table}
 
-For each rating, the error pattern is different. \\textbf{One-star reviews} have recall 0.5160: 1,292 of 2,504 are correctly identified, while 650 are predicted as five stars and 372 as two stars. \\textbf{Two-star reviews} are the weakest class by F1 (0.1635); recall is 0.2490 and precision only 0.1218, indicating both missed two-star examples and many false-positive two-star predictions. \\textbf{Three-star reviews} achieve F1 0.1878, with recall 0.1861; the class is frequently confused with ratings 2 and 5 (136 and 229 cases, respectively). \\textbf{Four-star reviews} achieve F1 0.2520; 587 of the 1,139 true four-star reviews are predicted as five stars. \\textbf{Five-star reviews} have the strongest F1 (0.8786) and recall (0.8820), although 596 are predicted as four stars and 360 as one star. The largest off-diagonal cells are therefore 1$\to$5 (650), 5$\to$4 (596), 4$\to$5 (587), and 1$\to$2 (372).
+For each rating, the error pattern is different. \textbf{One-star reviews} have recall 0.5160: 1,292 of 2,504 are correctly identified, while 650 are predicted as five stars and 372 as two stars. \textbf{Two-star reviews} are the weakest class by F1 (0.1635); recall is 0.2490 and precision only 0.1218, indicating both missed two-star examples and many false-positive two-star predictions. \textbf{Three-star reviews} achieve F1 0.1878, with recall 0.1861; the class is frequently confused with ratings 2 and 5 (136 and 229 cases, respectively). \textbf{Four-star reviews} achieve F1 0.2520; 587 of the 1,139 true four-star reviews are predicted as five stars. \textbf{Five-star reviews} have the strongest F1 (0.8786) and recall (0.8820), although 596 are predicted as four stars and 360 as one star. The largest off-diagonal cells are therefore 1$\to$5 (650), 5$\to$4 (596), 4$\to$5 (587), and 1$\to$2 (372).
 
 \paragraph{Domains.} The following domain-level numbers refer to the all6 sensitivity ensemble, not the primary best-by-valid model: macro-F1 is 0.41418 on Appstore, 0.45148 on Market, 0.41869 on Mapping, and 0.30188 on Bookstore. Bookstore contains only 500 test examples, so its score is a high-variance estimate.
 
