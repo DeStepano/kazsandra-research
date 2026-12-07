@@ -39,9 +39,11 @@ def seed_everything(seed: int) -> None:
     torch.backends.cudnn.deterministic = True
 
 
-def load_frames(data_dir: Path) -> dict[str, pd.DataFrame]:
+def load_frames(data_dir: Path, include_test: bool = False) -> dict[str, pd.DataFrame]:
     frames = {}
-    for split, filename in SPLIT_FILES.items():
+    selected_splits = ("train", "valid", "test") if include_test else ("train", "valid")
+    for split in selected_splits:
+        filename = SPLIT_FILES[split]
         path = data_dir / filename
         if not path.exists():
             raise FileNotFoundError(f"Missing {split} split: {path}. Run scripts/download_data.py.")
@@ -101,7 +103,7 @@ def main() -> None:
         output_dir = ROOT / output_dir
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    frames = load_frames(data_dir)
+    frames = load_frames(data_dir, include_test=args.evaluate_test)
     weights_dict = class_weights(frames["train"], config["class_weight_mode"])
     class_weight_tensor = torch.tensor(
         [weights_dict[i] for i in range(NUM_CLASSES)], dtype=torch.float32, device=device
@@ -122,12 +124,13 @@ def main() -> None:
             shuffle=False, num_workers=int(config.get("num_workers", 2)),
             pin_memory=True,
         ),
-        "test": DataLoader(
+    }
+    if args.evaluate_test:
+        loaders["test"] = DataLoader(
             datasets["test"], batch_size=int(config["eval_batch_size"]),
             shuffle=False, num_workers=int(config.get("num_workers", 2)),
             pin_memory=True,
-        ),
-    }
+        )
 
     model = AutoModelForSequenceClassification.from_pretrained(
         config["model_name"], num_labels=NUM_CLASSES
