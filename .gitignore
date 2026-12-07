@@ -3,6 +3,7 @@
 
 # Model checkpoints and local caches
 /weights/
+/checkpoints/
 /hf/
 outputs/
 wandb/

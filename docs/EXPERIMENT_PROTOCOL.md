@@ -46,6 +46,17 @@ benchmark and defines the minimum contract for Phase 2 experiments.
   combination over-corrected mDeBERTa into minority classes.
 - No transformer training on the MacBook; Kaggle T4 only.
 
+## Phase 1 reproduction scripts
+
+The public repository includes `scripts/train_phase1.py`, six YAML
+configurations under `configs/phase1/`, `scripts/evaluate_phase1_checkpoints.py`,
+and `scripts/reproduce_phase1.sh`. The training script reads only the official
+train and validation splits. Test evaluation is a separate command executed
+after the model pool and ensemble configuration are frozen. The original
+historical training scripts and fine-tuned weights were not archived, so exact
+bitwise reproduction of the old runs is not possible; the new scripts document
+the intended protocol.
+
 ## Phase 2 experiment order
 
 | ID | Experiment | Model / method | Priority |

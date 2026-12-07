@@ -25,6 +25,12 @@ compared after test inspection, so it is an additional sensitivity result. A
 Phase 2 weighted ensemble reaches 0.42043 as an exploratory point estimate, but
 the paired difference from all6 is not significant; see the Phase 2 snapshot.
 
+Under the same validation-only bias procedure, best-by-valid is +0.01059 above
+the Phase~1 XLM-R-base (paired 95% CI [0.00285, 0.01859]) but only +0.00260
+above the official XLM-R reproduction, whose paired 95% CI [-0.00776, 0.01295]
+includes zero. The ensemble's advantage over the official XLM-R reproduction is
+therefore not statistically established.
+
 Deduplication sensitivity: on the 16,854-row cross-split-deduplicated test the
 all6 ensemble scores **0.42392** and XLM-R-base 0.40811; strict dedup
 (cross-split + within-test first occurrence; 16,829 rows) gives all6
@@ -45,6 +51,7 @@ python scripts/download_data.py
 python scripts/check_data.py
 python scripts/audit_current.py
 python scripts/evaluate_final.py
+python scripts/compare_primary_xlmr.py
 python scripts/evaluate_phase2.py
 python scripts/error_analysis.py
 python scripts/run_baselines.py
@@ -53,6 +60,22 @@ python -m pytest
 
 `scripts/run_baselines.py` is CPU-only (runtime depends on hardware) and writes
 `results/metrics/baselines.json`.
+
+## Reproduce Phase 1 training
+
+The training script reads only the official train and validation splits. Test
+evaluation is a separate step after the model pool is frozen.
+
+```bash
+python scripts/train_phase1.py --config configs/phase1/base.yaml
+# or all six models:
+bash scripts/reproduce_phase1.sh
+python scripts/evaluate_phase1_checkpoints.py --checkpoint-dir checkpoints/base
+```
+
+The six configurations are in `configs/phase1/`. The original historical
+scripts and fine-tuned weights are not available, so these scripts document the
+intended protocol rather than guaranteeing bitwise historical reproduction.
 
 ## Data and weights
 
@@ -68,10 +91,10 @@ kernel is under `kaggle/xlmr-repro/`; the token is read from
 - [Research summary](docs/RESEARCH_SUMMARY.md)
 - [Phase 2 experiment protocol](docs/EXPERIMENT_PROTOCOL.md) and [protocol config](configs/phase2_protocol.yaml)
 - [Tokenization statistics](docs/tokenization_stats.json) and [domain statistics](docs/domain_stats.json)
-- [Phase 2 ensemble results](results/metrics/phase2_ensemble.json) and [aggregate error analysis](results/metrics/error_analysis.json)
+- [Phase 2 ensemble results](results/metrics/phase2_ensemble.json), [primary-versus-XLM-R comparison](results/metrics/primary_vs_xlmr.json), and [primary error analysis](results/metrics/error_analysis_primary.json)
 - [Experiment index (CSV)](results/metrics/experiment_log.csv) — compact Phase 1 view; `journal_ref` points to the closest journal section or experiment (best-by-valid references section 7.6).
 
-- [Report](report/) — XeLaTeX source, bibliography, figure, and the compiled PDF; the section structure follows the course template.
+- [Report](report/) — XeLaTeX source, bibliography, and figure; the section structure follows the course template. Compile `report/main.tex` with XeLaTeX to obtain the submission PDF.
 
 ## Repository layout
 
@@ -105,12 +128,13 @@ results.
 | weighted all6 + XLM-R + KazBERT | 0.42830 | 0.40361 | **0.42043** |
 
 The best point estimate is **0.42043** from a validation-selected weighted
-ensemble (Phase 1 group weight 0.5, official XLM-R weight 1.25, KazBERT weight
-2.0). Its paired bootstrap difference from all6 is +0.00413 with a 95% interval
-of [-0.00334, 0.01183], so the gain is not statistically significant. The
-primary conservative result remains best-by-valid at **0.41250**; all6 is
-**0.41630**. Full Phase 2 diagnostics are in `results/metrics/phase2_ensemble.json`;
-the Phase 2 evaluation can be reproduced with `scripts/evaluate_phase2.py`.
+ensemble in which each of the six Phase~1 models receives weight 0.5, the
+official XLM-R receives 1.25, and KazBERT receives 2.0. Its paired bootstrap
+difference from all6 is +0.00413 with a 95% interval of [-0.00334, 0.01183], so
+the gain is not statistically significant. The primary conservative result
+remains best-by-valid at **0.41250**; all6 is **0.41630**. Full Phase 2
+diagnostics are in `results/metrics/phase2_ensemble.json`; the Phase 2
+evaluation can be reproduced with `scripts/evaluate_phase2.py`.
 
 ## Status
 

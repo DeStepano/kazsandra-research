@@ -36,6 +36,16 @@ sensitivity result, not as the primary method. The raw all6 result before
 bias calibration is **0.40347**. All three views should appear in the report so
 the selection history is explicit.
 
+## Primary ensemble versus XLM-R
+
+Under the same validation-only bias procedure, the primary ensemble is
++0.01059 macro-F1 above Phase~1 XLM-R-base (paired 95% CI [0.00285, 0.01859])
+and +0.00260 above the official XLM-R reproduction (paired 95% CI
+[-0.00776, 0.01295], which includes zero). The official XLM-R reproduction uses
+a different training recipe, so the second comparison is a baseline check, not
+an identical-configuration ablation. The ensemble is not statistically proven
+to outperform the official XLM-R reproduction.
+
 ## Phase 2 reference models
 
 | Model | Valid tuned | Test raw | Test tuned |

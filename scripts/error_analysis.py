@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Aggregate error analysis for the frozen all6 ensemble.
+"""Aggregate error analysis for the primary best-by-valid ensemble.
 
 The script writes only counts, rates, and confusion pairs.  It never writes
 review text, so the artifact can be committed safely.
@@ -16,6 +16,8 @@ import numpy as np
 from kazsandra.constants import NUM_CLASSES, OFFICIAL_ROWS
 from kazsandra.data import add_normalized, cross_split_mask, load_splits
 from kazsandra.ensemble import MODELS, ensemble_logits, load_model_arrays
+
+PRIMARY_MODELS = ["base", "seed_123", "seed_2024", "no_weights", "mdeberta"]
 from kazsandra.metrics import confusion_matrix, macro_f1, tune_bias
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,8 +57,8 @@ def main() -> None:
     }
     valid_labels = arrays["base"]["valid"]["labels"]
     test_labels = arrays["base"]["test"]["labels"]
-    valid_logits = ensemble_logits(arrays, list(MODELS), "valid")
-    test_logits = ensemble_logits(arrays, list(MODELS), "test")
+    valid_logits = ensemble_logits(arrays, PRIMARY_MODELS, "valid")
+    test_logits = ensemble_logits(arrays, PRIMARY_MODELS, "test")
     bias, _ = tune_bias(valid_labels, valid_logits)
     pred = (test_logits + bias).argmax(axis=1)
 
@@ -73,7 +75,7 @@ def main() -> None:
 
     output: dict = {
         "protocol": {
-            "ensemble": "all6",
+            "ensemble": "best_by_valid",
             "bias": bias.tolist(),
             "test_rows": int(len(test_labels)),
             "primary_metric": "macro_f1",
@@ -150,7 +152,7 @@ def main() -> None:
     )[:15]
 
     METRICS.mkdir(parents=True, exist_ok=True)
-    target = METRICS / "error_analysis.json"
+    target = METRICS / "error_analysis_primary.json"
     target.write_text(
         json.dumps(output, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )

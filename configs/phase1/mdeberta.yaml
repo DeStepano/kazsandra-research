@@ -1,0 +1,17 @@
+model_name: microsoft/mdeberta-v3-base
+seed: 42
+output_dir: checkpoints/mdeberta
+train_path: data/06_sc_train_ib.csv
+valid_path: data/09_sc_valid.csv
+text_col: text_cleaned
+max_len: 128
+batch_size: 32
+eval_batch_size: 64
+epochs: 5
+lr: 2.0e-5
+weight_decay: 0.01
+gradient_clip: 1.0
+class_weight_mode: inverse
+warmup_ratio: 0.0
+amp: true
+log_every: 100
