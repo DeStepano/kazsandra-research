@@ -1,0 +1,18 @@
+# Reproducible reimplementation config; historical seed is recorded in experiment_log.csv.
+name: seed_123
+model_name: FacebookAI/xlm-roberta-base
+data_dir: data
+output_dir: runs/phase1/seed_123
+seed: 123
+max_len: 128
+batch_size: 32
+eval_batch_size: 64
+epochs: 5
+learning_rate: 2.0e-5
+weight_decay: 0.01
+warmup_ratio: 0.0
+grad_clip: 1.0
+class_weight_mode: inverse
+early_stopping_patience: 2
+amp: true
+save_checkpoint: true
