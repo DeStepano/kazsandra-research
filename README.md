@@ -12,15 +12,19 @@ Reproducible research on five-class score classification for KazSAnDRA
 
 | Model | Test raw macro-F1 | Test tuned macro-F1 |
 |---|---:|---:|
-| XLM-R-base | 0.39075 | 0.40191 |
+| XLM-R-base (Phase 1 recipe) | 0.39075 | 0.40191 |
 | mDeBERTa-v3-base CE | 0.39922 | 0.40416 |
 | best-by-valid ensemble | 0.39668 | **0.41250** |
 | all6 softmax ensemble | 0.40347 | 0.41630 |
 
 Published five-class reference: **0.39** macro-F1 (Yeshpanov & Varol,
 LREC-COLING 2024). The primary result is the validation-selected
-**best-by-valid ensemble at 0.41250**; its raw score is 0.39668, already above
-0.39. The six-model all6 ensemble reaches 0.41630, but its composition was
+**best-by-valid ensemble at 0.41250**; its raw score is 0.39668. Under the same
+validation-only bias-calibration procedure, it scores 0.40191 for Phase 1
+XLM-R-base (+0.01059; paired 95% bootstrap CI [0.00257, 0.01861]) and 0.40991
+for the official-recipe Phase 2 XLM-R (+0.00260; paired 95% CI
+[-0.00783, 0.01295]). The latter interval includes zero, so a reliable advantage
+over the official-recipe XLM-R is not established. The six-model all6 ensemble reaches 0.41630, but its composition was
 compared after test inspection, so it is an additional sensitivity result. A
 Phase 2 weighted ensemble reaches 0.42043 as an exploratory point estimate, but
 the paired difference from all6 is not significant; see the Phase 2 snapshot.
@@ -46,7 +50,9 @@ python scripts/check_data.py
 python scripts/audit_current.py
 python scripts/evaluate_final.py
 python scripts/evaluate_phase2.py
-python scripts/error_analysis.py
+python scripts/error_analysis.py --ensemble best_by_valid
+python scripts/error_analysis.py --ensemble all6
+python scripts/evaluate_reviewer_feedback.py
 python scripts/run_baselines.py
 python -m pytest
 ```
@@ -57,9 +63,13 @@ python -m pytest
 ## Data and weights
 
 Raw KazSAnDRA data and fine-tuned weights are not committed. Download the
-official SC splits with `scripts/download_data.py`. The Kaggle reproduction
-kernel is under `kaggle/xlmr-repro/`; the token is read from
-`KAGGLE_API_TOKEN` and is never committed.
+official SC splits with `scripts/download_data.py`. The new Phase 1 training
+entry point and six YAML configs are in `scripts/train_phase1.py` and
+`configs/phase1/`; run `bash scripts/reproduce_phase1.sh` on a CUDA GPU. Because
+the original historical Phase 1 notebooks/scripts and checkpoints were not
+retained, this is an executable reimplementation, not an exact historical replay.
+The Kaggle reproduction kernel is under `kaggle/xlmr-repro/`; the token is read
+from `KAGGLE_API_TOKEN` and is never committed.
 
 ## Documentation
 
@@ -68,7 +78,7 @@ kernel is under `kaggle/xlmr-repro/`; the token is read from
 - [Research summary](docs/RESEARCH_SUMMARY.md)
 - [Phase 2 experiment protocol](docs/EXPERIMENT_PROTOCOL.md) and [protocol config](configs/phase2_protocol.yaml)
 - [Tokenization statistics](docs/tokenization_stats.json) and [domain statistics](docs/domain_stats.json)
-- [Phase 2 ensemble results](results/metrics/phase2_ensemble.json) and [aggregate error analysis](results/metrics/error_analysis.json)
+- [Phase 2 ensemble results](results/metrics/phase2_ensemble.json), [primary-ensemble error analysis](results/metrics/error_analysis_best_by_valid.json), and [XLM-R paired comparison](results/metrics/reviewer_comparison.json)
 - [Experiment index (CSV)](results/metrics/experiment_log.csv) — compact Phase 1 view; `journal_ref` points to the closest journal section or experiment (best-by-valid references section 7.6).
 
 - [Report](report/) — XeLaTeX source, bibliography, figure, and the compiled PDF; the section structure follows the course template.
@@ -105,8 +115,8 @@ results.
 | weighted all6 + XLM-R + KazBERT | 0.42830 | 0.40361 | **0.42043** |
 
 The best point estimate is **0.42043** from a validation-selected weighted
-ensemble (Phase 1 group weight 0.5, official XLM-R weight 1.25, KazBERT weight
-2.0). Its paired bootstrap difference from all6 is +0.00413 with a 95% interval
+ensemble. Each of the six Phase 1 models receives weight 0.5; official XLM-R
+receives 1.25 and KazBERT receives 2.0. Its paired bootstrap difference from all6 is +0.00413 with a 95% interval
 of [-0.00334, 0.01183], so the gain is not statistically significant. The
 primary conservative result remains best-by-valid at **0.41250**; all6 is
 **0.41630**. Full Phase 2 diagnostics are in `results/metrics/phase2_ensemble.json`;
@@ -114,7 +124,7 @@ the Phase 2 evaluation can be reproduced with `scripts/evaluate_phase2.py`.
 
 ## Status
 
-Phase 1: frozen audit and reproducible foundation. Phase 2: Kazakh-specific
+Phase 1: frozen audit plus an executable retraining reimplementation. Historical test results were inspected iteratively; see the report's model-selection disclosure. Phase 2: Kazakh-specific
 encoders, independent threshold-BCE diagnostic, and ensemble extensions are
 complete; no statistically significant improvement over the primary conservative
 result. The error analysis and the report are prepared; the report follows the
