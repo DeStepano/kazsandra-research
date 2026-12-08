@@ -203,8 +203,8 @@ def main() -> None:
             pooled = hidden[torch.arange(hidden.size(0), device=device), last].float()
             logits = head(pooled)
             predictions.extend(logits.argmax(dim=1).cpu().tolist())
-            truths.extend(valid["label"].tolist())
 
+    truths = valid["label"].tolist()
     result = {
         "model": MODEL_NAME,
         "train_samples": TRAIN_SAMPLES,
