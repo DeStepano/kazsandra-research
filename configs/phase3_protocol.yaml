@@ -1,0 +1,53 @@
+protocol_version: 3
+
+benchmark:
+  dataset: KazSAnDRA
+  task: five_class_score_classification
+  train_rows: 140126
+  valid_rows: 17516
+  test_rows: 17516
+  class_ids: [0, 1, 2, 3, 4]
+  original_ratings: [1, 2, 3, 4, 5]
+  primary_metric: macro_f1
+  published_reference: 0.39
+  all6_reference: 0.41630
+
+folds:
+  group_folds: results/folds/group_folds.csv
+  random_folds: results/folds/random_folds.csv
+  summary: results/folds/fold_summary.json
+  n_splits: 5
+  seed: 42
+  group_by: normalized_text
+
+models:
+  rembert:
+    model_name: google/rembert
+    role: control
+    head: sequence_classification
+  qwen_kazakh:
+    model_name: issai/Qwen3.5-4B-Base-Kazakh-OptimizedTokenizer
+    role: primary_attempt
+    head: last_token_classification
+    adapters: lora
+    quantization: 4bit_if_needed
+    first_loss: cross_entropy
+
+selection:
+  validation_sources: [group_oof, random_oof, official_valid]
+  test_evaluations: once_after_freeze
+  seeds_finalists: 3
+  paired_bootstrap_n: 10000
+  paired_bootstrap_seed: 42
+  accept_only_if_ci_excludes_zero: true
+
+reporting:
+  standalone_metrics: [macro_f1, accuracy, weighted_f1, per_class_f1]
+  ensemble_utility: [error_overlap, corrected_examples, broken_examples, oof_gain]
+  negative_results: required
+
+status:
+  folds: complete
+  rembert: not_started
+  qwen_smoke: not_started
+  qwen_full: conditional
