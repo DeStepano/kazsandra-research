@@ -150,12 +150,12 @@ all6 at 0.41630.
 
 ## Results of the duplicate/ordinal iteration
 
-| Model | Valid tuned | Test raw | Test tuned |
-|---|---:|---:|---:|
-| Duplicate-aware soft-label XLM-R | 0.3050 | 0.2978 | 0.3050 |
-| Hierarchical ordinal XLM-R | 0.3847 | 0.3708 | 0.3919 |
-| mDeBERTa raw | 0.3975 | 0.3738 | 0.3932 |
-| mDeBERTa raw+domain | 0.3893 | 0.3843 | 0.3909 |
+| Model | Valid raw | Valid tuned | Test raw | Test tuned |
+|---|---:|---:|---:|---:|
+| Duplicate-aware soft-label XLM-R | 0.3050 | 0.3932 | 0.2978 | 0.3858 |
+| Hierarchical ordinal XLM-R | 0.3847 | 0.4168 | 0.3708 | 0.3919 |
+| mDeBERTa raw | 0.3975 | 0.4165 | 0.3738 | 0.3932 |
+| mDeBERTa raw+domain | 0.3893 | 0.4203 | 0.3843 | 0.3909 |
 
 None of these models improves the frozen all6 result. The best new ensemble is
 all6 + mDeBERTa raw+domain at 0.41726, which is only +0.00096 over all6 and the
