@@ -48,7 +48,7 @@ preprocessing variant.
 
 ### 2. Duplicate-aware soft-label XLM-R — running
 
-Kernel: `stepandem/kazsandra-duplicate-soft`
+Kernel: `kazsandra-duplicate-soft`
 
 - Group identical normalized training reviews.
 - Soft target: `q_g(c) = (n_gc + alpha * p(c)) / (n_g + alpha * 5)`.
@@ -62,7 +62,7 @@ Artifacts expected:
 
 ### 3. Hierarchical ordinal XLM-R — queued
 
-Kernel: `lisalizka/kazsandra-hierarchical`
+Kernel: `kazsandra-hierarchical`
 
 - Shared XLM-R encoder.
 - Five-class head + coarse three-class head (1–2 / 3 / 4–5) + four ordinal
@@ -77,8 +77,8 @@ independent threshold-BCE ablation.
 
 Kernels:
 
-- `lisalizka/kazsandra-mdeberta-raw`
-- `stepandem/kazsandra-mdeberta-raw-domain`
+- `kazsandra-mdeberta-raw`
+- `kazsandra-mdeberta-raw-domain`
 
 Purpose: test whether mDeBERTa benefits from raw text or domain metadata when
 the encoder is stronger than XLM-R-base. Domain-prefix XLM-R already failed;
@@ -141,9 +141,34 @@ all6 at 0.41630.
 |---|---|
 | Duplicate diagnostics | complete |
 | Exact-text retrieval post-processing | tested; no gain |
-| Duplicate-aware soft labels | running |
-| Hierarchical ordinal | queued |
-| mDeBERTa raw / raw+domain | running |
+| Duplicate-aware soft labels | complete; rejected (test 0.2978) |
+| Hierarchical ordinal | complete; rejected (test 0.3708) |
+| mDeBERTa raw / raw+domain | complete; rejected as standalone |
 | Domain-conditioned offsets | rejected |
 | Validation stacking | rejected |
 | RemBERT / Qwen | conditional |
+
+## Results of the duplicate/ordinal iteration
+
+| Model | Valid tuned | Test raw | Test tuned |
+|---|---:|---:|---:|
+| Duplicate-aware soft-label XLM-R | 0.3050 | 0.2978 | 0.3050 |
+| Hierarchical ordinal XLM-R | 0.3847 | 0.3708 | 0.3919 |
+| mDeBERTa raw | 0.3975 | 0.3738 | 0.3932 |
+| mDeBERTa raw+domain | 0.3893 | 0.3843 | 0.3909 |
+
+None of these models improves the frozen all6 result. The best new ensemble is
+all6 + mDeBERTa raw+domain at 0.41726, which is only +0.00096 over all6 and the
+paired bootstrap interval includes zero. The weighted Phase 2 ensemble remains
+at 0.42043 (exploratory), and adding mDeBERTa raw+domain with weight 0.5 gives
+0.42062, also not significant.
+
+The duplicate-aware soft-label run was especially unstable: inverse-class
+weights combined with soft targets and duplicate down-weighting over-corrected
+the model. It is documented as a failed ablation, not a final method.
+
+Conclusion: the duplicate/ordinal hypothesis is not supported by this
+implementation. The primary result remains all6 0.41630; weighted 0.42043 is
+exploratory. A further iteration would need a different mechanism (for example
+a properly pretrained Kazakh/ordinal model or a substantially larger model),
+not another small variant of XLM-R-base.
