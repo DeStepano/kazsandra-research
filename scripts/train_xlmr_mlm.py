@@ -10,6 +10,7 @@ checkpoint is fixed.
 from __future__ import annotations
 
 import json
+import os
 import random
 import sys
 import urllib.request
@@ -18,6 +19,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 import torch
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
 from torch.utils.data import DataLoader, Dataset, TensorDataset
@@ -32,7 +34,9 @@ MODEL_NAME = "FacebookAI/xlm-roberta-base"
 VARIANT = "xlmr_mlm"
 MLM_EPOCHS = 1
 MAX_LEN = 128
-BATCH_SIZE = 32
+MLM_BATCH_SIZE = 8
+MLM_GRAD_ACCUM = 4
+CLS_BATCH_SIZE = 32
 EVAL_BATCH_SIZE = 64
 MLM_LR = 2e-5
 CLS_LR = 2e-5
@@ -167,11 +171,12 @@ def metrics_dict(labels, logits) -> dict:
 def run_mlm(frames, tokenizer, device):
     print("stage 1: domain-adaptive MLM", MLM_EPOCHS, "epoch(s)", flush=True)
     model = AutoModelForMaskedLM.from_pretrained(MODEL_NAME).to(device).float()
+    model.gradient_checkpointing_enable()
     collator = DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm=True, mlm_probability=0.15)
     dataset = TextDataset(frames["train"]["_text"], tokenizer=tokenizer)
     loader = DataLoader(
         dataset,
-        batch_size=BATCH_SIZE,
+        batch_size=MLM_BATCH_SIZE,
         shuffle=True,
         num_workers=2,
         pin_memory=True,
@@ -187,21 +192,24 @@ def run_mlm(frames, tokenizer, device):
         total_loss = 0.0
         for step, batch in enumerate(loader, 1):
             batch = {key: value.to(device) for key, value in batch.items()}
-            optimizer.zero_grad(set_to_none=True)
             with torch.amp.autocast("cuda", enabled=True):
-                loss = model(**batch).loss
+                loss = model(**batch).loss / MLM_GRAD_ACCUM
             scaler.scale(loss).backward()
-            scaler.unscale_(optimizer)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), GRAD_CLIP)
-            scaler.step(optimizer)
-            scaler.update()
-            total_loss += float(loss.detach().cpu())
+            if step % MLM_GRAD_ACCUM == 0 or step == len(loader):
+                scaler.unscale_(optimizer)
+                torch.nn.utils.clip_grad_norm_(model.parameters(), GRAD_CLIP)
+                scaler.step(optimizer)
+                scaler.update()
+                optimizer.zero_grad(set_to_none=True)
+            total_loss += float(loss.detach().cpu()) * MLM_GRAD_ACCUM
             if step % 500 == 0:
                 print(f"mlm epoch {epoch} step {step}/{len(loader)} loss {total_loss / step:.6f}", flush=True)
         print(f"mlm epoch {epoch} loss {total_loss / len(loader):.6f}", flush=True)
     MLM_DIR.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(MLM_DIR)
     tokenizer.save_pretrained(MLM_DIR)
+    del model
+    torch.cuda.empty_cache()
     print("mlm saved", MLM_DIR, flush=True)
 
 
@@ -238,7 +246,7 @@ def main() -> None:
         )
         loaders[split] = DataLoader(
             dataset,
-            batch_size=BATCH_SIZE if split == "train" else EVAL_BATCH_SIZE,
+            batch_size=CLS_BATCH_SIZE if split == "train" else EVAL_BATCH_SIZE,
             shuffle=(split == "train"),
             num_workers=2,
             pin_memory=True,
