@@ -33,10 +33,12 @@ MODEL_NAME = "google/rembert"
 MAX_LEN = 128
 BATCH_SIZE = 16
 EVAL_BATCH_SIZE = 32
-EPOCHS = 2
+EPOCHS = 9
 LR = 1e-5
-WEIGHT_DECAY = 0.01
+WEIGHT_DECAY = 1e-3
 GRAD_CLIP = 1.0
+WARMUP_STEPS = 800
+PATIENCE = 3
 SEED = 42
 NUM_CLASSES = 5
 CLASS_WEIGHT_MODE = "inverse"
@@ -187,6 +189,12 @@ def main() -> None:
     weights = class_weights(frames["train"]["label"].to_numpy()).to(device)
     loss_fn = torch.nn.CrossEntropyLoss(weight=weights)
     optimizer = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=WEIGHT_DECAY)
+    total_steps = EPOCHS * len(loaders["train"])
+    def lr_lambda(step: int) -> float:
+        if step < WARMUP_STEPS:
+            return float(step + 1) / float(WARMUP_STEPS)
+        return max(0.0, float(total_steps - step) / float(max(1, total_steps - WARMUP_STEPS)))
+    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda)
     try:
         scaler = torch.amp.GradScaler("cuda", enabled=True)
     except AttributeError:
@@ -194,6 +202,7 @@ def main() -> None:
 
     best = -1.0
     best_epoch = 0
+    bad_epochs = 0
     for epoch in range(1, EPOCHS + 1):
         model.train()
         total_loss = 0.0
@@ -210,6 +219,7 @@ def main() -> None:
             torch.nn.utils.clip_grad_norm_(model.parameters(), GRAD_CLIP)
             scaler.step(optimizer)
             scaler.update()
+            scheduler.step()
             total_loss += float(loss.detach().cpu())
             if step % 500 == 0:
                 print(f"epoch {epoch} step {step}/{len(loaders['train'])} loss {total_loss / step:.6f}", flush=True)
@@ -219,6 +229,7 @@ def main() -> None:
         if score > best:
             best = score
             best_epoch = epoch
+            bad_epochs = 0
             torch.save(
                 {"model_state_dict": model.state_dict(), "epoch": epoch, "valid_macro_f1": score},
                 OUTPUT_DIR / "best_state.pt",
@@ -226,7 +237,17 @@ def main() -> None:
             np.save(OUTPUT_DIR / "valid_logits.npy", valid_logits)
             np.save(OUTPUT_DIR / "valid_labels.npy", valid_labels)
             valid_metrics = metrics_dict(valid_labels, valid_logits)
+        else:
+            bad_epochs += 1
+            if bad_epochs >= PATIENCE:
+                print(f"early stopping after epoch {epoch}", flush=True)
+                break
 
+    best_path = OUTPUT_DIR / "best_state.pt"
+    if best_path.exists():
+        state = torch.load(best_path, map_location=device)
+        model.load_state_dict(state["model_state_dict"])
+        print("loaded best epoch", state["epoch"], flush=True)
     test_logits, test_labels = evaluate(model, loaders["test"], device)
     test_metrics = metrics_dict(test_labels, test_logits)
     np.save(OUTPUT_DIR / "test_logits.npy", test_logits)
@@ -246,6 +267,7 @@ def main() -> None:
         "model_name": MODEL_NAME,
         "seed": SEED,
         "epochs": EPOCHS,
+        "patience": PATIENCE,
         "best_epoch": best_epoch,
         "valid_macro_f1": best,
         "valid": valid_metrics,
