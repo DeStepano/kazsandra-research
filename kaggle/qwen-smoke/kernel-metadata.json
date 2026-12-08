@@ -1,0 +1,13 @@
+{
+  "id": "lisalizka/kazsandra-qwen-smoke",
+  "title": "kazsandra-qwen-smoke",
+  "code_file": "train_qwen_smoke.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "competition_sources": [],
+  "dataset_sources": [],
+  "kernel_sources": []
+}
