@@ -206,7 +206,9 @@ def main() -> None:
             pin_memory=True,
         )
 
-    encoder = AutoModel.from_pretrained(MODEL_NAME, trust_remote_code=True)
+    encoder = AutoModel.from_pretrained(
+        MODEL_NAME, trust_remote_code=True, low_cpu_mem_usage=False
+    )
     hidden_size = int(encoder.config.hidden_size)
     model = HpltClassifier(encoder, hidden_size).to(device).float()
     weights = class_weights(frames["train"]["label"].to_numpy()).to(device)
