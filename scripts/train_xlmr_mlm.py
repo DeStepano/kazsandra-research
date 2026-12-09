@@ -50,6 +50,7 @@ NUM_CLASSES = 5
 OUTPUT_DIR = Path("/kaggle/working") / VARIANT
 DATA_DIR = Path("/kaggle/working") / "kazsandra_data"
 MLM_DIR = OUTPUT_DIR / "mlm"
+MLM_CHECKPOINT_DIR = OUTPUT_DIR / "mlm_checkpoints"
 FILES = {
     "train": ("06_sc_train_ib/06_sc_train_ib.csv", "06_sc_train_ib.csv"),
     "valid": ("09_sc_valid/09_sc_valid.csv", "09_sc_valid.csv"),
@@ -205,6 +206,24 @@ def run_mlm(frames, tokenizer, device):
             if step % 500 == 0:
                 print(f"mlm epoch {epoch} step {step}/{len(loader)} loss {total_loss / step:.6f}", flush=True)
         print(f"mlm epoch {epoch} loss {total_loss / len(loader):.6f}", flush=True)
+        checkpoint = MLM_CHECKPOINT_DIR / f"epoch_{epoch}"
+        checkpoint.mkdir(parents=True, exist_ok=True)
+        model.save_pretrained(checkpoint)
+        tokenizer.save_pretrained(checkpoint)
+        (OUTPUT_DIR / "mlm_progress.json").write_text(
+            json.dumps(
+                {
+                    "epoch": epoch,
+                    "epochs": MLM_EPOCHS,
+                    "loss": total_loss / len(loader),
+                    "checkpoint": str(checkpoint),
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        print("mlm checkpoint saved", checkpoint, flush=True)
     MLM_DIR.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(MLM_DIR)
     tokenizer.save_pretrained(MLM_DIR)
