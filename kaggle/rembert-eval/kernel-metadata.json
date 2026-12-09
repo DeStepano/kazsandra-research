@@ -1,0 +1,13 @@
+{
+  "id": "stepandem/kazsandra-rembert-eval",
+  "title": "kazsandra-rembert-eval",
+  "code_file": "eval_rembert.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "competition_sources": [],
+  "dataset_sources": ["stepandem/kazsandra-rembert-best"],
+  "kernel_sources": []
+}
