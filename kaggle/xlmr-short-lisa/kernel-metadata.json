@@ -1,0 +1,13 @@
+{
+  "id": "lisalizka/kazsandra-xlmr-short",
+  "title": "kazsandra-xlmr-short",
+  "code_file": "train_xlmr_short.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "competition_sources": [],
+  "dataset_sources": [],
+  "kernel_sources": []
+}
