@@ -206,6 +206,17 @@ def main() -> None:
             pin_memory=True,
         )
 
+    # The remote HPLT class predates the newer transformers tied-weights API.
+    # Patch the dynamically loaded class before AutoModel constructs it.
+    try:
+        from transformers.dynamic_module_utils import get_class_from_dynamic_module
+        ltgbert_cls = get_class_from_dynamic_module(
+            "modeling_ltgbert.LtgbertModel", MODEL_NAME
+        )
+        ltgbert_cls.all_tied_weights_keys = {}
+        ltgbert_cls._tied_weights_keys = []
+    except Exception as exc:
+        print("HPLT tied-weights patch skipped:", exc, flush=True)
     encoder = AutoModel.from_pretrained(
         MODEL_NAME, trust_remote_code=True, low_cpu_mem_usage=False
     )
