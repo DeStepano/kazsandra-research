@@ -95,9 +95,15 @@ def main() -> None:
             logs.append({"step": step, "loss": float(loss.detach().cpu()), "grad_norm": grad_norm})
             print(f"step {step} loss {float(loss.detach().cpu()):.6f} grad_norm {grad_norm:.6f}", flush=True)
     model.eval()
+    pred_parts = []
+    eval_loader = DataLoader(dataset, batch_size=8, shuffle=False, num_workers=2, pin_memory=True)
     with torch.no_grad():
-        logits = model(input_ids=encoded["input_ids"].to(device), attention_mask=encoded["attention_mask"].to(device)).logits
-        pred = logits.argmax(1).cpu().numpy()
+        for input_ids, attention_mask, _ in eval_loader:
+            input_ids = input_ids.to(device)
+            attention_mask = attention_mask.to(device)
+            logits = model(input_ids=input_ids, attention_mask=attention_mask).logits
+            pred_parts.append(logits.argmax(1).cpu().numpy())
+    pred = np.concatenate(pred_parts)
     labels = frame["label"].to_numpy()
     head_after = torch.cat([p.detach().flatten().cpu() for p in model.classifier.parameters()]).clone()
     result = {
@@ -119,6 +125,7 @@ def main() -> None:
         "true_counts": {str(i): int((labels == i).sum()) for i in range(5)},
         "logs": logs,
     }
+    torch.cuda.empty_cache()
     (OUTPUT_DIR / "diagnostic.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print("RESULT", json.dumps(result, ensure_ascii=False), flush=True)
     print("DONE", flush=True)
