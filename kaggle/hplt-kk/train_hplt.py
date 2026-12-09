@@ -32,15 +32,18 @@ DOMAIN_PREFIX = False
 
 MODEL_NAME = "HPLT/hplt_bert_base_kk"
 MAX_LEN = 128
-BATCH_SIZE = 32
-EVAL_BATCH_SIZE = 64
-EPOCHS = 5
+BATCH_SIZE = 16
+EVAL_BATCH_SIZE = 32
+EPOCHS = 2
 LR = 2e-5
 WEIGHT_DECAY = 0.01
 GRAD_CLIP = 1.0
 SEED = 42
 NUM_CLASSES = 5
 CLASS_WEIGHT_MODE = "inverse"
+PILOT = True
+TRAIN_SAMPLES = 4096
+VALID_SAMPLES = 1024
 
 OUTPUT_DIR = Path("/kaggle/working") / VARIANT
 DATA_DIR = Path("/kaggle/working") / "kazsandra_data"
@@ -159,8 +162,36 @@ def metrics_dict(labels, logits) -> dict:
         "macro_f1": float(f1_score(labels, pred, average="macro")),
         "weighted_f1": float(f1_score(labels, pred, average="weighted")),
         "per_class_f1": [float(x) for x in f1_score(labels, pred, average=None, labels=list(range(NUM_CLASSES)))],
+        "prediction_counts": [int(x) for x in np.bincount(pred, minlength=NUM_CLASSES)],
         "confusion": confusion_matrix(labels, pred, labels=list(range(NUM_CLASSES))).tolist(),
     }
+
+
+def patch_masked_softmax(encoder) -> None:
+    """Replace HPLT's private softmax_backward_data call.
+
+    The remote HPLT code imports an old Transformers internal whose signature
+    no longer matches the current environment.  The replacement is the
+    standard softmax gradient, which is the same operation.
+    """
+    import sys
+
+    module = sys.modules.get(encoder.__class__.__module__)
+    if module is None:
+        raise RuntimeError("HPLT dynamic module is not loaded")
+    masked_softmax = getattr(module, "MaskedSoftmax", None)
+    if masked_softmax is None:
+        raise RuntimeError("HPLT MaskedSoftmax class not found")
+
+    def backward(ctx, grad_output):
+        output, = ctx.saved_tensors
+        grad = output * (
+            grad_output - (grad_output * output).sum(dim=ctx.dim, keepdim=True)
+        )
+        return grad, None, None
+
+    masked_softmax.backward = staticmethod(backward)
+    print("patched HPLT MaskedSoftmax.backward", flush=True)
 
 
 class HpltClassifier(nn.Module):
@@ -189,6 +220,19 @@ def main() -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     frames = load_splits()
+    if PILOT:
+        frames["train"] = (
+            frames["train"].sample(n=TRAIN_SAMPLES, random_state=SEED).reset_index(drop=True)
+        )
+        frames["valid"] = (
+            frames["valid"].sample(n=VALID_SAMPLES, random_state=SEED).reset_index(drop=True)
+        )
+        print(
+            "pilot subset:",
+            len(frames["train"]),
+            len(frames["valid"]),
+            flush=True,
+        )
     tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME, use_fast=True, trust_remote_code=True)
     encoded = {split: tokenize(tokenizer, frames[split]["_text"], MAX_LEN) for split in frames}
     loaders = {}
@@ -220,6 +264,7 @@ def main() -> None:
     encoder = AutoModel.from_pretrained(
         MODEL_NAME, trust_remote_code=True, low_cpu_mem_usage=False
     )
+    patch_masked_softmax(encoder)
     hidden_size = int(encoder.config.hidden_size)
     model = HpltClassifier(encoder, hidden_size).to(device).float()
     weights = class_weights(frames["train"]["label"].to_numpy()).to(device)
@@ -253,7 +298,12 @@ def main() -> None:
                 print(f"epoch {epoch} step {step}/{len(loaders['train'])} loss {total_loss / step:.6f}", flush=True)
         valid_logits, valid_labels = evaluate(model, loaders["valid"], device)
         score = float(f1_score(valid_labels, valid_logits.argmax(1), average="macro"))
-        print(f"epoch {epoch} train_loss {total_loss / len(loaders['train']):.6f} val_macro_f1 {score:.6f}", flush=True)
+        print(
+            f"epoch {epoch} train_loss {total_loss / len(loaders['train']):.6f} "
+            f"val_macro_f1 {score:.6f} "
+            f"pred_counts {np.bincount(valid_logits.argmax(1), minlength=NUM_CLASSES).tolist()}",
+            flush=True,
+        )
         if score > best:
             best = score
             best_epoch = epoch
@@ -293,6 +343,9 @@ def main() -> None:
         "model_name": MODEL_NAME,
         "seed": SEED,
         "epochs": EPOCHS,
+        "pilot": PILOT,
+        "train_samples": int(len(frames["train"])),
+        "valid_samples": int(len(frames["valid"])),
         "best_epoch": best_epoch,
         "valid_macro_f1": best,
         "valid": valid_metrics,

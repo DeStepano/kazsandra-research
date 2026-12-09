@@ -75,8 +75,12 @@ Kaggle-токены не хранятся.
 - MLM 3 epochs: результат не получен (canceled/timeout); checkpoint-per-epoch
   добавлен.
 - sqrt class weights: запуск отменён, результата нет.
-- HPLT `HPLT/hplt_bert_base_kk`: не проверен из-за несовместимости remote-кода
-  с torch 2.11 (`softmax_backward_data`); нужен старый torch/transformers.
+- HPLT `HPLT/hplt_bert_base_kk`: **pilot 4,096 train / 1,024 valid, 2 epochs** —
+  valid macro-F1 **0.28546**, test **0.28678**; prediction counts
+  `[1848, 1867, 123, 5270, 8408]`, не majority-collapse. Починен
+  `MaskedSoftmax.backward` (стандартная формула softmax-градиента вместо
+  несовместимого `softmax_backward_data`); full 140k запущен отдельным kernel.
+  Метрики: `results/metrics/hplt_pilot_metrics.json`.
 
 ## 6. Диагностика ошибок и данных
 
@@ -124,8 +128,9 @@ Kaggle-токены не хранятся.
 
 ## 9. Что осталось
 
-1. **HPLT BERT** с pinned `torch≈2.3`/`transformers≈4.44` — единственная
-   не проверенная новая архитектура.
+1. **HPLT BERT:** pilot подтвердил обучение; full 140k запущен на втором
+   Kaggle-аккаунте (`kazsandra-hplt-full`), ждём validation/test и
+   per-epoch checkpoints.
 2. **Translation view Kaz → Rus/Eng** — не запускался; нужен пилот на 2k.
 3. **Финальная упаковка:** зафиксировать all6 0.41630 как основной результат,
    0.42043 — exploratory; PDF, GitHub, проверка воспроизводимости.
