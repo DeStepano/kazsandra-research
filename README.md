@@ -86,6 +86,7 @@ kernel is under `kaggle/xlmr-repro/`; the token is read from
 
 ## Documentation
 
+- [Results log](docs/RESULTS_LOG.md) — all experiments, metrics and negative results in one place
 - [Dataset card](docs/DATASET_CARD.md)
 - [Model card](docs/MODEL_CARD.md)
 - [Research summary](docs/RESEARCH_SUMMARY.md)

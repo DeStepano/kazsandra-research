@@ -1,0 +1,133 @@
+# KazSAnDRA: реестр результатов
+
+Последнее обновление: 2026-12-09.
+
+Этот файл — единая публичная точка входа во все эксперименты. Здесь только
+агрегированные метрики, решения и ссылки на артефакты; сырые отзывы, веса и
+Kaggle-токены не хранятся.
+
+## 1. Постановка и статус
+
+- Задача: five-class score classification KazSAnDRA, рейтинги 1–5.
+- Официальные splits: train 140 126 / valid 17 516 / test 17 516.
+- Primary metric: macro-F1 на официальном test.
+- Published reference: **0.39** (Yeshpanov & Varol, LREC-COLING 2024, округлено).
+- **SotA статистически не подтверждён.** Численно мы выше 0.39, но исходных
+  per-example предсказаний авторов нет; формулировка — **potential new SotA**,
+  not confirmed.
+- Основной замороженный результат: **all6 = 0.41630**.
+- Консервативный primary: **best-by-valid = 0.41250**.
+- Exploratory Phase 2: **weighted = 0.42043**.
+
+## 2. Иерархия результатов
+
+| Роль | Модель | Test raw | Test tuned |
+|---|---|---:|---:|
+| Primary conservative | best-by-valid | 0.39668 | **0.41250** |
+| Frozen Phase 1 | all6 | 0.40347 | **0.41630** |
+| Exploratory Phase 2 | weighted all6 + XLM-R + KazBERT | 0.40361 | **0.42043** |
+| Reproduction | official XLM-R | 0.39461 | 0.40991 |
+| Published | Yeshpanov & Varol 2024 | — | 0.39 |
+
+## 3. Phase 1 individual models
+
+| Model | Test raw | Test tuned |
+|---|---:|---:|
+| XLM-R-base | 0.39075 | 0.40191 |
+| XLM-R seed_123 | 0.38830 | 0.39811 |
+| XLM-R seed_2024 | 0.38180 | 0.39834 |
+| mBERT | 0.38330 | 0.38771 |
+| XLM-R no_weights | 0.35414 | 0.39716 |
+| mDeBERTa-v3-base CE | 0.39922 | 0.40416 |
+
+## 4. Ансамбли и статистика
+
+| Ensemble | Valid tuned | Test raw | Test tuned | 95% CI |
+|---|---:|---:|---:|---|
+| all6 | 0.42316 | 0.40347 | 0.41630 | [0.40608, 0.42649] |
+| best-by-valid | 0.42481 | 0.39668 | 0.41250 | [0.40239, 0.42271] |
+| all6 + official XLM-R | 0.42497 | 0.40907 | 0.41894 | — |
+| all6 + KazBERT | 0.42651 | 0.40307 | 0.41903 | [0.40861, 0.42924] |
+| all6 + XLM-R + KazBERT | 0.42883 | 0.40542 | 0.41893 | — |
+| weighted Phase 2 | 0.42830 | 0.40361 | 0.42043 | [0.40971, 0.43105] |
+
+- Paired all6 − base: **+0.01438**, CI [0.00661, 0.02232].
+- Weighted − all6: **+0.00413**, CI [-0.00334, 0.01183] — **не значим**.
+- all6 + KazBERT − all6: **+0.00273**, CI [-0.00241, 0.00802] — **не значим**.
+- Primary vs official XLM-R: **+0.00260**, CI [-0.00776, 0.01295] — **не значим**.
+- Primary vs Phase 1 XLM-R: **+0.01059**, CI [0.00285, 0.01859].
+
+## 5. Phase 2 и последующие модели
+
+| Experiment | Valid tuned | Test raw | Test tuned | Итог |
+|---|---:|---:|---:|---|
+| Official XLM-R reproduction | 0.41400 | 0.39461 | 0.40991 | воспроизведение, не улучшение |
+| Kaz-RoBERTa conversational | 0.41190 | 0.37944 | 0.39782 | отрицательно |
+| KazBERT | 0.40711 | 0.37081 | 0.38507 | отрицательно |
+| CORN / threshold-BCE (original decode) | 0.39255 | 0.39195 | — | отрицательно |
+| MLM 1 epoch + XLM-R | 0.42067 | 0.40089 | 0.40376 | all6+MLM 0.41602 — отрицательно |
+| RemBERT (best epoch 3, 6 epochs before 12h timeout) | 0.41760 | 0.39474 | 0.41018 | all6+RemBERT 0.41307 — отрицательно |
+| XLM-R-large (1 epoch) | — | 0.16784 | 0.16784 | majority-collapse; закрыт |
+| Short-review specialist (≤5 words) | 0.16784 | 0.16784 | 0.16784 | majority-collapse; закрыт |
+| Qwen3.5-4B Kazakh smoke (2k/120 steps) | — | 0.17452 | — | majority-collapse; full не запускался |
+| Character TF-IDF + LogReg | — | 0.35517 | — | ensemble 0.41242 — отрицательно |
+
+- MLM 3 epochs: результат не получен (canceled/timeout); checkpoint-per-epoch
+  добавлен.
+- sqrt class weights: запуск отменён, результата нет.
+- HPLT `HPLT/hplt_bert_base_kk`: не проверен из-за несовместимости remote-кода
+  с torch 2.11 (`softmax_backward_data`); нужен старый torch/transformers.
+
+## 6. Диагностика ошибок и данных
+
+- all6: 4 588 / 17 516 ошибок; error rate **26.19%**; accuracy 73.81%.
+- primary best-by-valid: 4 517 ошибок; error rate **25.79%**.
+- Domains all6: Appstore 0.41418 (13 257), Market 0.45148 (2 910),
+  Mapping 0.41869 (849), Bookstore 0.30188 (500).
+- Длины (all6): 0–5 слов **0.3779** (8 225 объектов), 11–20 — 0.4596,
+  21–50 — 0.5061.
+- Primary per-class F1: 1★ 0.5805, 2★ 0.1635, 3★ 0.1878, 4★ 0.2520,
+  5★ 0.8786.
+- 662 test-строки с cross-split дублями: error **67.07%** против 24.59% на
+  остальных; 2 833 неуникальные группы, у всех есть конфликтующие метки.
+- 157 явных rating hints: error 10.19% против 25.93%.
+- Top confusions primary: 1→5 (650), 5→4 (596), 4→5 (587), 1→2 (372),
+  5→1 (360).
+
+## 7. Ablation, OOF и retrieval
+
+- Leave-one-out: ни одну из шести моделей нельзя убрать без падения.
+  Δ test при удалении: base −0.00450, seed_123 −0.00294, seed_2024 −0.00382,
+  mBERT −0.00379, no_weights −0.00030, mDeBERTa −0.00984.
+- OOF/DE-оптимизация весов: probability **0.41569**, logit **0.41202** —
+  хуже all6 0.41630; group-CV не подтверждает выигрыш.
+- Exact-text retrieval: **0.40776** — хуже all6.
+- Domain-prefix, domain offsets, raw/clean text, duplicate-soft labels,
+  hierarchical ordinal, validation stacking — все отрицательные.
+
+## 8. Артефакты
+
+- `results/metrics/final_phase1.json` — официальный test, dedup, domain,
+  bootstrap.
+- `results/metrics/primary_candidate.json` — primary 0.41250 и CI.
+- `results/metrics/phase2_ensemble.json` — Phase 2, weighted, bootstrap.
+- `results/metrics/error_analysis_primary.json` и
+  `results/metrics/error_analysis.json` — ошибки primary/all6.
+- `results/metrics/ensemble_ablation.json` — leave-one-out, rescue/harm,
+  короткие отзывы.
+- `results/metrics/ensemble_optimization.json` — OOF/DE-оптимизация.
+- `results/metrics/exact_retrieval.json` — retrieval.
+- `results/metrics/char_ensemble.json` — character-level.
+- `results/logits/` — сохранённые logits/labels всех моделей.
+- `docs/DATASET_CARD.md`, `docs/MODEL_CARD.md`, `docs/RESEARCH_SUMMARY.md`,
+  `docs/PHASE3_PROTOCOL.md`.
+
+## 9. Что осталось
+
+1. **HPLT BERT** с pinned `torch≈2.3`/`transformers≈4.44` — единственная
+   не проверенная новая архитектура.
+2. **Translation view Kaz → Rus/Eng** — не запускался; нужен пилот на 2k.
+3. **Финальная упаковка:** зафиксировать all6 0.41630 как основной результат,
+   0.42043 — exploratory; PDF, GitHub, проверка воспроизводимости.
+4. **Оговорка:** published 0.39 округлён; per-example предсказаний авторов нет;
+   заявляем potential new SotA, не confirmed.
