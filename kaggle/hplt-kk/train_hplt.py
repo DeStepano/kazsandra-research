@@ -18,9 +18,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
+import torch.nn as nn
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
 from torch.utils.data import DataLoader, TensorDataset
-from transformers import AutoModelForSequenceClassification, AutoTokenizer
+from transformers import AutoModel, AutoTokenizer
 
 # ---------------------------------------------------------------------------
 # Variant configuration
@@ -162,6 +163,21 @@ def metrics_dict(labels, logits) -> dict:
     }
 
 
+class HpltClassifier(nn.Module):
+    def __init__(self, encoder, hidden_size: int):
+        super().__init__()
+        self.encoder = encoder
+        self.dropout = nn.Dropout(0.1)
+        self.classifier = nn.Linear(hidden_size, NUM_CLASSES)
+
+    def forward(self, input_ids, attention_mask, labels=None):
+        outputs = self.encoder(input_ids=input_ids, attention_mask=attention_mask)
+        pooled = outputs.last_hidden_state[:, 0]
+        logits = self.classifier(self.dropout(pooled))
+        loss = None if labels is None else nn.functional.cross_entropy(logits, labels)
+        return type("Output", (), {"logits": logits, "loss": loss})()
+
+
 def main() -> None:
     if not torch.cuda.is_available():
         print("ERROR: GPU is required", flush=True)
@@ -190,10 +206,9 @@ def main() -> None:
             pin_memory=True,
         )
 
-    model = AutoModelForSequenceClassification.from_pretrained(
-        MODEL_NAME, num_labels=NUM_CLASSES, trust_remote_code=True
-    ).to(device)
-    model = model.float()
+    encoder = AutoModel.from_pretrained(MODEL_NAME, trust_remote_code=True)
+    hidden_size = int(encoder.config.hidden_size)
+    model = HpltClassifier(encoder, hidden_size).to(device).float()
     weights = class_weights(frames["train"]["label"].to_numpy()).to(device)
     loss_fn = torch.nn.CrossEntropyLoss(weight=weights)
     optimizer = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=WEIGHT_DECAY)
@@ -236,6 +251,11 @@ def main() -> None:
             np.save(OUTPUT_DIR / "valid_logits.npy", valid_logits)
             np.save(OUTPUT_DIR / "valid_labels.npy", valid_labels)
             valid_metrics = metrics_dict(valid_labels, valid_logits)
+        if epoch >= 1:
+            torch.save(
+                {"model_state_dict": model.state_dict(), "epoch": epoch, "valid_macro_f1": score},
+                OUTPUT_DIR / f"epoch_{epoch}_state.pt",
+            )
 
     if (OUTPUT_DIR / "best_state.pt").exists():
         state = torch.load(OUTPUT_DIR / "best_state.pt", map_location=device)

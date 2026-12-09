@@ -236,6 +236,11 @@ def main() -> None:
             np.save(OUTPUT_DIR / "valid_logits.npy", valid_logits)
             np.save(OUTPUT_DIR / "valid_labels.npy", valid_labels)
             valid_metrics = metrics_dict(valid_labels, valid_logits)
+        if epoch >= 1:
+            torch.save(
+                {"model_state_dict": model.state_dict(), "epoch": epoch, "valid_macro_f1": score},
+                OUTPUT_DIR / f"epoch_{epoch}_state.pt",
+            )
 
     if (OUTPUT_DIR / "best_state.pt").exists():
         state = torch.load(OUTPUT_DIR / "best_state.pt", map_location=device)
