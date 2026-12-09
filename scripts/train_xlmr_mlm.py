@@ -32,7 +32,7 @@ from transformers import (
 
 MODEL_NAME = "FacebookAI/xlm-roberta-base"
 VARIANT = "xlmr_mlm"
-MLM_EPOCHS = 1
+MLM_EPOCHS = 3
 MAX_LEN = 128
 MLM_BATCH_SIZE = 8
 MLM_GRAD_ACCUM = 4
