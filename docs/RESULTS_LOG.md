@@ -68,6 +68,7 @@ Kaggle-токены не хранятся.
 | MLM 1 epoch + XLM-R | 0.42067 | 0.40089 | 0.40376 | all6+MLM 0.41602 — отрицательно |
 | RemBERT (best epoch 3, 6 epochs before 12h timeout) | 0.41760 | 0.39474 | 0.41018 | all6+RemBERT 0.41307 — отрицательно |
 | XLM-R-large (1 epoch) | — | 0.16784 | 0.16784 | majority-collapse; закрыт |
+| XLM-R-large tiny-overfit (250 balanced, 500 steps) | — | — | — | all class 0, loss ≈ln5; архитектура закрыта |
 | Short-review specialist (≤5 words) | 0.16784 | 0.16784 | 0.16784 | majority-collapse; закрыт |
 | Qwen3.5-4B Kazakh smoke (2k/120 steps) | — | 0.17452 | — | majority-collapse; full не запускался |
 | Character TF-IDF + LogReg | — | 0.35517 | — | ensemble 0.41242 — отрицательно |
