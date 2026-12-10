@@ -133,7 +133,9 @@ Kaggle-токены не хранятся.
 
 1. **HPLT BERT:** full 140k проверен — 0.38927 test, ниже all6; закрыт как
    отрицательный результат.
-2. **Translation view Kaz → Rus/Eng** — не запускался; нужен пилот на 2k.
+2. **Translation view Kaz → Rus/Eng:** пилот 2k/1k с NLLB-200 запущен
+   (`kazsandra-translation-pilot`), пока queued; Tilmash недоступен без
+   HF-доступа. Нужен результат cross-view original↔translated.
 3. **Финальная упаковка:** зафиксировать all6 0.41630 как основной результат,
    0.42043 — exploratory; PDF, GitHub, проверка воспроизводимости.
 4. **Оговорка:** published 0.39 округлён; per-example предсказаний авторов нет;
