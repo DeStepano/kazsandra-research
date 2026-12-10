@@ -84,6 +84,12 @@ Kaggle-токены не хранятся.
   **0.38927** — ниже all6 0.41630 и official XLM-R 0.40991; HPLT закрыт как
   отрицательный результат.
   Метрики pilot: `results/metrics/hplt_pilot_metrics.json`.
+- Translation view `kaz_Cyrl → rus_Cyrl`, NLLB-200, 2k train / 1k valid:
+  original→original **0.17195**, original→translated **0.17195**,
+  translated→translated **0.25514**, translated→original **0.22605**.
+  Модели схлопнулись в 5★ (original view) или 1★/5★ (translated view);
+  классы 2–4 не предсказываются. Pilot отрицательный; Tilmash недоступен
+  без HF-доступа. Метрики: `results/metrics/translation_pilot_metrics.json`.
 
 ## 6. Диагностика ошибок и данных
 
@@ -133,10 +139,13 @@ Kaggle-токены не хранятся.
 
 1. **HPLT BERT:** full 140k проверен — 0.38927 test, ниже all6; закрыт как
    отрицательный результат.
-2. **Translation view Kaz → Rus/Eng:** пилот 2k/1k с NLLB-200 запущен
-   (`kazsandra-translation-pilot`), пока queued; Tilmash недоступен без
-   HF-доступа. Нужен результат cross-view original↔translated.
-3. **Финальная упаковка:** зафиксировать all6 0.41630 как основной результат,
+2. **Translation view Kaz → Rus/Eng:** пилот NLLB-200 2k/1k завершён —
+   translated→translated 0.25514, original→original 0.17195, классы 2–4
+   не предсказываются; отрицательный результат. Tilmash недоступен без
+   HF-доступа.
+3. **XLM-R-large tiny-overfit** (256 примеров, lr 2e-5, 400 шагов) запущен
+   (`kazsandra-xlmr-large-tiny`), ждём результат.
+4. **Финальная упаковка:** зафиксировать all6 0.41630 как основной результат,
    0.42043 — exploratory; PDF, GitHub, проверка воспроизводимости.
-4. **Оговорка:** published 0.39 округлён; per-example предсказаний авторов нет;
+5. **Оговорка:** published 0.39 округлён; per-example предсказаний авторов нет;
    заявляем potential new SotA, не confirmed.
