@@ -79,8 +79,11 @@ Kaggle-токены не хранятся.
   valid macro-F1 **0.28546**, test **0.28678**; prediction counts
   `[1848, 1867, 123, 5270, 8408]`, не majority-collapse. Починен
   `MaskedSoftmax.backward` (стандартная формула softmax-градиента вместо
-  несовместимого `softmax_backward_data`); full 140k запущен отдельным kernel.
-  Метрики: `results/metrics/hplt_pilot_metrics.json`.
+  несовместимого `softmax_backward_data`).
+  **Full 140k, 5 epochs:** best epoch 2, best valid **0.39327**, test
+  **0.38927** — ниже all6 0.41630 и official XLM-R 0.40991; HPLT закрыт как
+  отрицательный результат.
+  Метрики pilot: `results/metrics/hplt_pilot_metrics.json`.
 
 ## 6. Диагностика ошибок и данных
 
@@ -128,9 +131,8 @@ Kaggle-токены не хранятся.
 
 ## 9. Что осталось
 
-1. **HPLT BERT:** pilot подтвердил обучение; full 140k запущен на втором
-   Kaggle-аккаунте (`kazsandra-hplt-full`), ждём validation/test и
-   per-epoch checkpoints.
+1. **HPLT BERT:** full 140k проверен — 0.38927 test, ниже all6; закрыт как
+   отрицательный результат.
 2. **Translation view Kaz → Rus/Eng** — не запускался; нужен пилот на 2k.
 3. **Финальная упаковка:** зафиксировать all6 0.41630 как основной результат,
    0.42043 — exploratory; PDF, GitHub, проверка воспроизводимости.

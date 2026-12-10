@@ -1,0 +1,10 @@
+{
+  "model": "HPLT/hplt_bert_base_kk",
+  "train_samples": 140126,
+  "epochs": 5,
+  "best_epoch": 2,
+  "valid_macro_f1": 0.39327,
+  "test_macro_f1": 0.38927,
+  "status": "negative",
+  "notes": "MaskedSoftmax.backward patched to standard softmax gradient; full run completed before cancellation."
+}
