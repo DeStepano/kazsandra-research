@@ -823,8 +823,14 @@ git commit -m "feat: add Phase 4 nested-CV CLI and frozen test evaluation"
 
 **Files:**
 - Create: `docs/PHASE4_PROTOCOL.md`
-- Modify: `docs/RESULTS_LOG.md`
-- Modify: `README.md`
+- Modify: `docs/RESULTS_LOG.md`, `README.md`, `docs/MODEL_CARD.md`,
+  `docs/RESEARCH_SUMMARY.md`, `report/main.tex`
+- Regenerate: `results/metrics/final_phase1.json`,
+  `results/metrics/primary_vs_xlmr.json`, `results/metrics/ensemble_final.json`,
+  `results/metrics/ensemble_results.json`, `results/metrics/audit_current.json`,
+  `results/metrics/audit_label_dedup_domain.json`,
+  `results/metrics/experiment_log.csv`, dedup base values, and individual
+  model tuned values via the existing evaluation scripts
 - Test: `tests/test_repo_hygiene.py`
 
 - [ ] **Step 1: Document the protocol and results**
@@ -853,13 +859,21 @@ python scripts/evaluate_phase2.py
 python scripts/error_analysis.py
 ```
 
-Expected: tests pass and frozen metrics reproduce; tuned all6 is recalculated with fixed `tune_bias` and the old 0.41630 is labelled provisional in the results log until replaced.
+Expected: tests pass and all frozen metrics reproduce with the corrected
+`tune_bias`. Recompute and update every stale tuned artifact and every paired
+comparison derived from base: base CI, primary−base, all6−base, individual
+model tuned values, dedup base values, `primary_vs_xlmr.json`,
+`ensemble_results.json`, `audit_label_dedup_domain.json`, and the report/docs.
+The old all6 0.41630 remains valid; raw 0.40347 remains unaffected. Do not leave
+any document claiming the old base 0.40191 or old paired deltas.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add docs/PHASE4_PROTOCOL.md docs/RESULTS_LOG.md README.md tests/test_repo_hygiene.py
-git commit -m "docs: document Phase 4 protocol and acceptance criteria"
+git add docs/PHASE4_PROTOCOL.md docs/RESULTS_LOG.md README.md \
+  docs/MODEL_CARD.md docs/RESEARCH_SUMMARY.md report/main.tex \
+  results/metrics tests/test_repo_hygiene.py
+git commit -m "docs: document Phase 4 protocol and recalibrate historical metrics"
 ```
 
 ---
