@@ -49,11 +49,13 @@ Kaggle-токены не хранятся.
 | all6 + official XLM-R | 0.42497 | 0.40907 | 0.41894 | — |
 | all6 + KazBERT | 0.42651 | 0.40307 | 0.41903 | [0.40861, 0.42924] |
 | all6 + XLM-R + KazBERT | 0.42883 | 0.40542 | 0.41893 | — |
+| all6 + sqrt + MLM + XLM-R repro | 0.42796 | 0.41274 | **0.42177** | [0.41129, 0.43231] |
 | weighted Phase 2 | 0.42830 | 0.40361 | 0.42043 | [0.40971, 0.43105] |
 
 - Paired all6 − base: **+0.01438**, CI [0.00661, 0.02232].
 - Weighted − all6: **+0.00413**, CI [-0.00334, 0.01183] — **не значим**.
 - all6 + KazBERT − all6: **+0.00273**, CI [-0.00241, 0.00802] — **не значим**.
+- all6 + sqrt + MLM + XLM-R repro − all6: **+0.00547**, CI [-0.00124, 0.01242] — **не значим**, exploratory point estimate.
 - Primary vs official XLM-R: **+0.00260**, CI [-0.00776, 0.01295] — **не значим**.
 - Primary vs Phase 1 XLM-R: **+0.01059**, CI [0.00285, 0.01859].
 
@@ -66,6 +68,8 @@ Kaggle-токены не хранятся.
 | KazBERT | 0.40711 | 0.37081 | 0.38507 | отрицательно |
 | CORN / threshold-BCE (original decode) | 0.39255 | 0.39195 | — | отрицательно |
 | MLM 1 epoch + XLM-R | 0.42067 | 0.40089 | 0.40376 | all6+MLM 0.41602 — отрицательно |
+| MLM 3 epochs + XLM-R | 0.41702 | 0.39307 | 0.40997 | alone — отрицательно |
+| sqrt class weights, XLM-R | 0.41392 | 0.40704 | 0.40510 | alone — отрицательно |
 | RemBERT (best epoch 3, 6 epochs before 12h timeout) | 0.41760 | 0.39474 | 0.41018 | all6+RemBERT 0.41307 — отрицательно |
 | XLM-R-large (1 epoch) | — | 0.16784 | 0.16784 | majority-collapse; закрыт |
 | XLM-R-large tiny-overfit (250 balanced, 500 steps) | — | — | — | all class 0, loss ≈ln5; архитектура закрыта |
@@ -73,9 +77,10 @@ Kaggle-токены не хранятся.
 | Qwen3.5-4B Kazakh smoke (2k/120 steps) | — | 0.17452 | — | majority-collapse; full не запускался |
 | Character TF-IDF + LogReg | — | 0.35517 | — | ensemble 0.41242 — отрицательно |
 
-- MLM 3 epochs: результат не получен (canceled/timeout); checkpoint-per-epoch
-  добавлен.
-- sqrt class weights: запуск отменён, результата нет.
+- MLM 3 epochs + XLM-R: best epoch 4; valid 0.41702, test raw 0.39307,
+  tuned 0.40997; checkpoint-per-epoch сохранён.
+- sqrt class weights: best epoch 4; valid 0.41392, test raw 0.40704,
+  tuned 0.40510; bias-tuning ухудшил результат.
 - HPLT `HPLT/hplt_bert_base_kk`: **pilot 4,096 train / 1,024 valid, 2 epochs** —
   valid macro-F1 **0.28546**, test **0.28678**; prediction counts
   `[1848, 1867, 123, 5270, 8408]`, не majority-collapse. Починен
@@ -125,6 +130,8 @@ Kaggle-токены не хранятся.
   bootstrap.
 - `results/metrics/primary_candidate.json` — primary 0.41250 и CI.
 - `results/metrics/phase2_ensemble.json` — Phase 2, weighted, bootstrap.
+- `results/metrics/new_models_ensemble.json` — MLM/sqrt + all6 ensembles,
+  CIs and paired bootstrap.
 - `results/metrics/error_analysis_primary.json` и
   `results/metrics/error_analysis.json` — ошибки primary/all6.
 - `results/metrics/ensemble_ablation.json` — leave-one-out, rescue/harm,
@@ -144,9 +151,11 @@ Kaggle-токены не хранятся.
    translated→translated 0.25514, original→original 0.17195, классы 2–4
    не предсказываются; отрицательный результат. Tilmash недоступен без
    HF-доступа.
-3. **XLM-R-large tiny-overfit** (256 примеров, lr 2e-5, 400 шагов) запущен
-   (`kazsandra-xlmr-large-tiny`), ждём результат.
-4. **Финальная упаковка:** зафиксировать all6 0.41630 как основной результат,
-   0.42043 — exploratory; PDF, GitHub, проверка воспроизводимости.
-5. **Оговорка:** published 0.39 округлён; per-example предсказаний авторов нет;
+3. **XLM-R-large tiny-overfit** (250 balanced, 500 steps) завершён: все
+   предсказания класс 0, loss ≈ ln5; архитектура закрыта.
+4. **MLM 3 epochs / sqrt weights** проверены; standalone ниже all6, но
+   all6 + sqrt + MLM + XLM-R repro даёт exploratory **0.42177** (CI включает 0).
+5. **Финальная упаковка:** зафиксировать all6 0.41630 как основной результат,
+   0.42177 — exploratory; PDF, GitHub, проверка воспроизводимости.
+6. **Оговорка:** published 0.39 округлён; per-example предсказаний авторов нет;
    заявляем potential new SotA, не confirmed.

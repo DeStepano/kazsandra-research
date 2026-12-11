@@ -21,9 +21,9 @@ Published five-class reference: **0.39** macro-F1 (Yeshpanov & Varol,
 LREC-COLING 2024). The primary result is the validation-selected
 **best-by-valid ensemble at 0.41250**; its raw score is 0.39668, already above
 0.39. The six-model all6 ensemble reaches 0.41630, but its composition was
-compared after test inspection, so it is an additional sensitivity result. A
-Phase 2 weighted ensemble reaches 0.42043 as an exploratory point estimate, but
-the paired difference from all6 is not significant; see the Phase 2 snapshot.
+compared after test inspection, so it is an additional sensitivity result. The
+best exploratory Phase 2 ensemble reaches 0.42177, but its paired difference
+from all6 is not significant; see the Phase 2 snapshot.
 
 Under the same validation-only bias procedure, best-by-valid is +0.01059 above
 the Phase~1 XLM-R-base (paired 95% CI [0.00285, 0.01859]) but only +0.00260
@@ -122,20 +122,22 @@ results.
 | Official XLM-R reproduction | 0.41400 | 0.39461 | 0.40991 |
 | Kaz-RoBERTa conversational | 0.41190 | 0.37944 | 0.39782 |
 | KazBERT | 0.40711 | 0.37081 | 0.38507 |
+| MLM 3 epochs + XLM-R | 0.41702 | 0.39307 | 0.40997 |
+| sqrt class weights, XLM-R | 0.41392 | 0.40704 | 0.40510 |
 | Independent threshold-BCE (native decode; legacy artifact prefix `corn`) | 0.39255 | 0.39195 | — |
 | all6 + official XLM-R | 0.42497 | 0.40907 | 0.41894 |
 | all6 + KazBERT | 0.42651 | 0.40307 | 0.41903 |
 | all6 + XLM-R + KazBERT | 0.42883 | 0.40542 | 0.41893 |
-| weighted all6 + XLM-R + KazBERT | 0.42830 | 0.40361 | **0.42043** |
+| all6 + sqrt + MLM + XLM-R | 0.42796 | 0.41274 | **0.42177** |
+| weighted all6 + XLM-R + KazBERT | 0.42830 | 0.40361 | 0.42043 |
 
-The best point estimate is **0.42043** from a validation-selected weighted
-ensemble in which each of the six Phase~1 models receives weight 0.5, the
-official XLM-R receives 1.25, and KazBERT receives 2.0. Its paired bootstrap
-difference from all6 is +0.00413 with a 95% interval of [-0.00334, 0.01183], so
-the gain is not statistically significant. The primary conservative result
-remains best-by-valid at **0.41250**; all6 is **0.41630**. Full Phase 2
-diagnostics are in `results/metrics/phase2_ensemble.json`; the Phase 2
-evaluation can be reproduced with `scripts/evaluate_phase2.py`.
+The best point estimate is **0.42177** from all6 + sqrt + MLM + official XLM-R,
+with a 95% bootstrap interval of [0.41129, 0.43231]. Its paired difference from
+all6 is +0.00547 with a 95% interval of [-0.00124, 0.01242], so the gain is not
+statistically significant. The primary conservative result remains best-by-valid
+at **0.41250**; all6 is **0.41630**. Full diagnostics are in
+`results/metrics/new_models_ensemble.json`; the evaluation is reproducible with
+`scripts/evaluate_new_ensemble.py`.
 
 ## Status
 

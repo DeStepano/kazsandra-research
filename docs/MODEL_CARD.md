@@ -53,6 +53,8 @@ to outperform the official XLM-R reproduction.
 | Official XLM-R reproduction (16 epochs, no weights) | 0.41400 | 0.39461 | 0.40991 |
 | Kaz-RoBERTa conversational | 0.41190 | 0.37944 | 0.39782 |
 | KazBERT | 0.40711 | 0.37081 | 0.38507 |
+| MLM 3 epochs + XLM-R | 0.41702 | 0.39307 | 0.40997 |
+| sqrt class weights, XLM-R | 0.41392 | 0.40704 | 0.40510 |
 | Independent threshold-BCE, native decode (legacy artifact prefix `corn`) | 0.39255 | 0.39195 | — |
 
 The official XLM-R reproduction is the strongest standalone Phase 2 model.
@@ -71,15 +73,15 @@ bias-calibrated score. Legacy artifact filenames retain the `corn` prefix.
 | all6 + official XLM-R | 0.42497 | 0.40907 | 0.41894 |
 | all6 + KazBERT | 0.42651 | 0.40307 | 0.41903 |
 | all6 + official XLM-R + KazBERT | 0.42883 | 0.40542 | 0.41893 |
-| weighted all6 + XLM-R + KazBERT | 0.42830 | 0.40361 | **0.42043** |
+| all6 + sqrt + MLM + XLM-R | 0.42796 | 0.41274 | **0.42177** |
+| weighted all6 + XLM-R + KazBERT | 0.42830 | 0.40361 | 0.42043 |
 
-The best point estimate is 0.42043 from a validation-selected weighted
-ensemble (Phase 1 group 0.5, official XLM-R 1.25, KazBERT 2.0), with a 95%
-bootstrap CI of [0.40971, 0.43105]. The paired difference from all6 is
-+0.00413 with a 95% interval of [-0.00334, 0.01183], so the improvement is not
-statistically significant. The extended ensemble is a sensitivity result; the primary conservative result
-remains the validation-selected best-by-valid ensemble at 0.41250, while all6
-is 0.41630.
+The best point estimate is 0.42177 from all6 + sqrt + MLM + official XLM-R,
+with a 95% bootstrap CI of [0.41129, 0.43231]. The paired difference from all6
+is +0.00547 with a 95% interval of [-0.00124, 0.01242], so the improvement is
+not statistically significant. The extended ensemble is a sensitivity result;
+the primary conservative result remains the validation-selected best-by-valid
+ensemble at 0.41250, while all6 is 0.41630.
 
 ## Negative results
 

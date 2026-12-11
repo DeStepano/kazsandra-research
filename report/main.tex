@@ -102,7 +102,7 @@
 
 \maketitle
 \begin{abstract}
-We study five-class score classification for Kazakh user reviews on the KazSAnDRA benchmark. Given a review, the model predicts its original rating from one to five. The task is strongly imbalanced: five-star reviews account for 72.29\% of the official test set, while two-star reviews account for 2.80\%. We use macro-F1 on the official 17,516-example test split as the primary metric. Our main approach combines multilingual transformer encoders, inverse-frequency class weighting, validation-only class-bias calibration, and softmax ensembling. The conservative validation-selected ensemble reaches 0.41250 macro-F1 (0.39668 before calibration). A six-model ensemble reaches 0.41630, and an exploratory Phase~2 weighted ensemble reaches 0.42043. Against the official XLM-R reproduction, the primary ensemble gains only +0.00260 macro-F1, and the paired interval includes zero; we therefore do not claim a statistically established advantage over that baseline. The published five-class reference is 0.39. We report bootstrap intervals, deduplication checks, domain and per-class results, and error analysis. The paper distinguishes validation-selected results from configurations whose composition was compared after test inspection. Evaluation from the committed logits is reproducible; exact historical Phase~1 retraining is not, because the original training scripts and fine-tuned weights are not included. Project code: \url{https://github.com/DeStepano/kazsandra-research}.
+We study five-class score classification for Kazakh user reviews on the KazSAnDRA benchmark. Given a review, the model predicts its original rating from one to five. The task is strongly imbalanced: five-star reviews account for 72.29\% of the official test set, while two-star reviews account for 2.80\%. We use macro-F1 on the official 17,516-example test split as the primary metric. Our main approach combines multilingual transformer encoders, inverse-frequency class weighting, validation-only class-bias calibration, and softmax ensembling. The conservative validation-selected ensemble reaches 0.41250 macro-F1 (0.39668 before calibration). A six-model ensemble reaches 0.41630, and the best exploratory Phase~2 ensemble reaches 0.42177. Against the official XLM-R reproduction, the primary ensemble gains only +0.00260 macro-F1, and the paired interval includes zero; we therefore do not claim a statistically established advantage over that baseline. The published five-class reference is 0.39. We report bootstrap intervals, deduplication checks, domain and per-class results, and error analysis. The paper distinguishes validation-selected results from configurations whose composition was compared after test inspection. Evaluation from the committed logits is reproducible; exact historical Phase~1 retraining is not, because the original training scripts and fine-tuned weights are not included. Project code: \url{https://github.com/DeStepano/kazsandra-research}.
 \end{abstract}
 
 \section{Introduction}
@@ -379,18 +379,21 @@ The official-recipe XLM-R run is the strongest standalone Phase~2 classifier aft
 Official-recipe XLM-R & 0.41400 & 0.39461 & 0.40991 \\
 Kaz-RoBERTa conversational & 0.41190 & 0.37944 & 0.39782 \\
 KazBERT & 0.40711 & 0.37081 & 0.38507 \\
+MLM 3 epochs + XLM-R & 0.41702 & 0.39307 & 0.40997 \\
+sqrt class weights, XLM-R & 0.41392 & 0.40704 & 0.40510 \\
 Independent threshold-BCE (native decode) & 0.39255 & 0.39195 & -- \\
 all6 & 0.42316 & 0.40347 & 0.41630 \\
 all6 + official-recipe XLM-R & 0.42497 & 0.40907 & 0.41894 \\
 all6 + KazBERT & 0.42651 & 0.40307 & 0.41903 \\
 all6 + XLM-R + KazBERT & 0.42883 & 0.40542 & 0.41893 \\
-Weighted Phase~1 group + XLM-R + KazBERT & 0.42830 & 0.40361 & \textbf{0.42043} \\
+all6 + sqrt + MLM + XLM-R repro & 0.42796 & 0.41274 & \textbf{0.42177} \\
+Weighted Phase~1 group + XLM-R + KazBERT & 0.42830 & 0.40361 & 0.42043 \\
 all6 + all Phase~2 models & 0.42949 & 0.40198 & 0.41534 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The weighted Phase~2 ensemble reaches the highest point estimate, 0.42043, with a 95\% bootstrap interval of [0.40971, 0.43105]. Its paired difference from all6 is +0.00413 with a 95\% interval of [-0.00334, 0.01183]. As the interval includes zero, the improvement is not statistically significant. The all6-plus-all-Phase~2 configuration has a higher validation score but a lower test score than the weighted ensemble, illustrating the risk of selecting among many configurations using one validation set. The weighted result is exploratory and does not replace the conservative best-by-valid primary result.
+The best exploratory point estimate is all6 + sqrt + MLM + official XLM-R, at \textbf{0.42177} (95\% bootstrap interval [0.41129, 0.43231]). Its paired difference from all6 is +0.00547, with a 95\% interval of [-0.00124, 0.01242]; the interval includes zero, so this is not a statistically significant improvement. The weighted Phase~2 ensemble reaches 0.42043 with a paired interval of [-0.00334, 0.01183], also including zero. The all6-plus-all-Phase~2 configuration has a higher validation score but a lower test score, illustrating the risk of selecting among many configurations using one validation set. These results are exploratory and do not replace the conservative best-by-valid primary result.
 
 For ensembles that include the four-threshold model, the evaluation code converts its cumulative sigmoid outputs to class probabilities by enforcing monotonicity and differencing adjacent cumulative probabilities. This is a heuristic probability reconstruction used for ensemble sensitivity experiments; it is distinct from the native threshold-count decoding and is not the basis of the standalone 0.39195 result.
 
@@ -477,7 +480,7 @@ Several limitations affect the interpretation of the results.
 \end{itemize}
 
 \section{Conclusion}
-We studied five-class score classification on the official KazSAnDRA benchmark. The conservative validation-selected ensemble reaches 0.41250 macro-F1 on the official test split, compared with the published rounded reference of 0.39. Its raw score is 0.39668, so the result is not driven solely by validation-only class-bias calibration. The six-model ensemble reaches 0.41630 but is reported as a sensitivity result because its composition was compared after test inspection. The exploratory weighted Phase~2 ensemble reaches 0.42043, but its paired difference from all6 is not statistically significant. Against the official XLM-R reproduction, the primary ensemble's advantage is only +0.00260, and the paired interval includes zero; we therefore state the result as a potential improvement over the published reference, not as a proven win over the reproduced XLM-R baseline.
+We studied five-class score classification on the official KazSAnDRA benchmark. The conservative validation-selected ensemble reaches 0.41250 macro-F1 on the official test split, compared with the published rounded reference of 0.39. Its raw score is 0.39668, so the result is not driven solely by validation-only class-bias calibration. The six-model ensemble reaches 0.41630 but is reported as a sensitivity result because its composition was compared after test inspection. The best exploratory Phase~2 ensemble reaches 0.42177, but its paired difference from all6 is not statistically significant. Against the official XLM-R reproduction, the primary ensemble's advantage is only +0.00260, and the paired interval includes zero; we therefore state the result as a potential improvement over the published reference, not as a proven win over the reproduced XLM-R baseline.
 
 The main remaining challenge is the poor performance on minority ratings, especially two- and three-star reviews. Duplicate texts with conflicting ratings, domain variation, and validation-selection history limit the strength of the conclusions. The results support a potential improvement over the published five-class reference, while a definitive state-of-the-art claim requires an exactly matched comparison and a fully reproducible Phase~1 training pipeline.
 
