@@ -23,7 +23,7 @@ The paper's 0.39 is the best directly comparable published result found for five
 | `all6` | 0.40347 | **0.41630** | Frozen Phase 1 reference |
 | Weighted Phase 2 ensemble | 0.40361 | 0.42043 | Exploratory; paired improvement not significant |
 | `all6 + sqrt + MLM + XLM-R repro` | 0.41274 | **0.42177** | Best exploratory result so far; paired delta vs `all6` CI included zero |
-| Official XLM-R reproduction | 0.39461 | 0.40991 | Reproduction reference |
+| Official XLM-R reproduction | 0.39461 | 0.40861 | Reproduction reference |
 | Yeshpanov & Varol (2024) | — | 0.39 | Published result, rounded |
 
 These test values must not be used to rank Phase 4 candidates. Moreover, all tuned values that used the old `tune_bias` implementation—including the all6 0.41630 reference—must be recomputed after the sequential-update bug is fixed. The raw values are unaffected by that calibration bug. All Phase 4 decisions below are made from validation logits and validation labels only.

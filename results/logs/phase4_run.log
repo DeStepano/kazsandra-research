@@ -1,0 +1,6 @@
+mode=nested-cv event=start rows=17516 repeats=[42, 2026] inner_seed=42
+mode=nested-cv event=start rows=17516 repeats=[42, 2026] inner_seed=42
+mode=nested-cv event=finish paired_delta=0.008080 ci=[0.001250,0.014928] accepted=True
+mode=final-valid-selection event=start rows=17516 inner_seed=42
+mode=final-valid-selection event=finish selected=xlmr_repro,kazbert,hierarchical,mdeberta_raw_domain,xlmr_sqrt valid_macro_f1=0.434809
+mode=final-test-eval event=finish selected=xlmr_repro,kazbert,hierarchical,mdeberta_raw_domain,xlmr_sqrt calibrated_macro_f1=0.417696 exploratory=true

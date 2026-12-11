@@ -3,7 +3,7 @@
 ## Objective
 
 Attempt a statistically defensible improvement over the frozen all6 baseline
-(0.41630) and, if possible, over the reproduced official XLM-R (0.40991).
+(0.41630) and, if possible, over the reproduced official XLM-R (0.40861).
 A candidate must improve group-aware out-of-fold validation first; the official
 test is evaluated once after freezing.
 
@@ -23,7 +23,7 @@ test is evaluated once after freezing.
 | Primary best-by-valid | 0.41250 |
 | all6 | 0.41630 |
 | Weighted Phase 2 (exploratory) | 0.42043 |
-| Official XLM-R reproduction | 0.40991 |
+| Official XLM-R reproduction | 0.40861 |
 
 ## Folds
 

@@ -1,9 +1,11 @@
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 METRICS_DIR = ROOT / "results" / "metrics"
@@ -58,6 +60,41 @@ def test_metrics_json_contains_no_raw_review_text_keys():
 
 def test_text_bearing_eda_summary_is_not_committed():
     assert not (METRICS_DIR / "eda_summary.json").exists()
+
+
+def _contains_test_path(value, parent_key=""):
+    if isinstance(value, dict):
+        for key, item in value.items():
+            key_text = str(key).lower()
+            if key_text == "test_paths" or re.search(r"(?:^|[_\W])test(?:s)?(?:$|[_\W])", key_text):
+                return True
+            if _contains_test_path(item, key_text):
+                return True
+        return False
+    if isinstance(value, (list, tuple)):
+        return any(_contains_test_path(item, parent_key) for item in value)
+    if isinstance(value, str):
+        parts = [part for part in re.split(r"[\\/]+", value.lower()) if part]
+        if any(part in {"test", "tests"} for part in parts[:-1]):
+            return True
+        if parts and parts[-1].endswith((".csv", ".npy", ".npz", ".json", ".yaml", ".yml")) and "test" in parts[-1]:
+            return True
+        return "10_sc_test" in value.lower()
+    return False
+
+
+def test_phase4_search_config_has_no_test_paths():
+    config_path = ROOT / "configs" / "phase4_search.yaml"
+    text = config_path.read_text(encoding="utf-8")
+    config = yaml.safe_load(text)
+
+    assert "test_paths" not in text
+    assert not _contains_test_path(config), (
+        "configs/phase4_search.yaml must not contain test paths or test split keys"
+    )
+    assert "10_sc_test" not in text
+    assert "results/logits" in text
+    assert "data" in config
 
 
 def _iter_scan_paths():

@@ -1,6 +1,6 @@
 # KazSAnDRA: реестр результатов
 
-Последнее обновление: 2026-12-09.
+Последнее обновление: 2026-12-11.
 
 Этот файл — единая публичная точка входа во все эксперименты. Здесь только
 агрегированные метрики, решения и ссылки на артефакты; сырые отзывы, веса и
@@ -15,30 +15,43 @@ Kaggle-токены не хранятся.
 - **SotA статистически не подтверждён.** Численно мы выше 0.39, но исходных
   per-example предсказаний авторов нет; формулировка — **potential new SotA**,
   not confirmed.
-- Основной замороженный результат: **all6 = 0.41630**.
-- Консервативный primary: **best-by-valid = 0.41250**.
+- Основной замороженный результат Phase 1: **all6 = 0.41630**.
+- Консервативный primary Phase 1: **best-by-valid = 0.41250**.
 - Exploratory Phase 2: **weighted = 0.42043**.
+- Phase 4 nested selection принят на validation; frozen final test даёт
+  exploratory raw **0.42336** / calibrated **0.41770**. Raw — максимальная
+  точечная оценка проекта, но test исторически переиспользован, поэтому это не
+  подтверждённый SotA.
 
 ## 2. Иерархия результатов
 
 | Роль | Модель | Test raw | Test tuned |
 |---|---|---:|---:|
-| Primary conservative | best-by-valid | 0.39668 | **0.41250** |
+| Primary conservative (Phase 1) | best-by-valid | 0.39668 | **0.41250** |
 | Frozen Phase 1 | all6 | 0.40347 | **0.41630** |
 | Exploratory Phase 2 | weighted all6 + XLM-R + KazBERT | 0.40361 | **0.42043** |
-| Reproduction | official XLM-R | 0.39461 | 0.40991 |
+| Phase 4 final (exploratory test) | nested-selected five-model subset | **0.42336** | 0.41770 |
+| Reproduction | official XLM-R | 0.39461 | 0.40861 |
 | Published | Yeshpanov & Varol 2024 | — | 0.39 |
 
+Phase 4 raw test — максимальная точечная оценка, но калибровка на test ухудшила
+результат; кроме того, test уже использовался в предыдущих фазах. Nested-CV
+оценивает **процедуру выбора**, а не несмещённую оценку одного фиксированного
+подмножества.
+
 ## 3. Phase 1 individual models
+
+Все tuned-значения пересчитаны исправленным последовательным `tune_bias`
+(bias подбирается только на validation).
 
 | Model | Test raw | Test tuned |
 |---|---:|---:|
 | XLM-R-base | 0.39075 | 0.40348 |
-| XLM-R seed_123 | 0.38830 | 0.39811 |
-| XLM-R seed_2024 | 0.38180 | 0.39834 |
-| mBERT | 0.38330 | 0.38771 |
-| XLM-R no_weights | 0.35414 | 0.39716 |
-| mDeBERTa-v3-base CE | 0.39922 | 0.40416 |
+| XLM-R seed_123 | 0.38833 | 0.39932 |
+| XLM-R seed_2024 | 0.38176 | 0.40098 |
+| mBERT | 0.38331 | 0.38771 |
+| XLM-R no_weights | 0.35414 | 0.40999 |
+| mDeBERTa-v3-base CE | 0.39922 | 0.40418 |
 
 ## 4. Ансамбли и статистика
 
@@ -46,32 +59,35 @@ Kaggle-токены не хранятся.
 |---|---:|---:|---:|---|
 | all6 | 0.42316 | 0.40347 | 0.41630 | [0.40608, 0.42649] |
 | best-by-valid | 0.42481 | 0.39668 | 0.41250 | [0.40239, 0.42271] |
-| all6 + official XLM-R | 0.42497 | 0.40907 | 0.41894 | — |
+| all6 + official XLM-R | 0.42718 | 0.40907 | 0.41773 | — |
 | all6 + KazBERT | 0.42651 | 0.40307 | 0.41903 | [0.40861, 0.42924] |
 | all6 + XLM-R + KazBERT | 0.42883 | 0.40542 | 0.41893 | — |
 | all6 + sqrt + MLM + XLM-R repro | 0.42796 | 0.41274 | **0.42177** | [0.41129, 0.43231] |
 | weighted Phase 2 | 0.42830 | 0.40361 | 0.42043 | [0.40971, 0.43105] |
 
-- Paired all6 − base: **+0.01438**, CI [0.00661, 0.02232].
+- Paired all6 − base: **+0.01282**, CI [0.00477, 0.02093].
 - Weighted − all6: **+0.00413**, CI [-0.00334, 0.01183] — **не значим**.
 - all6 + KazBERT − all6: **+0.00273**, CI [-0.00241, 0.00802] — **не значим**.
 - all6 + sqrt + MLM + XLM-R repro − all6: **+0.00547**, CI [-0.00124, 0.01242] — **не значим**, exploratory point estimate.
 - Дополнительный grid search весов (группы sqrt/MLM/repro) не побил 0.42177:
   лучший valid 0.42988 дал test 0.41624; equal-weight new ensemble оставлен.
-- Primary vs official XLM-R: **+0.00260**, CI [-0.00776, 0.01295] — **не значим**.
-- Primary vs Phase 1 XLM-R: **+0.01059**, CI [0.00285, 0.01859].
+- Primary vs official XLM-R: **+0.00390**, CI [-0.00627, 0.01426] — **не значим**.
+- Primary vs Phase 1 XLM-R: **+0.00903**, CI [0.00122, 0.01704].
 
 ## 5. Phase 2 и последующие модели
 
+Все значения ниже используют исправленный `tune_bias`; native threshold decode
+для threshold-BCE не калибруется.
+
 | Experiment | Valid tuned | Test raw | Test tuned | Итог |
 |---|---:|---:|---:|---|
-| Official XLM-R reproduction | 0.41400 | 0.39461 | 0.40991 | воспроизведение, не улучшение |
+| Official XLM-R reproduction | 0.41357 | 0.39461 | 0.40861 | воспроизведение, не улучшение |
 | Kaz-RoBERTa conversational | 0.41190 | 0.37944 | 0.39782 | отрицательно |
-| KazBERT | 0.40711 | 0.37081 | 0.38507 | отрицательно |
-| CORN / threshold-BCE (original decode) | 0.39255 | 0.39195 | — | отрицательно |
+| KazBERT | 0.40152 | 0.37081 | 0.37933 | отрицательно |
+| CORN / threshold-BCE (native decode) | 0.39255 | 0.39195 | — | отрицательно |
 | MLM 1 epoch + XLM-R | 0.42067 | 0.40089 | 0.40376 | all6+MLM 0.41602 — отрицательно |
-| MLM 3 epochs + XLM-R | 0.41702 | 0.39307 | 0.40997 | alone — отрицательно |
-| sqrt class weights, XLM-R | 0.41392 | 0.40704 | 0.40510 | alone — отрицательно |
+| MLM 3 epochs + XLM-R | 0.41704 | 0.39307 | 0.41071 | alone — отрицательно |
+| sqrt class weights, XLM-R | 0.41421 | 0.40704 | 0.40975 | alone — отрицательно |
 | RemBERT (best epoch 3, 6 epochs before 12h timeout) | 0.41760 | 0.39474 | 0.41018 | all6+RemBERT 0.41307 — отрицательно |
 | XLM-R-large (1 epoch) | — | 0.16784 | 0.16784 | majority-collapse; закрыт |
 | XLM-R-large tiny-overfit (250 balanced, 500 steps) | — | — | — | all class 0, loss ≈ln5; архитектура закрыта |
@@ -79,17 +95,17 @@ Kaggle-токены не хранятся.
 | Qwen3.5-4B Kazakh smoke (2k/120 steps) | — | 0.17452 | — | majority-collapse; full не запускался |
 | Character TF-IDF + LogReg | — | 0.35517 | — | ensemble 0.41242 — отрицательно |
 
-- MLM 3 epochs + XLM-R: best epoch 4; valid 0.41702, test raw 0.39307,
-  tuned 0.40997; checkpoint-per-epoch сохранён.
-- sqrt class weights: best epoch 4; valid 0.41392, test raw 0.40704,
-  tuned 0.40510; bias-tuning ухудшил результат.
+- MLM 3 epochs + XLM-R: best epoch 4; valid tuned 0.41704, test raw 0.39307,
+  tuned 0.41071; checkpoint-per-epoch сохранён.
+- sqrt class weights: best epoch 4; valid tuned 0.41421, test raw 0.40704,
+  tuned 0.40975.
 - HPLT `HPLT/hplt_bert_base_kk`: **pilot 4,096 train / 1,024 valid, 2 epochs** —
   valid macro-F1 **0.28546**, test **0.28678**; prediction counts
   `[1848, 1867, 123, 5270, 8408]`, не majority-collapse. Починен
   `MaskedSoftmax.backward` (стандартная формула softmax-градиента вместо
   несовместимого `softmax_backward_data`).
   **Full 140k, 5 epochs:** best epoch 2, best valid **0.39327**, test
-  **0.38927** — ниже all6 0.41630 и official XLM-R 0.40991; HPLT закрыт как
+  **0.38927** — ниже all6 0.41630 и official XLM-R 0.40861; HPLT закрыт как
   отрицательный результат.
   Метрики pilot: `results/metrics/hplt_pilot_metrics.json`.
 - Translation view `kaz_Cyrl → rus_Cyrl`, NLLB-200, 2k train / 1k valid:
@@ -99,7 +115,36 @@ Kaggle-токены не хранятся.
   классы 2–4 не предсказываются. Pilot отрицательный; Tilmash недоступен
   без HF-доступа. Метрики: `results/metrics/translation_pilot_metrics.json`.
 
-## 6. Диагностика ошибок и данных
+## 6. Phase 4: nested ensemble selection
+
+Phase 4 не обучает новые энкодеры. Пул — 16 уже обученных моделей
+(`configs/phase4_models.yaml`); `all6` включён как фиксированный reference, а
+`best-by-valid` исключён, потому что его состав выбирался на полном validation.
+Поиск использует только validation logits; test paths вынесены в отдельный
+`configs/phase4_test.yaml`.
+
+- Nested selection: mean macro-F1 **0.42701** против all6 **0.41893**;
+  repeated paired group-bootstrap delta **+0.00808**, 95% CI
+  **[0.00125, 0.01493]**; repeat deltas +0.01131 и +0.00485; 8/10 outer folds
+  positive.
+- Guards: class-2 F1 +0.00676 (support 1,438), class-3 F1 +0.01257
+  (support 2,280); train-nonoverlap delta **+0.00837** на 16 938 строках.
+  Acceptance — `true`.
+- Frozen full-validation subset: `xlmr_repro, kazbert, hierarchical,
+  mdeberta_raw_domain, xlmr_sqrt`; bias `[-0.4, 0.0, 0.1, -0.1, 0.0]`;
+  equal probability averaging.
+- Final exploratory test: raw macro-F1 **0.42336** (accuracy 0.74589),
+  calibrated **0.41770** (accuracy 0.74087). Калибровка на test ухудшила
+  результат; raw — максимальная точечная оценка, но test переиспользован.
+  Это **не** подтверждённый SotA.
+- Артефакты: `results/metrics/phase4_nested_cv.json`,
+  `results/metrics/phase4_shortlists.json`,
+  `results/selection/phase4_frozen_selection.json`,
+  `results/metrics/phase4_final_test_exploratory.json`,
+  `results/metrics/phase4_train_overlap_sensitivity.json`; протокол —
+  `docs/PHASE4_PROTOCOL.md`.
+
+## 7. Диагностика ошибок и данных
 
 - all6: 4 588 / 17 516 ошибок; error rate **26.19%**; accuracy 73.81%.
 - primary best-by-valid: 4 517 ошибок; error rate **25.79%**.
@@ -115,7 +160,7 @@ Kaggle-токены не хранятся.
 - Top confusions primary: 1→5 (650), 5→4 (596), 4→5 (587), 1→2 (372),
   5→1 (360).
 
-## 7. Ablation, OOF и retrieval
+## 8. Ablation, OOF и retrieval
 
 - Leave-one-out: ни одну из шести моделей нельзя убрать без падения.
   Δ test при удалении: base −0.00450, seed_123 −0.00294, seed_2024 −0.00382,
@@ -125,8 +170,11 @@ Kaggle-токены не хранятся.
 - Exact-text retrieval: **0.40776** — хуже all6.
 - Domain-prefix, domain offsets, raw/clean text, duplicate-soft labels,
   hierarchical ordinal, validation stacking — все отрицательные.
+- Phase 4 nested selection — единственная validation-процедура, прошедшая
+  предзаявленные acceptance criteria против all6; её test-оценка остаётся
+  exploratory.
 
-## 8. Артефакты
+## 9. Артефакты
 
 - `results/metrics/final_phase1.json` — официальный test, dedup, domain,
   bootstrap.
@@ -141,11 +189,15 @@ Kaggle-токены не хранятся.
 - `results/metrics/ensemble_optimization.json` — OOF/DE-оптимизация.
 - `results/metrics/exact_retrieval.json` — retrieval.
 - `results/metrics/char_ensemble.json` — character-level.
+- `results/metrics/phase4_nested_cv.json`,
+  `results/metrics/phase4_shortlists.json`,
+  `results/selection/phase4_frozen_selection.json`,
+  `results/metrics/phase4_final_test_exploratory.json` — Phase 4.
 - `results/logits/` — сохранённые logits/labels всех моделей.
 - `docs/DATASET_CARD.md`, `docs/MODEL_CARD.md`, `docs/RESEARCH_SUMMARY.md`,
-  `docs/PHASE3_PROTOCOL.md`.
+  `docs/PHASE3_PROTOCOL.md`, `docs/PHASE4_PROTOCOL.md`.
 
-## 9. Что осталось
+## 10. Что осталось
 
 1. **HPLT BERT:** full 140k проверен — 0.38927 test, ниже all6; закрыт как
    отрицательный результат.
@@ -157,7 +209,7 @@ Kaggle-токены не хранятся.
    предсказания класс 0, loss ≈ ln5; архитектура закрыта.
 4. **MLM 3 epochs / sqrt weights** проверены; standalone ниже all6, но
    all6 + sqrt + MLM + XLM-R repro даёт exploratory **0.42177** (CI включает 0).
-5. **Финальная упаковка:** зафиксировать all6 0.41630 как основной результат,
-   0.42177 — exploratory; PDF, GitHub, проверка воспроизводимости.
+5. **Phase 4:** nested selection процедуры принят на validation; final test
+   raw 0.42336 / calibrated 0.41770 — exploratory, не подтверждённый SotA.
 6. **Оговорка:** published 0.39 округлён; per-example предсказаний авторов нет;
    заявляем potential new SotA, не confirmed.

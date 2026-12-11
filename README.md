@@ -13,7 +13,7 @@ Reproducible research on five-class score classification for KazSAnDRA
 | Model | Test raw macro-F1 | Test tuned macro-F1 |
 |---|---:|---:|
 | XLM-R-base | 0.39075 | 0.40348 |
-| mDeBERTa-v3-base CE | 0.39922 | 0.40416 |
+| mDeBERTa-v3-base CE | 0.39922 | 0.40418 |
 | best-by-valid ensemble | 0.39668 | **0.41250** |
 | all6 softmax ensemble | 0.40347 | 0.41630 |
 
@@ -25,14 +25,14 @@ compared after test inspection, so it is an additional sensitivity result. The
 best exploratory Phase 2 ensemble reaches 0.42177, but its paired difference
 from all6 is not significant; see the Phase 2 snapshot.
 
-Under the same validation-only bias procedure, best-by-valid is +0.01059 above
-the Phase~1 XLM-R-base (paired 95% CI [0.00285, 0.01859]) but only +0.00260
-above the official XLM-R reproduction, whose paired 95% CI [-0.00776, 0.01295]
+Under the same validation-only bias procedure, best-by-valid is +0.00903 above
+the Phase~1 XLM-R-base (paired 95% CI [0.00122, 0.01704]) and +0.00390 above
+the official XLM-R reproduction, whose paired 95% CI [-0.00627, 0.01426]
 includes zero. The ensemble's advantage over the official XLM-R reproduction is
 therefore not statistically established.
 
 Deduplication sensitivity: on the 16,854-row cross-split-deduplicated test the
-all6 ensemble scores **0.42392** and XLM-R-base 0.40811; strict dedup
+all6 ensemble scores **0.42392** and XLM-R-base 0.41317; strict dedup
 (cross-split + within-test first occurrence; 16,829 rows) gives all6
 **0.42431**. These are audit checks, not the official benchmark.
 
@@ -53,9 +53,19 @@ python scripts/audit_current.py
 python scripts/evaluate_final.py
 python scripts/compare_primary_xlmr.py
 python scripts/evaluate_phase2.py
+python scripts/evaluate_new_ensemble.py
 python scripts/error_analysis.py
 python scripts/run_baselines.py
 python -m pytest
+```
+
+Phase 4 has three gated commands; see
+[Phase 4 protocol](docs/PHASE4_PROTOCOL.md):
+
+```bash
+python scripts/phase4_search.py --config configs/phase4_search.yaml --mode nested-cv
+python scripts/phase4_search.py --config configs/phase4_search.yaml --mode final-valid-selection
+python scripts/phase4_search.py --config configs/phase4_search.yaml --mode final-test-eval --test-config configs/phase4_test.yaml
 ```
 
 `scripts/run_baselines.py` is CPU-only (runtime depends on hardware) and writes
@@ -90,7 +100,7 @@ kernel is under `kaggle/xlmr-repro/`; the token is read from
 - [Dataset card](docs/DATASET_CARD.md)
 - [Model card](docs/MODEL_CARD.md)
 - [Research summary](docs/RESEARCH_SUMMARY.md)
-- [Phase 2 experiment protocol](docs/EXPERIMENT_PROTOCOL.md) and [protocol config](configs/phase2_protocol.yaml)
+- [Phase 2 experiment protocol](docs/EXPERIMENT_PROTOCOL.md) and [protocol config](configs/phase2_protocol.yaml), [Phase 4 protocol](docs/PHASE4_PROTOCOL.md)
 - [Tokenization statistics](docs/tokenization_stats.json) and [domain statistics](docs/domain_stats.json)
 - [Phase 2 ensemble results](results/metrics/phase2_ensemble.json), [primary-versus-XLM-R comparison](results/metrics/primary_vs_xlmr.json), and [primary error analysis](results/metrics/error_analysis_primary.json)
 - [Experiment index (CSV)](results/metrics/experiment_log.csv) — compact Phase 1 view; `journal_ref` points to the closest journal section or experiment (best-by-valid references section 7.6).
@@ -119,30 +129,48 @@ results.
 
 | Experiment | Valid tuned macro-F1 | Test raw macro-F1 | Test tuned macro-F1 |
 |---|---:|---:|---:|
-| Official XLM-R reproduction | 0.41400 | 0.39461 | 0.40991 |
+| Official XLM-R reproduction | 0.41357 | 0.39461 | 0.40861 |
 | Kaz-RoBERTa conversational | 0.41190 | 0.37944 | 0.39782 |
-| KazBERT | 0.40711 | 0.37081 | 0.38507 |
-| MLM 3 epochs + XLM-R | 0.41702 | 0.39307 | 0.40997 |
-| sqrt class weights, XLM-R | 0.41392 | 0.40704 | 0.40510 |
+| KazBERT | 0.40152 | 0.37081 | 0.37933 |
+| MLM 3 epochs + XLM-R | 0.41704 | 0.39307 | 0.41071 |
+| sqrt class weights, XLM-R | 0.41421 | 0.40704 | 0.40975 |
 | Independent threshold-BCE (native decode; legacy artifact prefix `corn`) | 0.39255 | 0.39195 | — |
-| all6 + official XLM-R | 0.42497 | 0.40907 | 0.41894 |
+| all6 + official XLM-R | 0.42718 | 0.40907 | 0.41773 |
 | all6 + KazBERT | 0.42651 | 0.40307 | 0.41903 |
 | all6 + XLM-R + KazBERT | 0.42883 | 0.40542 | 0.41893 |
 | all6 + sqrt + MLM + XLM-R | 0.42796 | 0.41274 | **0.42177** |
 | weighted all6 + XLM-R + KazBERT | 0.42830 | 0.40361 | 0.42043 |
 
-The best point estimate is **0.42177** from all6 + sqrt + MLM + official XLM-R,
-with a 95% bootstrap interval of [0.41129, 0.43231]. Its paired difference from
-all6 is +0.00547 with a 95% interval of [-0.00124, 0.01242], so the gain is not
-statistically significant. The primary conservative result remains best-by-valid
-at **0.41250**; all6 is **0.41630**. Full diagnostics are in
+The best Phase 2 point estimate is **0.42177** from all6 + sqrt + MLM + official
+XLM-R, with a 95% bootstrap interval of [0.41129, 0.43231]. Its paired difference
+from all6 is +0.00547 with a 95% interval of [-0.00124, 0.01242], so the gain is
+not statistically significant. The primary conservative Phase 1 result remains
+best-by-valid at **0.41250**; all6 is **0.41630**. Full diagnostics are in
 `results/metrics/new_models_ensemble.json`; the evaluation is reproducible with
 `scripts/evaluate_new_ensemble.py`.
+
+## Phase 4 snapshot (exploratory test)
+
+Phase 4 selected a five-model subset from a fixed pool of 16 already-trained
+models using repeated nested group-aware validation CV. The selection procedure
+scored **0.42701** mean macro-F1 versus **0.41893** for all6, with a repeated
+paired group-bootstrap delta of **+0.00808** and 95% CI
+**[0.00125, 0.01493]**; all predeclared acceptance guards passed. The frozen
+subset is `xlmr_repro, kazbert, hierarchical, mdeberta_raw_domain, xlmr_sqrt`.
+
+The final one-shot test evaluation is exploratory because the test has already
+been reused in earlier phases. Raw macro-F1 is **0.42336** (accuracy 0.74589);
+validation-only calibration gives **0.41770**, i.e. calibration hurt on test.
+The raw score is the highest point estimate in the project, but it is not a
+confirmed SotA claim. See [docs/PHASE4_PROTOCOL.md](docs/PHASE4_PROTOCOL.md) for
+the protocol, commands, acceptance criteria, and artifact paths.
 
 ## Status
 
 Phase 1: frozen audit and reproducible foundation. Phase 2: Kazakh-specific
 encoders, independent threshold-BCE diagnostic, and ensemble extensions are
 complete; no statistically significant improvement over the primary conservative
-result. The error analysis and the report are prepared; the report follows the
-course section structure and is compiled with XeLaTeX under `report/`.
+result. Phase 4: nested ensemble selection accepted on validation; the final test
+result is exploratory and does not establish a confirmed state of the art. The
+error analysis and the report are prepared; the report follows the course
+section structure and is compiled with XeLaTeX under `report/`.

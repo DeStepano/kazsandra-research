@@ -13,7 +13,7 @@
 
 - Backbone: `microsoft/mdeberta-v3-base`.
 - Cross-entropy with class weights; no focal loss.
-- Test raw macro-F1: 0.39922; test tuned (class bias selected on validation): 0.40416.
+- Test raw macro-F1: 0.39922; test tuned (class bias selected on validation): 0.40418.
 
 ## Softmax ensemble all6
 
@@ -39,9 +39,9 @@ the selection history is explicit.
 ## Primary ensemble versus XLM-R
 
 Under the same validation-only bias procedure, the primary ensemble is
-+0.01059 macro-F1 above Phase~1 XLM-R-base (paired 95% CI [0.00285, 0.01859])
-and +0.00260 above the official XLM-R reproduction (paired 95% CI
-[-0.00776, 0.01295], which includes zero). The official XLM-R reproduction uses
++0.00903 macro-F1 above Phase~1 XLM-R-base (paired 95% CI [0.00122, 0.01704])
+and +0.00390 above the official XLM-R reproduction (paired 95% CI
+[-0.00627, 0.01426], which includes zero). The official XLM-R reproduction uses
 a different training recipe, so the second comparison is a baseline check, not
 an identical-configuration ablation. The ensemble is not statistically proven
 to outperform the official XLM-R reproduction.
@@ -50,11 +50,11 @@ to outperform the official XLM-R reproduction.
 
 | Model | Valid tuned | Test raw | Test tuned |
 |---|---:|---:|---:|
-| Official XLM-R reproduction (16 epochs, no weights) | 0.41400 | 0.39461 | 0.40991 |
+| Official XLM-R reproduction (16 epochs, no weights) | 0.41357 | 0.39461 | 0.40861 |
 | Kaz-RoBERTa conversational | 0.41190 | 0.37944 | 0.39782 |
-| KazBERT | 0.40711 | 0.37081 | 0.38507 |
-| MLM 3 epochs + XLM-R | 0.41702 | 0.39307 | 0.40997 |
-| sqrt class weights, XLM-R | 0.41392 | 0.40704 | 0.40510 |
+| KazBERT | 0.40152 | 0.37081 | 0.37933 |
+| MLM 3 epochs + XLM-R | 0.41704 | 0.39307 | 0.41071 |
+| sqrt class weights, XLM-R | 0.41421 | 0.40704 | 0.40975 |
 | Independent threshold-BCE, native decode (legacy artifact prefix `corn`) | 0.39255 | 0.39195 | — |
 
 The official XLM-R reproduction is the strongest standalone Phase 2 model.
@@ -70,7 +70,7 @@ bias-calibrated score. Legacy artifact filenames retain the `corn` prefix.
 | Ensemble | Valid tuned | Test raw | Test tuned |
 |---|---:|---:|---:|
 | all6 | 0.42316 | 0.40347 | 0.41630 |
-| all6 + official XLM-R | 0.42497 | 0.40907 | 0.41894 |
+| all6 + official XLM-R | 0.42718 | 0.40907 | 0.41773 |
 | all6 + KazBERT | 0.42651 | 0.40307 | 0.41903 |
 | all6 + official XLM-R + KazBERT | 0.42883 | 0.40542 | 0.41893 |
 | all6 + sqrt + MLM + XLM-R | 0.42796 | 0.41274 | **0.42177** |
@@ -82,6 +82,22 @@ is +0.00547 with a 95% interval of [-0.00124, 0.01242], so the improvement is
 not statistically significant. The extended ensemble is a sensitivity result;
 the primary conservative result remains the validation-selected best-by-valid
 ensemble at 0.41250, while all6 is 0.41630.
+
+## Phase 4 nested-selected ensemble
+
+Phase 4 selected from a fixed pool of 16 already-trained models using repeated
+nested group-aware validation CV. The selection procedure achieved mean
+macro-F1 **0.42701** versus **0.41893** for fold-calibrated all6, with a
+repeated paired group-bootstrap delta of **+0.00808** (95% CI
+[0.00125, 0.01493]); all predeclared guards passed. The frozen full-validation
+subset is `xlmr_repro, kazbert, hierarchical, mdeberta_raw_domain, xlmr_sqrt`
+with bias `[-0.4, 0.0, 0.1, -0.1, 0.0]` and equal probability averaging.
+
+The one-shot test evaluation is exploratory: raw macro-F1 **0.42336** (accuracy
+0.74589), calibrated **0.41770** (accuracy 0.74087). Calibration hurt on test.
+The raw value is the highest point estimate in the project but is not a
+confirmed state-of-the-art claim because the test split was reused and the
+nested result evaluates the selection procedure conditional on a frozen pool.
 
 ## Negative results
 

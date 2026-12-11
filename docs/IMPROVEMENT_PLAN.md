@@ -4,7 +4,7 @@
 
 Find a method that improves the official KazSAnDRA five-class macro-F1 over
 the frozen all6 baseline (**0.41630**) and, ideally, over the official XLM-R
-reproduction (**0.40991**), with a paired bootstrap interval that excludes zero.
+reproduction (**0.40861**), with a paired bootstrap interval that excludes zero.
 
 A result that only improves validation is not accepted. The test split has
 already been inspected in earlier iterations, so the final protocol is:
@@ -22,7 +22,7 @@ already been inspected in earlier iterations, so the final protocol is:
 | Primary best-by-valid | 0.41250 |
 | all6 | 0.41630 |
 | Weighted Phase 2 (exploratory) | 0.42043 |
-| Official XLM-R reproduction | 0.40991 |
+| Official XLM-R reproduction | 0.40861 |
 | Published five-class reference | 0.39 |
 
 ## Experiment order
