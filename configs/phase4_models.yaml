@@ -1,0 +1,17 @@
+models:
+  base: {block: phase1, prefix: base, conversion: identity}
+  seed_123: {block: phase1, prefix: seed_123, conversion: identity}
+  seed_2024: {block: phase1, prefix: seed_2024, conversion: identity}
+  mbert: {block: phase1, prefix: mbert, conversion: identity}
+  no_weights: {block: phase1, prefix: no_weights, conversion: identity}
+  mdeberta_base_ce: {block: phase1, prefix: mdeberta_base_ce, conversion: identity}
+  xlmr_repro: {block: repro, prefix: xlmr_repro, conversion: identity}
+  kaz_roberta: {block: kazakh, prefix: kaz_roberta, conversion: identity}
+  kazbert: {block: kazakh, prefix: kazbert, conversion: identity}
+  threshold_bce: {block: phase2, prefix: corn, conversion: threshold_bce}
+  duplicate_soft: {block: extra, prefix: duplicate_soft, conversion: identity}
+  hierarchical: {block: extra, prefix: hierarchical, conversion: identity}
+  mdeberta_raw: {block: extra, prefix: mdeberta_raw, conversion: identity}
+  mdeberta_raw_domain: {block: extra, prefix: mdeberta_raw_domain, conversion: identity}
+  xlmr_mlm: {block: extra, prefix: xlmr_mlm, conversion: identity}
+  xlmr_sqrt: {block: extra, prefix: xlmr_sqrt, conversion: identity}
