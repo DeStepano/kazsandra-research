@@ -187,3 +187,37 @@ def group_bootstrap_ci(
         "high": float(np.percentile(scores, 97.5)),
         "sd": float(np.std(scores)),
     }
+
+
+def paired_group_bootstrap(
+    y_true, pred_a, pred_b, groups, n: int = 10000, seed: int = 42
+) -> dict:
+    y_true = np.asarray(y_true, dtype=np.int64)
+    pred_a = np.asarray(pred_a, dtype=np.int64)
+    pred_b = np.asarray(pred_b, dtype=np.int64)
+    groups = np.asarray(groups)
+    if len(pred_a) != len(y_true):
+        raise ValueError(f"pred_a length {len(pred_a)} != y_true length {len(y_true)}")
+    if len(pred_b) != len(y_true):
+        raise ValueError(f"pred_b length {len(pred_b)} != y_true length {len(y_true)}")
+    if len(groups) != len(y_true):
+        raise ValueError("groups and labels must have equal length")
+    unique = np.unique(groups)
+    group_indices = [np.flatnonzero(groups == value) for value in unique]
+    rng = np.random.default_rng(seed)
+    deltas = np.empty(n, dtype=np.float64)
+    for i in range(n):
+        chosen = rng.integers(0, len(unique), len(unique))
+        idx = np.concatenate([group_indices[j] for j in chosen])
+        deltas[i] = macro_f1(y_true[idx], pred_a[idx]) - macro_f1(
+            y_true[idx], pred_b[idx]
+        )
+    observed = macro_f1(y_true, pred_a) - macro_f1(y_true, pred_b)
+    return {
+        "delta": float(observed),
+        "low": float(np.percentile(deltas, 2.5)),
+        "high": float(np.percentile(deltas, 97.5)),
+        "sd": float(np.std(deltas)),
+        "n": int(n),
+        "seed": int(seed),
+    }

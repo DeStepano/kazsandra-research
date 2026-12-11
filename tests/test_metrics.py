@@ -7,6 +7,7 @@ from kazsandra.metrics import (
     group_bootstrap_ci,
     macro_f1,
     paired_bootstrap,
+    paired_group_bootstrap,
     report,
     tune_bias,
 )
@@ -206,3 +207,24 @@ def test_group_bootstrap_differs_from_iid_when_clustered():
     assert grouped["low"] == grouped["high"] == observed
     assert iid["sd"] > 0.0
     assert (grouped["low"], grouped["high"]) != (iid["low"], iid["high"])
+
+
+def test_paired_group_bootstrap_is_reproducible_and_paired():
+    y = np.repeat(np.arange(5), 20)
+    good = y.copy()
+    bad = np.full_like(y, 4)
+    groups = np.repeat(np.arange(50), 2)
+    first = paired_group_bootstrap(y, good, bad, groups, n=300, seed=42)
+    second = paired_group_bootstrap(y, good, bad, groups, n=300, seed=42)
+    assert first == second
+    assert first["delta"] > 0.5
+    assert first["low"] > 0.0
+
+
+def test_paired_group_bootstrap_rejects_bad_lengths():
+    with pytest.raises(ValueError, match="pred_a length"):
+        paired_group_bootstrap([0, 1], [0], [0, 1], [0, 1], n=10)
+    with pytest.raises(ValueError, match="pred_b length"):
+        paired_group_bootstrap([0, 1], [0, 1], [0], [0, 1], n=10)
+    with pytest.raises(ValueError, match="groups and labels"):
+        paired_group_bootstrap([0, 1], [0, 1], [0, 1], [0], n=10)
