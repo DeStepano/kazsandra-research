@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from itertools import combinations
 from pathlib import Path
 
 import numpy as np
@@ -30,6 +31,36 @@ def average_probabilities(logits_list) -> np.ndarray:
     if not logits_list:
         raise ValueError("at least one logits array is required")
     return np.mean([softmax(item) for item in logits_list], axis=0)
+
+
+def enumerate_subsets(names: list[str]) -> list[tuple[str, ...]]:
+    return [
+        subset
+        for size in range(1, len(names) + 1)
+        for subset in combinations(names, size)
+    ]
+
+
+def average_temperature_probabilities(logits_list, temperature: float) -> np.ndarray:
+    if temperature <= 0:
+        raise ValueError("temperature must be positive")
+    if not logits_list:
+        raise ValueError("at least one logits array is required")
+    return np.mean(
+        [softmax(np.asarray(item, dtype=np.float64) / float(temperature))
+         for item in logits_list],
+        axis=0,
+    )
+
+
+def validate_probabilities(probabilities) -> None:
+    values = np.asarray(probabilities, dtype=np.float64)
+    if values.ndim != 2 or values.shape[1] != NUM_CLASSES:
+        raise ValueError(f"probabilities must have shape (n, {NUM_CLASSES})")
+    if not np.isfinite(values).all() or (values < 0).any():
+        raise ValueError("probabilities must be finite and non-negative")
+    if not np.allclose(values.sum(axis=1), 1.0, atol=1e-6):
+        raise ValueError("probabilities must sum to one")
 
 
 def weighted_probabilities(logits_list, weights) -> np.ndarray:

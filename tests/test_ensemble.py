@@ -3,12 +3,15 @@ import pytest
 
 from kazsandra.ensemble import (
     average_probabilities,
+    average_temperature_probabilities,
     corn_logits_to_class_logits,
     ensemble_logits,
+    enumerate_subsets,
     load_model_arrays,
     probabilities_to_logits,
     softmax,
     temperature_scale,
+    validate_probabilities,
     weighted_probabilities,
 )
 
@@ -128,3 +131,21 @@ def test_corn_logits_convert_to_five_class_probabilities():
 def test_corn_logits_reject_wrong_shape():
     with pytest.raises(ValueError, match="CORN"):
         corn_logits_to_class_logits(np.zeros((2, 5)))
+
+
+def test_enumerate_subsets_is_complete_and_deterministic():
+    names = ["a", "b", "c"]
+    subsets = enumerate_subsets(names)
+    assert len(subsets) == 7
+    assert subsets[0] == ("a",)
+    assert subsets[-1] == ("a", "b", "c")
+    assert enumerate_subsets(names) == subsets
+
+
+def test_average_temperature_probabilities_applies_shared_temperature():
+    left = np.array([[2.0, 0.0, 0.0, 0.0, 0.0]])
+    right = np.array([[0.0, 2.0, 0.0, 0.0, 0.0]])
+    result = average_temperature_probabilities([left, right], 2.0)
+    expected = 0.5 * softmax(left / 2.0) + 0.5 * softmax(right / 2.0)
+    np.testing.assert_allclose(result, expected)
+    validate_probabilities(result)
