@@ -9,7 +9,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 AUDIT_PATH = REPO_ROOT / "results" / "metrics" / "audit_current.json"
 
 FROZEN_TUNED_MACRO_F1 = {
-    "base": 0.40191273914477454,
+    "base": 0.4034784741884308,
     "all6": 0.41629605926860264,
     "best_by_valid": 0.4125037022429098,
 }

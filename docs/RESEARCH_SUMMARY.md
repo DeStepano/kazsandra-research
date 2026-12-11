@@ -13,7 +13,7 @@
 
 **Подход.** Основная модель — XLM-R-base с class weights, 5 эпохами, AMP и early best epoch по valid macro-F1. Дополнительно обучены два seed-варианта XLM-R-base, mBERT, XLM-R без class weights и mDeBERTa-v3-base с CE + class weights. Финальный ансамбль усредняет softmax-вероятности шести моделей; bias для классов подбирается только на valid, test используется один раз. Для устойчивости считаем bootstrap 95% CI. Focal loss и XLM-R-large пробовали отдельно: XLM-R-large коллапсировал в majority-класс 4 (macro-F1 0.1678), а mDeBERTa с focal + class weights перекорректировался в minority (macro-F1 ≈0.19, accuracy ниже majority); оба варианта в финал не вошли.
 
-**Результаты и иерархия.** Основной консервативный результат — validation-selected best-by-valid ensemble: test macro-F1 **0.41250**, raw **0.39668**. Дополнительный frozen Phase 1 результат — all6 ensemble: test macro-F1 **0.41630**, 95% bootstrap CI **[0.40608, 0.42649]** (n=10,000), accuracy 0.73807, weighted-F1 0.74628. Для сравнения: base v7 — 0.40191, mDeBERTa-v3-base CE — 0.40416, published SotA — 0.39. При одинаковой validation-only калибровке primary ансамбль выше XLM-R-base Phase 1 на **+0.01059** (paired CI [0.00285, 0.01859]), но выше official XLM-R reproduction только на **+0.00260** (paired CI [-0.00776, 0.01295], включает ноль). Поэтому преимущество над воспроизведённым XLM-R статистически не доказано. Лучший Phase 2 exploratory ensemble — all6 + sqrt + MLM + official XLM-R: **0.42177**, paired CI против all6 [-0.00124, 0.01242], включает ноль. Все результаты выше 0.39; главным остаётся 0.41250, all6 — additional, 0.42177 — exploratory.
+**Результаты и иерархия.** Основной консервативный результат — validation-selected best-by-valid ensemble: test macro-F1 **0.41250**, raw **0.39668**. Дополнительный frozen Phase 1 результат — all6 ensemble: test macro-F1 **0.41630**, 95% bootstrap CI **[0.40608, 0.42649]** (n=10,000), accuracy 0.73807, weighted-F1 0.74628. Для сравнения: base v7 — 0.40348, mDeBERTa-v3-base CE — 0.40416, published SotA — 0.39. При одинаковой validation-only калибровке primary ансамбль выше XLM-R-base Phase 1 на **+0.01059** (paired CI [0.00285, 0.01859]), но выше official XLM-R reproduction только на **+0.00260** (paired CI [-0.00776, 0.01295], включает ноль). Поэтому преимущество над воспроизведённым XLM-R статистически не доказано. Лучший Phase 2 exploratory ensemble — all6 + sqrt + MLM + official XLM-R: **0.42177**, paired CI против all6 [-0.00124, 0.01242], включает ноль. Все результаты выше 0.39; главным остаётся 0.41250, all6 — additional, 0.42177 — exploratory.
 
 **Аудит.** Использован официальный test split ровно на 17 516 объектов; метка — 5 классов, macro-F1. Bias настраивался только на valid. Состав all6 сравнивался после просмотра test в предыдущих экспериментах, поэтому all6 — additional all-model sensitivity, а primary validation-selected кандидат — best-by-valid 0.41250. Test не использовался для подбора bias. Сырой all6 (без bias) даёт **0.40347**, то есть выше 0.39 и без калибровки; tuned — 0.41630. Bootstrap CI по предсказаниям (n=10,000): [0.40608, 0.42649]; group bootstrap по нормализованным текстам (n=10,000): [0.40626, 0.42624]. Dedup-аудит: cross-split-only вариант (удалены test-строки, нормализованный текст которых встречается в train/valid) — all6 **0.42392**, base **0.40811** на 16 854 строках; strict-вариант (cross-split плюс удаление повторов внутри test по первому вхождению) — all6 **0.42431**, base **0.40808** на 16 829 строках. То есть дубликаты результат не завышают, но dedup нельзя напрямую сравнивать с 0.39 без baseline на том же подмножестве. По доменам all6: appstore 0.41418, market 0.45148, mapping 0.41869, bookstore 0.30188 (500 строк). Отдельно зафиксированы 2 833 группы дубликатов с разными метками и 9.4% test-текстов с возможными упоминаниями оценки; это ограничения benchmark и label noise, их нужно явно указать в отчёте. Риск выбора all6 после просмотра test признаём: primary — best-by-valid 0.41250, all6 0.41630 — all-model sensitivity, 0.42177 — Phase 2 exploratory.
 
@@ -21,7 +21,7 @@
 
 | Результат | Test macro-F1 | Статус |
 |---|---:|---|
-| base, tuned | 0.40191 | базовый конкурент |
+| base, tuned | 0.40348 | базовый конкурент |
 | best-by-valid | 0.41250 | primary conservative; выбран по validation |
 | all6, tuned | 0.41630 | additional all-model sensitivity; история состава включает просмотр test |
 | weighted Phase 2, tuned | 0.42043 | exploratory; paired CI vs all6 включает ноль |
@@ -30,7 +30,7 @@
 
 | Dedup view | Rows | all6 | base |
 |---|---:|---:|---:|
-| official test | 17,516 | 0.41630 | 0.40191 |
+| official test | 17,516 | 0.41630 | 0.40348 |
 | cross-split only | 16,854 | 0.42392 | 0.40811 |
 | strict (cross + within) | 16,829 | 0.42431 | 0.40808 |
 

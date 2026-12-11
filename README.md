@@ -12,7 +12,7 @@ Reproducible research on five-class score classification for KazSAnDRA
 
 | Model | Test raw macro-F1 | Test tuned macro-F1 |
 |---|---:|---:|
-| XLM-R-base | 0.39075 | 0.40191 |
+| XLM-R-base | 0.39075 | 0.40348 |
 | mDeBERTa-v3-base CE | 0.39922 | 0.40416 |
 | best-by-valid ensemble | 0.39668 | **0.41250** |
 | all6 softmax ensemble | 0.40347 | 0.41630 |

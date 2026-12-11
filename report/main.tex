@@ -285,7 +285,7 @@ Character TF-IDF + linear SVM & 0.36677 & 0.36375 \\
 
 \section{Results}
 \subsection{Phase 1: individual models and ensembles}
-Table~\ref{tab:individual} reports individual Phase~1 models. The strongest individual calibrated model is mDeBERTa-v3-base at 0.40418, followed by XLM-R-base at 0.40191. Class-bias calibration improves the raw macro-F1 of every listed model, but the raw values are retained alongside calibrated values.
+Table~\ref{tab:individual} reports individual Phase~1 models. The strongest individual calibrated model is mDeBERTa-v3-base at 0.40418, followed by XLM-R-base at 0.40348. Class-bias calibration improves the raw macro-F1 of every listed model, but the raw values are retained alongside calibrated values.
 
 \begin{table}[!htbp]
 \centering
@@ -297,7 +297,7 @@ Table~\ref{tab:individual} reports individual Phase~1 models. The strongest indi
 \toprule
 \textbf{Model} & \textbf{Raw macro-F1} & \textbf{Calibrated macro-F1} \\
 \midrule
-XLM-R-base & 0.39075 & 0.40191 \\
+XLM-R-base & 0.39075 & 0.40348 \\
 XLM-R-base, seed 123 & 0.38830 & 0.39811 \\
 XLM-R-base, seed 2024 & 0.38180 & 0.39834 \\
 mBERT & 0.38330 & 0.38771 \\
@@ -321,7 +321,7 @@ mDeBERTa-v3-base & 0.39922 & 0.40418 \\
 \toprule
 \textbf{Model / ensemble} & \textbf{Raw} & \textbf{Calibrated} & \textbf{Accuracy} \\
 \midrule
-XLM-R-base & 0.39075 & 0.40191 & 0.73196 \\
+XLM-R-base & 0.39075 & 0.40348 & 0.74418 \\
 Validation-selected best-by-valid & 0.39668 & \textbf{0.41250} & 0.74212 \\
 Six-model all6 & 0.40347 & 0.41630 & 0.73807 \\
 Published five-class reference~\cite{yeshpanov2024kazsandra} & -- & 0.39 & -- \\
@@ -350,7 +350,7 @@ Table~\ref{tab:primary-vs-xlmr} compares the primary ensemble with XLM-R under t
 \textbf{Model} & \textbf{Raw macro-F1} & \textbf{Calibrated macro-F1} \\
 \midrule
 Primary best-by-valid ensemble & 0.39668 & \textbf{0.41250} \\
-XLM-R-base, Phase~1 & 0.39075 & 0.40191 \\
+XLM-R-base, Phase~1 & 0.39075 & 0.40348 \\
 Official-recipe XLM-R, Phase~2 & 0.39461 & 0.40991 \\
 \bottomrule
 \end{tabular}

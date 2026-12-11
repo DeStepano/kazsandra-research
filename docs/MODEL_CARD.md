@@ -7,7 +7,7 @@
 - Training: AdamW, max_len 128, class weights for the main base run.
 - Primary metric: macro-F1 on the official 17,516-row test split.
 - Test raw macro-F1: 0.39075.
-- Test tuned macro-F1 (class bias selected on validation only): 0.40191.
+- Test tuned macro-F1 (class bias selected on validation only): 0.40348.
 
 ## mDeBERTa-v3-base CE
 
