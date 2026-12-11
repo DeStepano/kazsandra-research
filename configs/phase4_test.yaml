@@ -1,0 +1,12 @@
+protocol: phase4_final_test_evaluation_v1
+
+frozen_selection: results/selection/phase4_frozen_selection.json
+
+logits:
+  dir: results/logits
+  manifest: configs/phase4_models.yaml
+
+base_model: base
+
+outputs:
+  final_test: results/metrics/phase4_final_test_exploratory.json

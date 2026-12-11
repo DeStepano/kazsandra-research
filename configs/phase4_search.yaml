@@ -1,0 +1,23 @@
+protocol: phase4_nested_ensemble_v1
+
+data:
+  dir: data
+  expected_valid_rows: 17516
+  normalization: kazsandra.data.normalize_text.v1
+
+logits:
+  dir: results/logits
+  manifest: configs/phase4_models.yaml
+
+search:
+  repeats: [42, 2026]
+  outer_folds: 5
+  inner_seed: 42
+  k_a: 256
+  k_b: 32
+
+outputs:
+  nested_cv: results/metrics/phase4_nested_cv.json
+  shortlists: results/metrics/phase4_shortlists.json
+  oof: results/oof/phase4_valid_oof.npz
+  frozen_selection: results/selection/phase4_frozen_selection.json
