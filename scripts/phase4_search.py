@@ -587,6 +587,7 @@ def run_nested_cv(config: dict, config_path: Path) -> None:
             inner_seed=settings["inner_seed"],
             bootstrap_n=settings["bootstrap_n"],
             bootstrap_seed=settings["bootstrap_seed"],
+            progress_every=5000,
         )
         result["seed"] = seed
         repeat_results.append(result)
@@ -750,6 +751,7 @@ def run_final_valid_selection(config: dict, config_path: Path) -> None:
         k_b=settings["k_b"],
         inner_seed=settings["inner_seed"],
         must_include=[ALL6],
+        progress_every=5000,
     )
     selected_models = list(result["selected_subset"])
     bias = np.asarray(result["bias"], dtype=np.float64)

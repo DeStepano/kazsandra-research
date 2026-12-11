@@ -1,6 +1,10 @@
+from itertools import combinations
+
 import numpy as np
 
 from kazsandra import phase4_search
+from kazsandra.ensemble import average_probabilities
+from kazsandra.metrics import macro_f1
 from kazsandra.phase4_folds import make_group_folds
 from kazsandra.phase4_search import (
     ALL6,
@@ -8,6 +12,62 @@ from kazsandra.phase4_search import (
     screen_subsets,
     select_on_train,
 )
+
+
+def _slow_screen_subsets(arrays, model_names, labels, k, must_include=()):
+    labels = np.asarray(labels, dtype=np.int64)
+    scores = []
+    for size in range(1, len(model_names) + 1):
+        for subset in combinations(model_names, size):
+            probs = average_probabilities(
+                [arrays[name]["logits"] for name in subset]
+            )
+            scores.append((macro_f1(labels, probs.argmax(1)), subset))
+    scores.sort(key=lambda item: item[0], reverse=True)
+    selected = [subset for _, subset in scores[:k]]
+    for required in must_include:
+        required = tuple(required)
+        if required not in selected:
+            selected[-1] = required
+    return selected
+
+
+def test_screen_subsets_matches_slow_reference():
+    rng = np.random.default_rng(11)
+    labels = np.repeat(np.arange(5), 12)
+    names = ["m0", "m1", "m2", "m3", "m4"]
+    arrays = {
+        name: {"logits": rng.normal(size=(len(labels), 5)), "labels": labels}
+        for name in names
+    }
+    arrays["m4"]["logits"] = arrays["m0"]["logits"].copy()
+    fast = screen_subsets(
+        arrays, names, labels, k=12, must_include=[("m1", "m3")]
+    )
+    slow = _slow_screen_subsets(
+        arrays, names, labels, k=12, must_include=[("m1", "m3")]
+    )
+    assert fast == slow
+
+
+def test_screen_subsets_softmax_once_per_model(monkeypatch):
+    rng = np.random.default_rng(5)
+    labels = np.repeat(np.arange(5), 4)
+    names = ["m0", "m1", "m2", "m3"]
+    arrays = {
+        name: {"logits": rng.normal(size=(len(labels), 5)), "labels": labels}
+        for name in names
+    }
+    calls = []
+    original = phase4_search.softmax
+
+    def counting_softmax(logits):
+        calls.append(np.asarray(logits).shape)
+        return original(logits)
+
+    monkeypatch.setattr(phase4_search, "softmax", counting_softmax)
+    screen_subsets(arrays, names, labels, k=3)
+    assert calls == [(len(labels), 5)] * len(names)
 
 
 def test_screen_subsets_enumerates_all_and_includes_reference():

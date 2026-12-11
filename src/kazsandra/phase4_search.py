@@ -1,10 +1,15 @@
+import sys
 from collections import Counter
 from itertools import combinations
 
 import numpy as np
 
 from kazsandra.constants import NUM_CLASSES
-from kazsandra.ensemble import average_probabilities, probabilities_to_logits
+from kazsandra.ensemble import (
+    average_probabilities,
+    probabilities_to_logits,
+    softmax,
+)
 from kazsandra.metrics import macro_f1, paired_group_bootstrap, tune_bias
 from kazsandra.phase4_folds import make_group_folds
 
@@ -18,15 +23,37 @@ ALL6 = (
 )
 
 
-def screen_subsets(arrays, model_names, labels, k, must_include=()):
+def _report_screen_progress(done, total, every):
+    if every and (done == total or done % every == 0):
+        print(
+            f"[screen_subsets] {done}/{total} subsets",
+            file=sys.stderr,
+            flush=True,
+        )
+
+
+def screen_subsets(
+    arrays,
+    model_names,
+    labels,
+    k,
+    must_include=(),
+    progress_every=None,
+):
     labels = np.asarray(labels, dtype=np.int64)
+    probabilities = {
+        name: softmax(arrays[name]["logits"]) for name in model_names
+    }
+    total = (1 << len(model_names)) - 1
+    done = 0
     scores = []
     for size in range(1, len(model_names) + 1):
         for subset in combinations(model_names, size):
-            probs = average_probabilities(
-                [arrays[name]["logits"] for name in subset]
-            )
+            probs = np.mean([probabilities[name] for name in subset], axis=0)
             scores.append((macro_f1(labels, probs.argmax(1)), subset))
+            done += 1
+            if progress_every:
+                _report_screen_progress(done, total, progress_every)
     scores.sort(key=lambda item: item[0], reverse=True)
     selected = [subset for _, subset in scores[:k]]
     for required in must_include:
@@ -51,12 +78,18 @@ def select_on_train(
     k_b=32,
     inner_seed=42,
     must_include=(),
+    progress_every=None,
 ):
     labels = np.asarray(labels, dtype=np.int64)
     groups = np.asarray(groups)
     inner_folds = make_group_folds(labels, groups, n_splits=5, seed=inner_seed)
     shortlist = screen_subsets(
-        arrays, model_names, labels, k=k_a, must_include=must_include
+        arrays,
+        model_names,
+        labels,
+        k=k_a,
+        must_include=must_include,
+        progress_every=progress_every,
     )
     candidates = []
     for subset in shortlist:
@@ -95,6 +128,7 @@ def nested_evaluate(
     inner_seed=42,
     bootstrap_n=10000,
     bootstrap_seed=42,
+    progress_every=None,
 ):
     labels = np.asarray(labels, dtype=np.int64)
     groups = np.asarray(groups)
@@ -126,6 +160,7 @@ def nested_evaluate(
             k_b=k_b,
             inner_seed=inner_seed,
             must_include=[ALL6],
+            progress_every=progress_every,
         )
         subset = tuple(selected["selected_subset"])
         bias = np.asarray(selected["bias"], dtype=np.float64)
