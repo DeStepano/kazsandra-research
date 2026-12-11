@@ -102,6 +102,8 @@ def _search_setup(tmp_path: Path, n_rows: int = 50) -> dict:
             "bootstrap_n": 25,
             "bootstrap_seed": 42,
             "aggregation": "equal_probability_average",
+            "rare_class_max_drop": 0.01,
+            "allow_unaccepted_final": False,
         },
         "outputs": {
             "nested_cv": str(output_dir / "phase4_nested_cv.json"),
@@ -142,7 +144,18 @@ def _test_config(tmp_path: Path, setup: dict, frozen_path: Path) -> Path:
     return path
 
 
+def _write_nested_acceptance(config: dict, accepted: bool = True) -> None:
+    path = Path(config["outputs"]["nested_cv"])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps({"acceptance": {"accepted": accepted}}) + "\n",
+        encoding="utf-8",
+    )
+
+
 def _freeze(cli, config_path: Path) -> dict:
+    config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    _write_nested_acceptance(config)
     code = cli.main(
         ["--config", str(config_path), "--mode", "final-valid-selection"]
     )
@@ -298,9 +311,24 @@ def test_nested_cv_does_not_read_test_files_and_writes_analysis_artifacts(
             assert len(fold["predictions"]) == fold["holdout_rows"]
             assert len(fold["all6_predictions"]) == fold["holdout_rows"]
             assert len(fold["inner_folds"]) == fold["holdout_rows"] * 4
-    assert set(nested["paired_group_bootstrap"]) >= {"delta", "low", "high"}
+    assert set(nested["paired_group_bootstrap"]) >= {
+        "delta",
+        "low",
+        "high",
+        "repeat_deltas",
+        "n",
+        "seed",
+    }
     assert nested["paired_group_bootstrap"]["n"] == 25
     assert nested["paired_group_bootstrap"]["seed"] == 42
+    assert len(nested["paired_group_bootstrap"]["repeat_deltas"]) == 2
+    assert nested["paired_group_bootstrap"]["delta"] == pytest.approx(
+        np.mean(nested["paired_group_bootstrap"]["repeat_deltas"])
+    )
+    assert nested["paired_group_bootstrap_method"] == (
+        "repeated_paired_group_bootstrap"
+    )
+    assert all(fold["stage_a_shortlist"] for fold in nested["repeats"][0]["folds"])
     assert set(nested["acceptance"]) == {
         "accepted",
         "delta_positive",
@@ -369,6 +397,7 @@ def test_final_test_eval_requires_separate_test_config(tmp_path, capsys):
 def test_final_test_eval_refuses_without_frozen_artifact(tmp_path, capsys):
     cli = _cli()
     setup = _search_setup(tmp_path)
+    _write_nested_acceptance(setup["config"])
     test_config = _test_config(
         tmp_path, setup, tmp_path / "results" / "phase4_frozen_selection.json"
     )
@@ -414,6 +443,10 @@ def test_final_valid_selection_writes_frozen_artifact_with_provenance(tmp_path):
     assert frozen["row_ids"] == list(range(len(setup["labels"])))
     assert len(frozen["inner_fold_ids"]) == len(setup["labels"])
     assert frozen["inner_seed"] == 42
+    assert frozen["stage_a_shortlist"]
+    assert "macro_f1" in frozen["full_validation_raw_metrics"]
+    assert set(frozen["package_versions"]) >= {"python", "numpy", "pandas"}
+    assert frozen["search"]["rare_class_max_drop"] == 0.01
 
     overlap = json.loads(
         Path(setup["config"]["outputs"]["train_overlap"]).read_text(
@@ -424,6 +457,8 @@ def test_final_valid_selection_writes_frozen_artifact_with_provenance(tmp_path):
     assert overlap["nonoverlap_rows"] == len(setup["labels"]) - 10
     assert "macro_f1" in overlap["full"]
     assert "macro_f1" in overlap["nonoverlap"]
+    assert "macro_f1" in overlap["full_raw"]
+    assert "macro_f1" in overlap["nonoverlap_raw"]
 
 
 def test_final_test_eval_rejects_stale_config_hash(tmp_path, capsys):
@@ -680,6 +715,10 @@ def test_final_test_eval_writes_exploratory_metrics_without_selection(
     assert output["selected_models"] == frozen["selected_models"]
     assert output["normalization_version"] == NORMALIZATION
     assert output["group_sha256"] == frozen["group_sha256"]
+    assert output["test_config_sha256"] == hashlib.sha256(
+        test_config.read_bytes()
+    ).hexdigest()
+    assert set(output["package_versions"]) >= {"python", "numpy", "pandas"}
 
     selected_logits = [
         np.load(setup["logits_dir"] / f"{name}_test_logits.npy")
@@ -692,3 +731,169 @@ def test_final_test_eval_writes_exploratory_metrics_without_selection(
     assert output["calibrated"]["macro_f1"] == pytest.approx(
         report(labels, expected_pred)["macro_f1"]
     )
+
+
+def _set_expected_valid_rows(setup: dict, expected: int) -> str:
+    config = setup["config"]
+    config["data"]["expected_valid_rows"] = expected
+    _write_config(setup["config_path"], config)
+    return hashlib.sha256(setup["config_path"].read_bytes()).hexdigest()
+
+
+def test_final_modes_require_nested_acceptance(tmp_path, capsys):
+    cli = _cli()
+    setup = _search_setup(tmp_path)
+
+    code = cli.main(
+        ["--config", str(setup["config_path"]), "--mode", "final-valid-selection"]
+    )
+    assert code == 2
+    assert "nested acceptance artifact not found" in capsys.readouterr().err
+
+    _write_nested_acceptance(setup["config"], accepted=False)
+    code = cli.main(
+        ["--config", str(setup["config_path"]), "--mode", "final-valid-selection"]
+    )
+    assert code == 2
+    assert "acceptance" in capsys.readouterr().err.lower()
+
+    test_config = _test_config(
+        tmp_path,
+        setup,
+        Path(setup["config"]["outputs"]["frozen_selection"]),
+    )
+    code = cli.main(
+        [
+            "--config",
+            str(setup["config_path"]),
+            "--mode",
+            "final-test-eval",
+            "--test-config",
+            str(test_config),
+        ]
+    )
+    assert code == 2
+    assert "acceptance" in capsys.readouterr().err.lower()
+
+
+def test_final_valid_selection_explicit_acceptance_bypass(tmp_path, capsys):
+    cli = _cli()
+    setup = _search_setup(tmp_path)
+    setup["config"]["search"]["allow_unaccepted_final"] = True
+    _write_config(setup["config_path"], setup["config"])
+    _write_nested_acceptance(setup["config"], accepted=False)
+
+    code = cli.main(
+        ["--config", str(setup["config_path"]), "--mode", "final-valid-selection"]
+    )
+
+    assert code == 0, capsys.readouterr().err
+    frozen_path = Path(setup["config"]["outputs"]["frozen_selection"])
+    assert frozen_path.exists()
+    assert "acceptance_bypass" in Path(
+        setup["config"]["outputs"]["run_log"]
+    ).read_text(encoding="utf-8")
+
+
+def test_final_test_eval_rejects_non_official_valid_rows(tmp_path, capsys):
+    cli = _cli()
+    setup = _search_setup(tmp_path)
+    frozen = _freeze(cli, setup["config_path"])
+    new_hash = _set_expected_valid_rows(setup, 17516)
+    frozen["config_sha256"] = new_hash
+    frozen_path = Path(setup["config"]["outputs"]["frozen_selection"])
+    frozen_path.write_text(
+        json.dumps(frozen, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    test_config = _test_config(tmp_path, setup, frozen_path)
+
+    code = cli.main(
+        [
+            "--config",
+            str(setup["config_path"]),
+            "--mode",
+            "final-test-eval",
+            "--test-config",
+            str(test_config),
+        ]
+    )
+
+    assert code == 2
+    assert "valid_rows" in capsys.readouterr().err
+
+
+def test_final_test_eval_rejects_row_id_hash_mismatch(tmp_path, capsys):
+    cli = _cli()
+    setup = _search_setup(tmp_path)
+    frozen = _freeze(cli, setup["config_path"])
+    frozen["row_ids_sha256"] = "0" * 64
+    frozen_path = Path(setup["config"]["outputs"]["frozen_selection"])
+    frozen_path.write_text(
+        json.dumps(frozen, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    test_config = _test_config(tmp_path, setup, frozen_path)
+
+    code = cli.main(
+        [
+            "--config",
+            str(setup["config_path"]),
+            "--mode",
+            "final-test-eval",
+            "--test-config",
+            str(test_config),
+        ]
+    )
+
+    assert code == 2
+    assert "hash mismatch" in capsys.readouterr().err.lower()
+
+
+def test_final_test_eval_accepts_official_valid_row_count(tmp_path, capsys):
+    cli = _cli()
+    setup = _search_setup(tmp_path)
+    frozen = _freeze(cli, setup["config_path"])
+    new_hash = _set_expected_valid_rows(setup, 17516)
+    n_rows = 17516
+
+    frozen["valid_rows"] = n_rows
+    frozen["row_ids"] = list(range(n_rows))
+    frozen["row_ids_sha256"] = hashlib.sha256(
+        np.arange(n_rows, dtype=np.int64).tobytes()
+    ).hexdigest()
+    inner_folds = [index % 5 for index in range(n_rows)]
+    frozen["inner_fold_ids"] = inner_folds
+    frozen["inner_fold_ids_sha256"] = hashlib.sha256(
+        np.asarray(inner_folds, dtype=np.int64).tobytes()
+    ).hexdigest()
+    frozen["config_sha256"] = new_hash
+    frozen["selected_models"] = ["base"]
+    frozen["selected_subset"] = ["base"]
+    frozen["bias"] = [0.0] * 5
+    frozen_path = Path(setup["config"]["outputs"]["frozen_selection"])
+    frozen_path.write_text(
+        json.dumps(frozen, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    test_config = _test_config(tmp_path, setup, frozen_path)
+    labels = np.arange(n_rows) % 5
+    _write_test_arrays(setup["logits_dir"], labels)
+
+    code = cli.main(
+        [
+            "--config",
+            str(setup["config_path"]),
+            "--mode",
+            "final-test-eval",
+            "--test-config",
+            str(test_config),
+        ]
+    )
+
+    assert code == 0, capsys.readouterr().err
+    output = json.loads(
+        Path(
+            yaml.safe_load(test_config.read_text(encoding="utf-8"))["outputs"][
+                "final_test"
+            ]
+        ).read_text(encoding="utf-8")
+    )
+    assert output["rows"] == n_rows

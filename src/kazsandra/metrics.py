@@ -221,3 +221,55 @@ def paired_group_bootstrap(
         "n": int(n),
         "seed": int(seed),
     }
+
+
+def repeated_paired_group_bootstrap(
+    y_true, preds_a, preds_b, groups, n: int = 10000, seed: int = 42
+) -> dict:
+    """Paired group bootstrap over repeated prediction sets.
+
+    Each replicate uses one group draw shared by all repeats and both models.
+    The repeat-level deltas are averaged within the replicate; the reported
+    point estimate is the mean of the observed repeat-level deltas.
+    """
+    y_true = np.asarray(y_true, dtype=np.int64)
+    preds_a = [np.asarray(pred, dtype=np.int64) for pred in preds_a]
+    preds_b = [np.asarray(pred, dtype=np.int64) for pred in preds_b]
+    groups = np.asarray(groups)
+    if len(preds_a) != len(preds_b):
+        raise ValueError("preds_a and preds_b must have the same number of repeats")
+    if not preds_a:
+        raise ValueError("at least one repeat is required")
+    for pred in [*preds_a, *preds_b]:
+        if len(pred) != len(y_true):
+            raise ValueError(
+                f"repeat prediction length {len(pred)} != y_true length {len(y_true)}"
+            )
+    if len(groups) != len(y_true):
+        raise ValueError("groups and labels must have equal length")
+
+    repeat_deltas = [
+        macro_f1(y_true, pred_a) - macro_f1(y_true, pred_b)
+        for pred_a, pred_b in zip(preds_a, preds_b)
+    ]
+    unique = np.unique(groups)
+    group_indices = [np.flatnonzero(groups == value) for value in unique]
+    rng = np.random.default_rng(seed)
+    deltas = np.empty(n, dtype=np.float64)
+    for i in range(n):
+        chosen = rng.integers(0, len(unique), len(unique))
+        idx = np.concatenate([group_indices[j] for j in chosen])
+        replicate = [
+            macro_f1(y_true[idx], pred_a[idx]) - macro_f1(y_true[idx], pred_b[idx])
+            for pred_a, pred_b in zip(preds_a, preds_b)
+        ]
+        deltas[i] = np.mean(replicate)
+    return {
+        "delta": float(np.mean(repeat_deltas)),
+        "low": float(np.percentile(deltas, 2.5)),
+        "high": float(np.percentile(deltas, 97.5)),
+        "sd": float(np.std(deltas)),
+        "repeat_deltas": [float(value) for value in repeat_deltas],
+        "n": int(n),
+        "seed": int(seed),
+    }

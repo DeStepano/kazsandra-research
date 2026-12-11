@@ -20,7 +20,9 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.metadata
 import json
+import platform
 import re
 import subprocess
 import sys
@@ -40,7 +42,7 @@ from kazsandra.ensemble import (
     threshold_bce_logits_to_class_logits,
     validate_probabilities,
 )
-from kazsandra.metrics import macro_f1, paired_group_bootstrap, report
+from kazsandra.metrics import macro_f1, repeated_paired_group_bootstrap, report
 from kazsandra.phase4_data import load_manifest, load_validation_arrays
 from kazsandra.phase4_folds import make_group_folds, train_overlap_mask
 from kazsandra.phase4_search import ALL6, nested_evaluate, select_on_train
@@ -48,7 +50,7 @@ from kazsandra.phase4_search import ALL6, nested_evaluate, select_on_train
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SEARCH_CONFIG = REPO_ROOT / "configs" / "phase4_search.yaml"
 EQUAL_PROBABILITY_AGGREGATION = "equal_probability_average"
-RARE_CLASS_MAX_DROP = 0.01
+DEFAULT_RARE_CLASS_MAX_DROP = 0.01
 
 _TEST_TOKEN = re.compile(r"[^a-z0-9]+")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -161,6 +163,25 @@ def _as_int(config: dict, dotted: str) -> int:
     return value
 
 
+def _get_optional(config: dict, dotted: str, default):
+    value = config
+    for part in dotted.split("."):
+        if not isinstance(value, dict) or part not in value:
+            return default
+        value = value[part]
+    return value
+
+
+def _package_versions() -> dict:
+    versions = {"python": platform.python_version()}
+    for name in ("numpy", "pandas", "scikit-learn", "scipy", "PyYAML"):
+        try:
+            versions[name] = importlib.metadata.version(name)
+        except importlib.metadata.PackageNotFoundError:
+            versions[name] = "unknown"
+    return versions
+
+
 def _normalization_version(config: dict) -> str:
     value = _get(config, "data.normalization")
     if not isinstance(value, str) or not value:
@@ -268,7 +289,32 @@ def _search_settings(config: dict) -> dict:
         "bootstrap_n": _as_int(config, "search.bootstrap_n"),
         "bootstrap_seed": _as_int(config, "search.bootstrap_seed"),
         "aggregation": _aggregation_rule(config),
+        "rare_class_max_drop": _as_float(
+            _get_optional(
+                config, "search.rare_class_max_drop", DEFAULT_RARE_CLASS_MAX_DROP
+            ),
+            "search.rare_class_max_drop",
+        ),
+        "allow_unaccepted_final": _as_bool(
+            _get_optional(config, "search.allow_unaccepted_final", False),
+            "search.allow_unaccepted_final",
+        ),
     }
+
+
+def _as_float(value, dotted: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"config key {dotted} must be a number")
+    value = float(value)
+    if value < 0:
+        raise ValueError(f"config key {dotted} must be non-negative")
+    return value
+
+
+def _as_bool(value, dotted: str) -> bool:
+    if not isinstance(value, bool):
+        raise TypeError(f"config key {dotted} must be a boolean")
+    return value
 
 
 def _base_payload(
@@ -284,6 +330,7 @@ def _base_payload(
         "git_commit": _git_commit(),
         "normalization_version": normalization_version,
         "aggregation_rule": EQUAL_PROBABILITY_AGGREGATION,
+        "package_versions": _package_versions(),
     }
 
 
@@ -330,29 +377,30 @@ def _acceptance_report(
     overlap_mask,
     bootstrap_n: int,
     bootstrap_seed: int,
+    rare_class_max_drop: float,
 ) -> tuple[dict, dict]:
     labels = np.asarray(labels, dtype=np.int64)
     groups = np.asarray(groups)
-    predictions = np.concatenate(
-        [np.asarray(result["predictions"], dtype=np.int64) for result in repeat_results]
-    )
-    all6_predictions = np.concatenate(
-        [
-            np.asarray(result["all6_predictions"], dtype=np.int64)
-            for result in repeat_results
-        ]
-    )
-    labels_stacked = np.concatenate([labels] * len(repeat_results))
-    groups_stacked = np.concatenate([groups] * len(repeat_results))
-    primary = paired_group_bootstrap(
-        labels_stacked,
-        predictions,
-        all6_predictions,
-        groups_stacked,
+    repeat_predictions = [
+        np.asarray(result["predictions"], dtype=np.int64)
+        for result in repeat_results
+    ]
+    repeat_all6_predictions = [
+        np.asarray(result["all6_predictions"], dtype=np.int64)
+        for result in repeat_results
+    ]
+    predictions = np.concatenate(repeat_predictions)
+    all6_predictions = np.concatenate(repeat_all6_predictions)
+    primary = repeated_paired_group_bootstrap(
+        labels,
+        repeat_predictions,
+        repeat_all6_predictions,
+        groups,
         n=bootstrap_n,
         seed=bootstrap_seed,
     )
 
+    labels_stacked = np.concatenate([labels] * len(repeat_results))
     phase4_report = report(labels_stacked, predictions)
     all6_report = report(labels_stacked, all6_predictions)
     class_deltas = [
@@ -370,9 +418,9 @@ def _acceptance_report(
     }
     rare_guard = {
         "classes": rare_details,
-        "max_absolute_drop": RARE_CLASS_MAX_DROP,
+        "max_absolute_drop": rare_class_max_drop,
         "passed": all(
-            class_deltas[class_id] >= -RARE_CLASS_MAX_DROP for class_id in (2, 3)
+            class_deltas[class_id] >= -rare_class_max_drop for class_id in (2, 3)
         ),
     }
 
@@ -440,6 +488,30 @@ def _acceptance_report(
         "train_overlap_sensitivity": overlap_sensitivity,
     }
     return primary, acceptance
+
+
+def _require_nested_acceptance(config: dict, settings: dict) -> bool:
+    path = _resolve(_get(config, "outputs.nested_cv"))
+    if not path.exists():
+        raise ValueError(
+            f"nested acceptance artifact not found: {path}; "
+            "final modes require an accepted nested-cv result"
+        )
+    try:
+        nested = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(
+            f"nested acceptance artifact is not valid JSON: {exc}"
+        ) from exc
+    acceptance = nested.get("acceptance") if isinstance(nested, dict) else None
+    if isinstance(acceptance, dict) and acceptance.get("accepted") is True:
+        return True
+    if settings["allow_unaccepted_final"] is True:
+        return False
+    raise ValueError(
+        "nested-cv acceptance.accepted is not true; keep all6 and stop "
+        "(set search.allow_unaccepted_final: true only for an explicit audit rerun)"
+    )
 
 
 def run_nested_cv(config: dict, config_path: Path) -> None:
@@ -547,8 +619,10 @@ def run_nested_cv(config: dict, config_path: Path) -> None:
         overlap["mask"],
         settings["bootstrap_n"],
         settings["bootstrap_seed"],
+        settings["rare_class_max_drop"],
     )
     payload["paired_group_bootstrap"] = primary
+    payload["paired_group_bootstrap_method"] = "repeated_paired_group_bootstrap"
     payload["mean_macro_f1"] = float(
         np.mean([item["pooled_macro_f1"] for item in payload["repeats"]])
     )
@@ -648,6 +722,12 @@ def run_nested_cv(config: dict, config_path: Path) -> None:
 def run_final_valid_selection(config: dict, config_path: Path) -> None:
     assert_no_test_reference(config)
     settings = _search_settings(config)
+    accepted = _require_nested_acceptance(config, settings)
+    if not accepted:
+        _append_run_log(
+            config,
+            ["mode=final-valid-selection event=acceptance_bypass"],
+        )
     inputs = _load_search_inputs(config)
     labels = inputs["labels"]
     groups = inputs["groups"]
@@ -676,6 +756,7 @@ def run_final_valid_selection(config: dict, config_path: Path) -> None:
     selected_probs = average_probabilities(
         [inputs["arrays"][name]["logits"] for name in selected_models]
     )
+    raw_pred = selected_probs.argmax(axis=1)
     selected_pred = (probabilities_to_logits(selected_probs) + bias).argmax(axis=1)
     nonoverlap = ~overlap["mask"]
 
@@ -704,13 +785,16 @@ def run_final_valid_selection(config: dict, config_path: Path) -> None:
                 np.asarray(result["inner_folds"], dtype=np.int64)
             ),
             "inner_seed": settings["inner_seed"],
+            "stage_a_shortlist": result["stage_a_shortlist"],
             "search": {
                 "k_a": settings["k_a"],
                 "k_b": settings["k_b"],
                 "inner_seed": settings["inner_seed"],
                 "aggregation": settings["aggregation"],
+                "rare_class_max_drop": settings["rare_class_max_drop"],
             },
             "full_validation_metrics": report(labels, selected_pred),
+            "full_validation_raw_metrics": report(labels, raw_pred),
         }
     )
     output_path = _resolve(_get(config, "outputs.frozen_selection"))
@@ -736,6 +820,8 @@ def run_final_valid_selection(config: dict, config_path: Path) -> None:
             "conflicting_label_groups": overlap["conflicting_label_groups"],
             "full": report(labels, selected_pred),
             "nonoverlap": report(labels[nonoverlap], selected_pred[nonoverlap]),
+            "full_raw": report(labels, raw_pred),
+            "nonoverlap_raw": report(labels[nonoverlap], raw_pred[nonoverlap]),
         }
     )
     _write_json(_resolve(_get(config, "outputs.train_overlap")), sensitivity)
@@ -828,6 +914,7 @@ def _load_frozen_selection(
     config_path: Path,
     manifest_path: Path,
     manifest: dict,
+    expected_valid_rows: int,
 ) -> tuple[dict, np.ndarray]:
     if not path.exists():
         raise FileNotFoundError(f"frozen selection artifact not found: {path}")
@@ -888,13 +975,36 @@ def _load_frozen_selection(
     valid_rows = frozen["valid_rows"]
     if isinstance(valid_rows, bool) or not isinstance(valid_rows, int):
         raise TypeError("frozen selection valid_rows must be an integer")
+    if valid_rows != expected_valid_rows:
+        raise ValueError(
+            f"frozen selection valid_rows {valid_rows} does not match "
+            f"expected {expected_valid_rows}"
+        )
     if not isinstance(frozen["row_ids"], list) or len(frozen["row_ids"]) != valid_rows:
         raise ValueError("frozen selection row IDs do not match valid_rows")
+    if frozen["row_ids"] != list(range(valid_rows)):
+        raise ValueError(
+            "frozen selection row IDs must be the ordered official row IDs"
+        )
     if (
         not isinstance(frozen["inner_fold_ids"], list)
         or len(frozen["inner_fold_ids"]) != valid_rows
     ):
         raise ValueError("frozen selection fold IDs do not match valid_rows")
+    if "row_ids_sha256" in frozen:
+        _require_sha256(frozen["row_ids_sha256"], "row_ids_sha256")
+        expected_row_hash = _array_sha256(
+            np.asarray(frozen["row_ids"], dtype=np.int64)
+        )
+        if frozen["row_ids_sha256"] != expected_row_hash:
+            raise ValueError("frozen selection row ID hash mismatch")
+    if "inner_fold_ids_sha256" in frozen:
+        _require_sha256(frozen["inner_fold_ids_sha256"], "inner_fold_ids_sha256")
+        expected_fold_hash = _array_sha256(
+            np.asarray(frozen["inner_fold_ids"], dtype=np.int64)
+        )
+        if frozen["inner_fold_ids_sha256"] != expected_fold_hash:
+            raise ValueError("frozen selection inner fold ID hash mismatch")
 
     if _frozen_hash(frozen, "config") != _sha256(config_path):
         raise ValueError("frozen selection config hash mismatch")
@@ -909,6 +1019,10 @@ def run_final_test_eval(
     config: dict, config_path: Path, test_config_path: Path
 ) -> None:
     assert_no_test_reference(config)
+    settings = _search_settings(config)
+    accepted = _require_nested_acceptance(config, settings)
+    if not accepted:
+        _append_run_log(config, ["mode=final-test-eval event=acceptance_bypass"])
     test_config = _load_yaml(test_config_path)
     normalization_version = _normalization_version(config)
     aggregation = _aggregation_rule(config)
@@ -919,7 +1033,11 @@ def run_final_test_eval(
 
     frozen_path = _resolve(_get(test_config, "frozen_selection"))
     frozen, bias = _load_frozen_selection(
-        frozen_path, config_path, manifest_path, manifest
+        frozen_path,
+        config_path,
+        manifest_path,
+        manifest,
+        _as_int(config, "data.expected_valid_rows"),
     )
     if frozen["normalization_version"] != normalization_version:
         raise ValueError("frozen selection normalization version mismatch")
@@ -957,6 +1075,7 @@ def run_final_test_eval(
             "selected_models": list(frozen["selected_models"]),
             "bias": [float(value) for value in bias],
             "rows": len(base_labels),
+            "test_config_sha256": _sha256(test_config_path),
             "normalization_sha256": frozen["normalization_sha256"],
             "group_sha256": frozen["group_sha256"],
             "frozen_selection_sha256": _sha256(frozen_path),

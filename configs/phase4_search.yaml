@@ -18,6 +18,8 @@ search:
   bootstrap_n: 10000
   bootstrap_seed: 42
   aggregation: equal_probability_average
+  rare_class_max_drop: 0.01
+  allow_unaccepted_final: false
 
 outputs:
   nested_cv: results/metrics/phase4_nested_cv.json

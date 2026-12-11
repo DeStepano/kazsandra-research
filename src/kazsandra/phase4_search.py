@@ -78,6 +78,7 @@ def select_on_train(
         "bias": full_bias.tolist(),
         "inner_score": float(best_score),
         "shortlist": [list(item[1]) for item in candidates[:k_b]],
+        "stage_a_shortlist": [list(subset) for subset in shortlist],
         "inner_folds": inner_folds.tolist(),
         "inner_seed": int(inner_seed),
     }
@@ -158,6 +159,7 @@ def nested_evaluate(
                 "selected_subset": list(subset),
                 "inner_score": selected["inner_score"],
                 "shortlist": selected["shortlist"],
+                "stage_a_shortlist": selected.get("stage_a_shortlist", []),
                 "bias": bias.tolist(),
                 "all6_bias": all6_bias.tolist(),
                 "inner_seed": selected["inner_seed"],

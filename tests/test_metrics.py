@@ -8,6 +8,7 @@ from kazsandra.metrics import (
     macro_f1,
     paired_bootstrap,
     paired_group_bootstrap,
+    repeated_paired_group_bootstrap,
     report,
     tune_bias,
 )
@@ -228,3 +229,35 @@ def test_paired_group_bootstrap_rejects_bad_lengths():
         paired_group_bootstrap([0, 1], [0, 1], [0], [0, 1], n=10)
     with pytest.raises(ValueError, match="groups and labels"):
         paired_group_bootstrap([0, 1], [0, 1], [0, 1], [0], n=10)
+
+
+def test_repeated_paired_group_bootstrap_averages_repeat_deltas():
+    y = np.repeat(np.arange(5), 20)
+    good = y.copy()
+    bad = np.full_like(y, 4)
+    groups = np.repeat(np.arange(50), 2)
+    first = repeated_paired_group_bootstrap(
+        y, [good, good], [bad, bad], groups, n=300, seed=42
+    )
+    second = repeated_paired_group_bootstrap(
+        y, [good, good], [bad, bad], groups, n=300, seed=42
+    )
+    assert first == second
+    assert len(first["repeat_deltas"]) == 2
+    assert first["delta"] == pytest.approx(np.mean(first["repeat_deltas"]))
+    assert first["low"] > 0.0
+    single = paired_group_bootstrap(y, good, bad, groups, n=300, seed=42)
+    assert first["delta"] == pytest.approx(single["delta"])
+
+
+def test_repeated_paired_group_bootstrap_rejects_bad_lengths():
+    with pytest.raises(ValueError, match="at least one repeat"):
+        repeated_paired_group_bootstrap([0, 1], [], [], [0, 1], n=10)
+    with pytest.raises(ValueError, match="same number of repeats"):
+        repeated_paired_group_bootstrap([0, 1], [[0, 1]], [], [0, 1], n=10)
+    with pytest.raises(ValueError, match="repeat prediction length"):
+        repeated_paired_group_bootstrap([0, 1], [[0]], [[0, 1]], [0, 1], n=10)
+    with pytest.raises(ValueError, match="groups and labels"):
+        repeated_paired_group_bootstrap(
+            [0, 1], [[0, 1]], [[0, 1]], [0], n=10
+        )
