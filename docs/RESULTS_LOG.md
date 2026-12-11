@@ -56,6 +56,8 @@ Kaggle-токены не хранятся.
 - Weighted − all6: **+0.00413**, CI [-0.00334, 0.01183] — **не значим**.
 - all6 + KazBERT − all6: **+0.00273**, CI [-0.00241, 0.00802] — **не значим**.
 - all6 + sqrt + MLM + XLM-R repro − all6: **+0.00547**, CI [-0.00124, 0.01242] — **не значим**, exploratory point estimate.
+- Дополнительный grid search весов (группы sqrt/MLM/repro) не побил 0.42177:
+  лучший valid 0.42988 дал test 0.41624; equal-weight new ensemble оставлен.
 - Primary vs official XLM-R: **+0.00260**, CI [-0.00776, 0.01295] — **не значим**.
 - Primary vs Phase 1 XLM-R: **+0.01059**, CI [0.00285, 0.01859].
 
