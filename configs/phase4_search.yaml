@@ -15,9 +15,16 @@ search:
   inner_seed: 42
   k_a: 256
   k_b: 32
+  bootstrap_n: 10000
+  bootstrap_seed: 42
+  aggregation: equal_probability_average
 
 outputs:
   nested_cv: results/metrics/phase4_nested_cv.json
   shortlists: results/metrics/phase4_shortlists.json
   oof: results/oof/phase4_valid_oof.npz
   frozen_selection: results/selection/phase4_frozen_selection.json
+  train_overlap: results/metrics/phase4_train_overlap_sensitivity.json
+  outer_folds: results/folds/phase4_outer_folds.csv
+  inner_folds: results/folds/phase4_inner_folds.csv
+  run_log: results/logs/phase4_run.log

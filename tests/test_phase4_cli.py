@@ -25,6 +25,7 @@ ALL6 = (
     "no_weights",
     "mdeberta_base_ce",
 )
+NORMALIZATION = "kazsandra.data.normalize_text.v1"
 
 
 def _cli():
@@ -66,6 +67,15 @@ def _search_setup(tmp_path: Path, n_rows: int = 50) -> dict:
         }
     )
     frame.to_csv(data_dir / "09_sc_valid.csv", index=False)
+    train_texts = texts[:10] + [f"train only {index}" for index in range(10)]
+    pd.DataFrame(
+        {
+            "text": train_texts,
+            "text_cleaned": train_texts,
+            "label": np.arange(len(train_texts)) % 5,
+            "domain": "train",
+        }
+    ).to_csv(data_dir / "06_sc_train_ib.csv", index=False)
 
     logits_dir = tmp_path / "logits"
     logits_dir.mkdir()
@@ -77,7 +87,11 @@ def _search_setup(tmp_path: Path, n_rows: int = 50) -> dict:
     output_dir = tmp_path / "results"
     config = {
         "protocol": "phase4_cli_test",
-        "data": {"dir": str(data_dir), "expected_valid_rows": n_rows},
+        "data": {
+            "dir": str(data_dir),
+            "expected_valid_rows": n_rows,
+            "normalization": NORMALIZATION,
+        },
         "logits": {"dir": str(logits_dir), "manifest": str(manifest_path)},
         "search": {
             "repeats": [42, 2026],
@@ -85,12 +99,19 @@ def _search_setup(tmp_path: Path, n_rows: int = 50) -> dict:
             "k_a": 3,
             "k_b": 2,
             "inner_seed": 42,
+            "bootstrap_n": 25,
+            "bootstrap_seed": 42,
+            "aggregation": "equal_probability_average",
         },
         "outputs": {
             "nested_cv": str(output_dir / "phase4_nested_cv.json"),
             "shortlists": str(output_dir / "phase4_shortlists.json"),
             "oof": str(output_dir / "phase4_valid_oof.npz"),
             "frozen_selection": str(output_dir / "phase4_frozen_selection.json"),
+            "train_overlap": str(output_dir / "phase4_train_overlap.json"),
+            "outer_folds": str(output_dir / "phase4_outer_folds.csv"),
+            "inner_folds": str(output_dir / "phase4_inner_folds.csv"),
+            "run_log": str(output_dir / "phase4_run.log"),
         },
     }
     config_path = tmp_path / "phase4_search.yaml"
@@ -109,6 +130,7 @@ def _test_config(tmp_path: Path, setup: dict, frozen_path: Path) -> Path:
         "protocol": "phase4_test_cli_test",
         "frozen_selection": str(frozen_path),
         "base_model": "base",
+        "data": {"normalization": NORMALIZATION},
         "logits": {
             "dir": str(setup["logits_dir"]),
             "manifest": str(setup["manifest_path"]),
@@ -135,16 +157,23 @@ def _freeze(cli, config_path: Path) -> dict:
 def _write_test_arrays(logits_dir: Path, labels, seed: int = 11) -> None:
     rng = np.random.default_rng(seed)
     for name in ALL6:
-        np.save(logits_dir / f"{name}_test_logits.npy", rng.normal(size=(len(labels), 5)))
+        np.save(
+            logits_dir / f"{name}_test_logits.npy",
+            rng.normal(size=(len(labels), 5)),
+        )
         np.save(logits_dir / f"{name}_test_labels.npy", labels)
 
 
-def test_checked_in_search_config_has_no_test_references():
+def test_checked_in_configs_respect_boundary_and_bootstrap():
     cli = _cli()
     config = yaml.safe_load(
         (REPO_ROOT / "configs" / "phase4_search.yaml").read_text(encoding="utf-8")
     )
     cli.assert_no_test_reference(config)
+    assert config["search"]["bootstrap_n"] == 10000
+    assert config["search"]["bootstrap_seed"] == 42
+    assert config["search"]["aggregation"] == "equal_probability_average"
+    assert config["data"]["normalization"] == NORMALIZATION
 
     test_config = yaml.safe_load(
         (REPO_ROOT / "configs" / "phase4_test.yaml").read_text(encoding="utf-8")
@@ -177,7 +206,9 @@ def test_nested_cv_rejects_test_keys_and_paths(tmp_path, capsys, mutate):
     assert "test" in capsys.readouterr().err.lower()
 
 
-def test_nested_cv_does_not_read_test_files(tmp_path, monkeypatch, capsys):
+def test_nested_cv_does_not_read_test_files_and_writes_analysis_artifacts(
+    tmp_path, monkeypatch, capsys
+):
     cli = _cli()
     setup = _search_setup(tmp_path)
     logits_dir = setup["logits_dir"]
@@ -205,6 +236,7 @@ def test_nested_cv_does_not_read_test_files(tmp_path, monkeypatch, capsys):
 
     assert code == 0, capsys.readouterr().err
     config = setup["config"]
+    labels = setup["labels"]
     nested = json.loads(
         Path(config["outputs"]["nested_cv"]).read_text(encoding="utf-8")
     )
@@ -212,13 +244,114 @@ def test_nested_cv_does_not_read_test_files(tmp_path, monkeypatch, capsys):
         Path(config["outputs"]["shortlists"]).read_text(encoding="utf-8")
     )
     oof = np.load(config["outputs"]["oof"])
+    n_rows = len(labels)
+    n_stacked = n_rows * 2
+
+    required_oof = {
+        "labels",
+        "groups",
+        "repeat_ids",
+        "row_ids",
+        "fold_ids",
+        "selected_probabilities",
+        "selected_predictions",
+        "all6_probabilities",
+        "all6_predictions",
+    }
+    assert required_oof <= set(oof.files)
+    assert oof["selected_probabilities"].shape == (n_stacked, 5)
+    assert oof["all6_probabilities"].shape == (n_stacked, 5)
+    np.testing.assert_allclose(
+        oof["selected_probabilities"].sum(axis=1), 1.0, atol=1e-5
+    )
+    np.testing.assert_allclose(oof["all6_probabilities"].sum(axis=1), 1.0, atol=1e-5)
+    np.testing.assert_array_equal(
+        oof["labels"], np.concatenate([labels] * 2)
+    )
+    np.testing.assert_array_equal(
+        oof["repeat_ids"], np.repeat([42, 2026], n_rows)
+    )
+    np.testing.assert_array_equal(
+        oof["row_ids"], np.tile(np.arange(n_rows), 2)
+    )
+    assert oof["selected_predictions"].shape == (n_stacked,)
+    assert oof["all6_predictions"].shape == (n_stacked,)
 
     assert [item["seed"] for item in nested["repeats"]] == [42, 2026]
+    assert nested["inner_seed"] == 42
+    assert nested["search"]["inner_seed"] == 42
     assert len(nested["repeats"][0]["folds"]) == 5
+    for repeat in nested["repeats"]:
+        assert np.isfinite(repeat["pooled_macro_f1"])
+        assert np.isfinite(repeat["all6_macro_f1"])
+        assert set(repeat["paired_group_bootstrap"]) >= {
+            "delta",
+            "low",
+            "high",
+            "n",
+            "seed",
+        }
+        for fold in repeat["folds"]:
+            assert len(fold["support"]) == 5
+            assert np.isfinite(fold["macro_f1"])
+            assert np.isfinite(fold["all6_macro_f1"])
+            assert len(fold["predictions"]) == fold["holdout_rows"]
+            assert len(fold["all6_predictions"]) == fold["holdout_rows"]
+            assert len(fold["inner_folds"]) == fold["holdout_rows"] * 4
+    assert set(nested["paired_group_bootstrap"]) >= {"delta", "low", "high"}
+    assert nested["paired_group_bootstrap"]["n"] == 25
+    assert nested["paired_group_bootstrap"]["seed"] == 42
+    assert set(nested["acceptance"]) == {
+        "accepted",
+        "delta_positive",
+        "ci_excludes_zero",
+        "fold_stability",
+        "rare_class_guard",
+        "train_overlap_sensitivity",
+    }
+    assert nested["selected_subset_frequency"]
+    assert set(nested["model_inclusion_frequency"]) == set(ALL6)
+    assert nested["train_overlap"]["overlap_rows"] == 10
     assert [item["seed"] for item in shortlists["repeats"]] == [42, 2026]
-    np.testing.assert_array_equal(oof["labels"], setup["labels"])
-    assert oof["fold_seed_42"].shape == setup["labels"].shape
-    assert oof["pred_seed_2026"].shape == setup["labels"].shape
+
+    outer = pd.read_csv(config["outputs"]["outer_folds"])
+    inner = pd.read_csv(config["outputs"]["inner_folds"])
+    assert {"row_id", "group_id", "label", "fold_seed_42", "fold_seed_2026"} <= set(
+        outer.columns
+    )
+    assert len(outer) == n_rows
+    assert set(inner.columns) == {"seed", "outer_fold", "row_id", "inner_fold"}
+    assert len(inner) > 0
+    assert Path(config["outputs"]["run_log"]).read_text(encoding="utf-8")
+
+
+def test_nested_cv_propagates_configured_inner_seed(tmp_path, monkeypatch, capsys):
+    cli = _cli()
+    setup = _search_setup(tmp_path)
+    config = setup["config"]
+    config["search"]["inner_seed"] = 13
+    config["search"]["repeats"] = [42]
+    _write_config(setup["config_path"], config)
+    captured = {}
+    real_nested_evaluate = cli.nested_evaluate
+
+    def spy(*args, **kwargs):
+        captured.update(kwargs)
+        return real_nested_evaluate(*args, **kwargs)
+
+    monkeypatch.setattr(cli, "nested_evaluate", spy)
+
+    code = cli.main(
+        ["--config", str(setup["config_path"]), "--mode", "nested-cv"]
+    )
+
+    assert code == 0, capsys.readouterr().err
+    assert captured["inner_seed"] == 13
+    nested = json.loads(
+        Path(config["outputs"]["nested_cv"]).read_text(encoding="utf-8")
+    )
+    assert nested["inner_seed"] == 13
+    assert nested["search"]["inner_seed"] == 13
 
 
 def test_final_test_eval_requires_separate_test_config(tmp_path, capsys):
@@ -255,13 +388,15 @@ def test_final_test_eval_refuses_without_frozen_artifact(tmp_path, capsys):
     assert "frozen" in capsys.readouterr().err.lower()
 
 
-def test_final_valid_selection_writes_frozen_artifact_with_hashes(tmp_path):
+def test_final_valid_selection_writes_frozen_artifact_with_provenance(tmp_path):
     cli = _cli()
     setup = _search_setup(tmp_path)
 
     frozen = _freeze(cli, setup["config_path"])
+
     assert frozen["selected_models"]
     assert set(frozen["selected_models"]) <= set(ALL6)
+    assert frozen["selected_subset"] == frozen["selected_models"]
     assert len(frozen["bias"]) == 5
     assert np.isfinite(frozen["bias"]).all()
     assert frozen["valid_rows"] == len(setup["labels"])
@@ -272,15 +407,34 @@ def test_final_valid_selection_writes_frozen_artifact_with_hashes(tmp_path):
         setup["manifest_path"].read_bytes()
     ).hexdigest()
     assert frozen["git_commit"]
+    assert frozen["normalization_version"] == NORMALIZATION
+    assert frozen["aggregation_rule"] == "equal_probability_average"
+    assert len(frozen["normalization_sha256"]) == 64
+    assert len(frozen["group_sha256"]) == 64
+    assert frozen["row_ids"] == list(range(len(setup["labels"])))
+    assert len(frozen["inner_fold_ids"]) == len(setup["labels"])
+    assert frozen["inner_seed"] == 42
+
+    overlap = json.loads(
+        Path(setup["config"]["outputs"]["train_overlap"]).read_text(
+            encoding="utf-8"
+        )
+    )
+    assert overlap["overlap_rows"] == 10
+    assert overlap["nonoverlap_rows"] == len(setup["labels"]) - 10
+    assert "macro_f1" in overlap["full"]
+    assert "macro_f1" in overlap["nonoverlap"]
 
 
 def test_final_test_eval_rejects_stale_config_hash(tmp_path, capsys):
     cli = _cli()
     setup = _search_setup(tmp_path)
     frozen = _freeze(cli, setup["config_path"])
-    test_config = _test_config(tmp_path, setup, Path(
-        setup["config"]["outputs"]["frozen_selection"]
-    ))
+    test_config = _test_config(
+        tmp_path,
+        setup,
+        Path(setup["config"]["outputs"]["frozen_selection"]),
+    )
 
     config = setup["config"]
     config["search"]["k_a"] = 4
@@ -315,7 +469,9 @@ def test_final_test_eval_fails_closed_on_bad_arrays(
     setup = _search_setup(tmp_path)
     frozen = _freeze(cli, setup["config_path"])
     test_config = _test_config(
-        tmp_path, setup, Path(setup["config"]["outputs"]["frozen_selection"])
+        tmp_path,
+        setup,
+        Path(setup["config"]["outputs"]["frozen_selection"]),
     )
 
     n_rows = 17516
@@ -332,9 +488,7 @@ def test_final_test_eval_fails_closed_on_bad_arrays(
             np.save(logits_dir / f"{name}_test_logits.npy", np.zeros((n_rows, 4)))
     else:
         culprit = frozen["selected_models"][0]
-        np.save(
-            logits_dir / f"{culprit}_test_labels.npy", (labels + 1) % 5
-        )
+        np.save(logits_dir / f"{culprit}_test_labels.npy", (labels + 1) % 5)
 
     code = cli.main(
         [
@@ -351,6 +505,135 @@ def test_final_test_eval_fails_closed_on_bad_arrays(
     assert expected in capsys.readouterr().err.lower()
 
 
+def test_final_test_eval_rejects_non_finite_test_logits(tmp_path, capsys):
+    cli = _cli()
+    setup = _search_setup(tmp_path)
+    frozen = _freeze(cli, setup["config_path"])
+    test_config = _test_config(
+        tmp_path,
+        setup,
+        Path(setup["config"]["outputs"]["frozen_selection"]),
+    )
+    labels = np.arange(17516) % 5
+    _write_test_arrays(setup["logits_dir"], labels)
+    culprit = frozen["selected_models"][0]
+    logits = np.load(setup["logits_dir"] / f"{culprit}_test_logits.npy")
+    logits[0, 0] = np.inf
+    np.save(setup["logits_dir"] / f"{culprit}_test_logits.npy", logits)
+
+    code = cli.main(
+        [
+            "--config",
+            str(setup["config_path"]),
+            "--mode",
+            "final-test-eval",
+            "--test-config",
+            str(test_config),
+        ]
+    )
+
+    assert code == 2
+    assert "non-finite" in capsys.readouterr().err.lower()
+
+
+def test_final_test_eval_rejects_manifest_hash_mismatch(tmp_path, capsys):
+    cli = _cli()
+    setup = _search_setup(tmp_path)
+    _freeze(cli, setup["config_path"])
+    test_config = _test_config(
+        tmp_path,
+        setup,
+        Path(setup["config"]["outputs"]["frozen_selection"]),
+    )
+    with open(setup["manifest_path"], "a", encoding="utf-8") as handle:
+        handle.write("\n# changed after freeze\n")
+
+    code = cli.main(
+        [
+            "--config",
+            str(setup["config_path"]),
+            "--mode",
+            "final-test-eval",
+            "--test-config",
+            str(test_config),
+        ]
+    )
+
+    assert code == 2
+    assert "manifest hash" in capsys.readouterr().err.lower()
+
+
+def test_final_test_eval_rejects_alias_only_frozen_artifact(tmp_path, capsys):
+    cli = _cli()
+    setup = _search_setup(tmp_path)
+    frozen = _freeze(cli, setup["config_path"])
+    del frozen["selected_models"]
+    frozen_path = Path(setup["config"]["outputs"]["frozen_selection"])
+    frozen_path.write_text(
+        json.dumps(frozen, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    test_config = _test_config(tmp_path, setup, frozen_path)
+
+    code = cli.main(
+        [
+            "--config",
+            str(setup["config_path"]),
+            "--mode",
+            "final-test-eval",
+            "--test-config",
+            str(test_config),
+        ]
+    )
+
+    assert code == 2
+    assert "selected_models" in capsys.readouterr().err.lower()
+
+
+def test_final_test_eval_loads_only_selected_test_logits(
+    tmp_path, monkeypatch, capsys
+):
+    cli = _cli()
+    setup = _search_setup(tmp_path)
+    frozen = _freeze(cli, setup["config_path"])
+    frozen["selected_models"] = ["base"]
+    frozen["selected_subset"] = ["base"]
+    frozen_path = Path(setup["config"]["outputs"]["frozen_selection"])
+    frozen_path.write_text(
+        json.dumps(frozen, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    test_config = _test_config(tmp_path, setup, frozen_path)
+    labels = np.arange(17516) % 5
+    _write_test_arrays(setup["logits_dir"], labels)
+    for name in set(ALL6) - {"base"}:
+        (setup["logits_dir"] / f"{name}_test_logits.npy").write_bytes(b"poison")
+
+    loaded = []
+    real_load = np.load
+
+    def guarded_load(path, *args, **kwargs):
+        name = Path(path).name
+        if name.endswith("_test_logits.npy"):
+            loaded.append(name)
+        assert "valid" not in name, f"final-test-eval loaded validation array: {path}"
+        return real_load(path, *args, **kwargs)
+
+    monkeypatch.setattr(np, "load", guarded_load)
+
+    code = cli.main(
+        [
+            "--config",
+            str(setup["config_path"]),
+            "--mode",
+            "final-test-eval",
+            "--test-config",
+            str(test_config),
+        ]
+    )
+
+    assert code == 0, capsys.readouterr().err
+    assert set(loaded) == {"base_test_logits.npy"}
+
+
 def test_final_test_eval_writes_exploratory_metrics_without_selection(
     tmp_path, monkeypatch, capsys
 ):
@@ -358,7 +641,9 @@ def test_final_test_eval_writes_exploratory_metrics_without_selection(
     setup = _search_setup(tmp_path)
     frozen = _freeze(cli, setup["config_path"])
     test_config = _test_config(
-        tmp_path, setup, Path(setup["config"]["outputs"]["frozen_selection"])
+        tmp_path,
+        setup,
+        Path(setup["config"]["outputs"]["frozen_selection"]),
     )
 
     n_rows = 17516
@@ -383,12 +668,18 @@ def test_final_test_eval_writes_exploratory_metrics_without_selection(
     )
 
     assert code == 0, capsys.readouterr().err
-    output = json.loads(Path(
-        yaml.safe_load(test_config.read_text(encoding="utf-8"))["outputs"]["final_test"]
-    ).read_text(encoding="utf-8"))
+    output = json.loads(
+        Path(
+            yaml.safe_load(test_config.read_text(encoding="utf-8"))["outputs"][
+                "final_test"
+            ]
+        ).read_text(encoding="utf-8")
+    )
     assert output["exploratory"] is True
     assert output["rows"] == n_rows
     assert output["selected_models"] == frozen["selected_models"]
+    assert output["normalization_version"] == NORMALIZATION
+    assert output["group_sha256"] == frozen["group_sha256"]
 
     selected_logits = [
         np.load(setup["logits_dir"] / f"{name}_test_logits.npy")
