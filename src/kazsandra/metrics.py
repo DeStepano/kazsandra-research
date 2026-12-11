@@ -96,18 +96,22 @@ def tune_bias(
         )
     bias = np.zeros(logits.shape[1], dtype=np.float64)
     best = macro_f1(y_true, logits.argmax(axis=1), num_classes)
-    best_bias = np.zeros(logits.shape[1], dtype=np.float64)
     for _ in range(rounds):
         for c in range(logits.shape[1]):
             base = bias[c]
+            local_best = best
+            local_bias = bias.copy()
             for delta in grid:
-                bias[c] = base + float(delta)
-                score = macro_f1(y_true, (logits + bias).argmax(axis=1), num_classes)
-                if score > best:
-                    best = score
-                    best_bias = bias.copy()
-            bias[c] = base
-        bias = best_bias.copy()
+                candidate = bias.copy()
+                candidate[c] = base + float(delta)
+                score = macro_f1(
+                    y_true, (logits + candidate).argmax(axis=1), num_classes
+                )
+                if score > local_best:
+                    local_best = score
+                    local_bias = candidate
+            bias = local_bias
+            best = local_best
     return bias, float(best)
 
 

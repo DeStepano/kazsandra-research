@@ -99,6 +99,44 @@ def test_tune_bias_rejects_wrong_class_count():
         tune_bias([0], np.zeros((1, 4)))
 
 
+def _sequential_reference(y_true, logits, rounds, grid, num_classes=5):
+    bias = np.zeros(logits.shape[1], dtype=np.float64)
+    best = macro_f1(y_true, logits.argmax(axis=1), num_classes)
+    for _ in range(rounds):
+        for c in range(num_classes):
+            base = bias[c]
+            local_best = best
+            local_bias = bias.copy()
+            for delta in grid:
+                candidate = bias.copy()
+                candidate[c] = base + float(delta)
+                score = macro_f1(
+                    y_true,
+                    (logits + candidate).argmax(axis=1),
+                    num_classes,
+                )
+                if score > local_best:
+                    local_best = score
+                    local_bias = candidate
+            bias = local_bias
+            best = local_best
+    return bias, float(best)
+
+
+def test_tune_bias_applies_multiple_coordinate_updates():
+    rng = np.random.default_rng(17)
+    y = np.repeat(np.arange(5), 60)
+    logits = rng.normal(size=(len(y), 5)).astype(np.float64)
+    logits[:, 0] += 1.2
+    grid = np.array([-1.0, -0.5, 0.0, 0.5, 1.0])
+    expected_bias, expected_score = _sequential_reference(y, logits, 2, grid)
+    bias, score = tune_bias(y, logits, rounds=2, grid=grid)
+
+    np.testing.assert_allclose(bias, expected_bias, atol=1e-12, rtol=0)
+    assert score == pytest.approx(expected_score, abs=1e-12)
+    assert np.count_nonzero(expected_bias) >= 2
+
+
 def test_bootstrap_is_reproducible():
     y = np.repeat(np.arange(5), 20)
     pred = y.copy()
