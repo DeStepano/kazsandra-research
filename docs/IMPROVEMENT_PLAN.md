@@ -1,5 +1,9 @@
 # Improvement Plan: statistically defensible gain over all6
 
+> **Historical note.** This document records the Phase 3 search plan and its
+> outcomes. The current public source of truth is `docs/RESULTS_LOG.md`; the
+> experiment entries below are marked completed/rejected where applicable.
+
 ## Goal
 
 Find a method that improves the official KazSAnDRA five-class macro-F1 over
@@ -46,7 +50,7 @@ Findings:
 These observations motivate duplicate-aware training, not another text
 preprocessing variant.
 
-### 2. Duplicate-aware soft-label XLM-R — running
+### 2. Duplicate-aware soft-label XLM-R — completed; rejected
 
 Kernel: `kazsandra-duplicate-soft`
 
@@ -56,11 +60,11 @@ Kernel: `kazsandra-duplicate-soft`
   down-weighting.
 - Validation labels are never used to build train targets.
 
-Artifacts expected:
+Artifacts:
 
 - `valid/test_logits.npy`, `valid/test_labels.npy`, `metrics.json`.
 
-### 3. Hierarchical ordinal XLM-R — queued
+### 3. Hierarchical ordinal XLM-R — completed; rejected
 
 Kernel: `kazsandra-hierarchical`
 
@@ -73,7 +77,7 @@ Kernel: `kazsandra-hierarchical`
 This is a genuine hierarchical/ordinal experiment, not a repetition of the
 independent threshold-BCE ablation.
 
-### 4. mDeBERTa raw variants — running
+### 4. mDeBERTa raw variants — completed; rejected as standalone
 
 Kernels:
 
@@ -102,7 +106,7 @@ A 5-fold validation stacking meta-model (multinomial logistic regression over
 model logits) reached only 0.386 test macro-F1. It is not a viable candidate.
 No test labels were used to fit the meta-model.
 
-### 7. RemBERT and Qwen3.5-4B — conditional
+### 7. RemBERT and Qwen3.5-4B — tested; negative
 
 Only if the duplicate-aware/hierarchical experiments do not produce a gain and
 GPU quota remains.
@@ -146,7 +150,7 @@ all6 at 0.41630.
 | mDeBERTa raw / raw+domain | complete; rejected as standalone |
 | Domain-conditioned offsets | rejected |
 | Validation stacking | rejected |
-| RemBERT / Qwen | conditional |
+| RemBERT / Qwen | tested; negative (not selected) |
 
 ## Results of the duplicate/ordinal iteration
 

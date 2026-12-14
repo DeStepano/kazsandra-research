@@ -11,7 +11,7 @@ benchmark and defines the minimum contract for Phase 2 experiments.
 - Primary metric: five-class macro-F1 on the official 17,516-row test split.
 - Published five-class reference: 0.39 macro-F1 (Yeshpanov & Varol,
   LREC-COLING 2024).
-- 2026 binary/three-class results (88.1% accuracy, 0.8157 F1) are Related
+- 2026 binary/three-class results (for example, 88.1% accuracy) are Related
   Work, not direct competitors.
 - Raw text, data, weights, and Kaggle tokens are never committed.
 
@@ -76,7 +76,9 @@ XLM-R-large already showed that scale is not a guarantee.
 
 - Bias/threshold calibration: validation only.
 - Model/config selection: validation only; test is evaluated once after the
-  configuration is frozen.
+  configuration is frozen. This rule governs future confirmatory runs. The
+  official test was already inspected in earlier phases, so historical test
+  scores (including the Phase 4 one-shot result) remain exploratory.
 - A new single model is a seed candidate only if it improves validation
   macro-F1 by at least 0.005 or has a clear diversity benefit for an ensemble.
 - `best_by_valid` is the conservative primary ensemble candidate (0.41250).
