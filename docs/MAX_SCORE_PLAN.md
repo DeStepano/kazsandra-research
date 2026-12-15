@@ -25,10 +25,14 @@ pool of checkpoints that were already selected using validation.
 
 ### Report (2/2)
 
-- Keep the section order and `Team` subsection from the course template.
+- Use the original course preamble and the section order from the template;
+  keep the `Team` subsection.
 - Use the current `report/main.tex`; the stale generated figure has been
-  removed, and all score comparisons are in tables.
-- Compile with XeLaTeX + BibTeX in Overleaf and attach the resulting PDF.
+  removed, score comparisons are in tables, data examples are included, and
+  the Baselines subsection documents the TF-IDF/classifier settings.
+- Compile with pdfLaTeX + BibTeX in Overleaf and attach the resulting PDF.
+- Include the statistical-significance subsection and paired group-bootstrap
+  table.
 - Check: no undefined citations/references, correct author block, current
   numbers, no stale 0.4019 value, and `lit.bib` pages 9657--9667.
 
@@ -94,7 +98,7 @@ the official split with this reuse caveat.
 
 ## 4. Current open items
 
-- Compile the current `report/main.tex` with XeLaTeX and attach the PDF; no stale PDF is committed.
+- Compile the current `report/main.tex` with pdfLaTeX and attach the PDF; no stale PDF is committed.
 - The author-reproduction line is auxiliary: mBERT is checkpoint-resumable,
   mBART-50 T4-128 is stopped at checkpoint-1000, and neither is part of the
   main claim.

@@ -103,6 +103,15 @@ The 662 cross-split duplicate rows have a 66.77% error rate versus 24.18% on
 the other 16,854 rows. The full confusion matrix is in the report and in
 `results/metrics/error_analysis_primary.json`.
 
+### 2.5 Latest supervisor feedback
+
+| Request | Status | Evidence |
+|---|---|---|
+| Use the original course template; another template loses a point | **Done in source** | `report/main.tex` now uses the course preamble and section order; compile the current PDF with pdfLaTeX |
+| Add examples of the data | **Done** | Five short examples, one per rating, in the Dataset section and `tab:data-examples` |
+| Give more details in 5.3 Baselines | **Done** | Vectorizer/classifier settings, train-only fitting, and the configuration table in the Baselines subsection |
+| Add statistical-significance analysis | **Done** | Results subsection `Statistical significance`, paired group-bootstrap intervals, and `results/metrics/test_mode_comparisons.json` |
+
 ## 3. Senior technical review items
 
 | Item | Status | Evidence |
@@ -113,7 +122,7 @@ the other 16,854 rows. The full confusion matrix is in the report and in
 | Correct bibliography pages and DOI | **Done** | `report/lit.bib`: pages 9657--9667; arXiv DOI 10.48550/arXiv.2403.19335 |
 | Remove the unconfirmed secondary F1 figure | **Done** | `docs/RESEARCH_SUMMARY.md`, `docs/EXPERIMENT_PROTOCOL.md` |
 | Synchronize public repo and latest results | **Partially done / pending push** | branch `phase-1-audit` is ahead of origin; GitHub network unavailable from this machine |
-| Compile and attach the final PDF | **Open** | `report/main.tex` is current; compile with XeLaTeX and attach the PDF. The earlier PDF was removed because the source changed |
+| Compile and attach the final PDF | **Open** | `report/main.tex` is current; compile with pdfLaTeX and attach the PDF. The earlier PDF was removed because the source changed |
 
 Duplicate audit counts used consistently: 2,833 non-unique normalized-text
 groups; 1,112 cross-split groups; 662 test rows with a match in train/valid;
@@ -172,7 +181,7 @@ python scripts/error_analysis.py
 python scripts/phase4_search.py --config configs/phase4_search.yaml --mode nested-cv
 ```
 
-The report is compiled from `report/main.tex` with XeLaTeX and
+The report is compiled from `report/main.tex` with pdfLaTeX and
 `report/lit.bib`.
 
 ## 7. Artifacts

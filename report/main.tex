@@ -1,99 +1,19 @@
-% Compile with XeLaTeX (Overleaf: Menu -> Compiler -> XeLaTeX).
-\documentclass[11pt,a4paper]{article}
-
-% --- Typography and page geometry ---
-\usepackage{fontspec}
-\setmainfont{Liberation Serif}
-\setsansfont{Lato}
-\setmonofont{DejaVu Sans Mono}[Scale=0.88]
-\usepackage{microtype}
-\usepackage[a4paper,margin=21mm,headheight=22pt,footskip=24pt]{geometry}
-\usepackage{setspace}
-\setstretch{1.04}
-\setlength{\parindent}{1.15em}
-\setlength{\parskip}{3pt}
-\setlength{\emergencystretch}{2em}
-
-% --- Mathematics, tables, figures ---
-\usepackage{amsmath,amssymb,mathtools}
+\documentclass{article}
+\usepackage{amsmath,amsthm,amssymb}
+\usepackage{mathtext}
+\usepackage[T2A]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
 \usepackage{graphicx}
-\usepackage{booktabs,tabularx,array,makecell}
-\usepackage[table]{xcolor}
-\usepackage{caption}
-\usepackage{float}
-\usepackage{placeins}
-\usepackage{enumitem}
-\usepackage{tcolorbox}
-\tcbuselibrary{skins,breakable}
+\usepackage[hidelinks]{hyperref}
+\usepackage{booktabs,tabularx,array}
 
-% --- Page furniture and links ---
-\usepackage{fancyhdr}
-\usepackage{lastpage}
-\usepackage{xurl}
-\usepackage[colorlinks=true,linkcolor=DeepBlue,citecolor=DeepBlue,urlcolor=Accent]{hyperref}
-
-% --- Palette ---
-\definecolor{DeepBlue}{HTML}{17324D}
-\definecolor{Accent}{HTML}{1F6F78}
-\definecolor{Muted}{HTML}{5E6B75}
-\definecolor{TableShade}{HTML}{F2F6F8}
-\definecolor{PanelShade}{HTML}{F3F7F8}
-\definecolor{RuleColor}{HTML}{B8C9D1}
-
-% --- Headings, captions, lists ---
-\usepackage{titlesec}
-\titleformat{\section}
-  {\Large\bfseries\color{DeepBlue}}
-  {\thesection}{0.65em}{}
-  [\vspace{2pt}{\color{RuleColor}\titlerule[0.6pt]}]
-\titleformat{\subsection}
-  {\large\bfseries\color{Accent}}
-  {\thesubsection}{0.65em}{}
-\titleformat{\subsubsection}
-  {\normalsize\bfseries\color{DeepBlue}}
-  {\thesubsubsection}{0.6em}{}
-\titlespacing*{\section}{0pt}{1.6em}{0.7em}
-\titlespacing*{\subsection}{0pt}{1.1em}{0.35em}
-\titlespacing*{\subsubsection}{0pt}{0.8em}{0.25em}
-\captionsetup{font=small,labelfont=bf,labelsep=period,skip=5pt}
-\setlist[itemize]{leftmargin=1.4em,itemsep=2pt,topsep=3pt}
-\setlist[enumerate]{leftmargin=1.6em,itemsep=2pt,topsep=3pt}
-\renewcommand{\arraystretch}{1.14}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
-\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
-
-% --- Highlight panels ---
-\newtcolorbox{abstractpanel}{
-  enhanced,breakable,boxrule=0pt,frame hidden,
-  colback=PanelShade, borderline west={2.5pt}{0pt}{Accent},
-  left=10pt,right=10pt,top=8pt,bottom=8pt,arc=1.2mm
-}
-\newtcolorbox{resultpanel}{
-  enhanced,boxrule=0pt,frame hidden,
-  colback=PanelShade,borderline west={2.5pt}{0pt}{Accent},
-  left=10pt,right=10pt,top=7pt,bottom=7pt,arc=1.2mm
-}
-
-% --- Header / footer ---
-\pagestyle{fancy}
-\fancyhf{}
-\fancyhead[L]{\footnotesize\color{Muted}KAZSANDRA \textbar{} FIVE-CLASS SCORE CLASSIFICATION}
-\fancyhead[R]{\footnotesize\color{Muted}COURSE RESEARCH REPORT}
-\fancyfoot[L]{\footnotesize\color{Muted}Stepan Demyanov}
-\fancyfoot[R]{\footnotesize\color{Muted}Page \thepage\ of \pageref{LastPage}}
-\renewcommand{\headrulewidth}{0.35pt}
-\renewcommand{\footrulewidth}{0pt}
-\renewcommand{\headrule}{\hbox to\headwidth{\color{RuleColor}\leaders\hrule height \headrulewidth\hfill}}
-\hypersetup{
-  pdftitle={Five-Class Score Classification of Kazakh User Reviews on KazSAnDRA},
-  pdfauthor={Stepan Demyanov},
-  pdfsubject={Kazakh-language review rating classification}
-}
-
+\renewcommand{\arraystretch}{1.08}
 \newcommand{\macroF}{\mathrm{macro\text{-}F1}}
 \newcommand{\code}[1]{\texttt{#1}}
 
-\title{\color{DeepBlue}Five-Class Score Classification of Kazakh User Reviews on KazSAnDRA}
+\title{Five-Class Score Classification of Kazakh User Reviews on KazSAnDRA}
 \author{Stepan Demyanov\\[3pt]\small\href{https://t.me/era1ash}{Telegram} \quad\textbullet\quad \href{https://github.com/DeStepano/kazsandra-research}{GitHub repository}}
 \date{December 2026}
 
@@ -133,7 +53,6 @@ Two 2026 studies provide further context. Abilbashar and Kenes report 88.1\% acc
 \caption{Prior work on KazSAnDRA and task comparability.}
 \label{tab:related}
 \footnotesize
-\rowcolors{2}{TableShade}{white}
 \begin{tabularx}{\linewidth}{@{}p{3.05cm}Y p{4.45cm}@{}}
 \toprule
 \textbf{Study} & \textbf{Task, models, and sample} & \textbf{Reported result and comparability} \\
@@ -157,7 +76,6 @@ Phase~2 adds the published-recipe XLM-R training run, Kaz-RoBERTa conversational
 \caption{Main training configurations. The Phase~1 models share the listed defaults except where noted.}
 \label{tab:configs}
 \small
-\rowcolors{2}{TableShade}{white}
 \begin{tabularx}{\linewidth}{@{}p{3.7cm}Yrr@{}}
 \toprule
 \textbf{Model} & \textbf{Training setup} & \textbf{Epochs} & \textbf{Best} \\
@@ -210,7 +128,6 @@ The original rating is recovered from the zero-based class index by adding one: 
 \caption{Official test class distribution and label mapping.}
 \label{tab:classes}
 \small
-\rowcolors{2}{TableShade}{white}
 \begin{tabular}{@{}rlrr@{}}
 \toprule
 \textbf{Class ID} & \textbf{Original rating} & \textbf{Test rows} & \textbf{Share} \\
@@ -228,10 +145,34 @@ The five-star class dominates the test set, while two-star reviews form only 2.8
 
 \begin{table}[!htbp]
 \centering
+\caption{Five short training examples, one per rating. Text is shown in the
+Latin transliteration used by some reviews in the corpus; the English gloss is
+ours. The two-star example illustrates a positive-looking text that received a
+low rating, one source of label ambiguity in the benchmark.}
+\label{tab:data-examples}
+\small
+\begin{tabularx}{\linewidth}{@{}c l Y Y@{}}
+\toprule
+\textbf{Rating} & \textbf{Domain} & \textbf{Review} & \textbf{English gloss} \\
+\midrule
+1 & Appstore & Kod kelmeidi & The code does not arrive. \\
+2 & Appstore & Zor eken & It seems great. \\
+3 & Appstore & boladi tek jai tartiladi & It works, but it only downloads. \\
+4 & Appstore & Zor biraq kodi tez kelmeydi & Great, but the code does not arrive quickly. \\
+5 & Appstore & KUSHTI EKEN ALINLAR & It is strong; take it. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The examples above are illustrative and were not used to tune the model. The
+corpus also contains Cyrillic Kazakh, Russian, and mixed-script reviews; the
+Latin transliteration is retained here to keep the report source portable.
+
+\begin{table}[!htbp]
+\centering
 \caption{Dataset-integrity and text audit.}
 \label{tab:dataaudit}
 \small
-\rowcolors{2}{TableShade}{white}
 \begin{tabularx}{\linewidth}{@{}Y r@{}}
 \toprule
 \textbf{Audit item} & \textbf{Value} \\
@@ -270,12 +211,29 @@ We compute 10,000 bootstrap resamples with seed 42. Paired comparisons use ident
 \subsection{Baselines}
 Classical TF-IDF baselines are substantially weaker than the transformer systems. The majority classifier reaches 0.1678 macro-F1 despite 0.7229 accuracy, illustrating why accuracy is not suitable as the primary metric for this imbalanced dataset.
 
+The word-level models use TF-IDF unigrams and bigrams with $\text{min\_df}=2$, at most 200,000 features, and sublinear term frequency. The logistic-regression variant uses balanced class weights, a maximum of 2,000 iterations, and random state 42. The linear-SVM variant uses balanced class weights and random state 42. The character model uses word-boundary character n-grams of length 2--5, $\text{min\_df}=2$, at most 300,000 features, sublinear term frequency, a balanced linear SVM, and random state 42. All vectorizers and classifiers are fitted on the 140,126 training rows only; validation and test rows are transformed but never used to fit vocabulary, IDF weights, or parameters. We did not tune the classical baselines beyond these standard settings.
+
+\begin{table}[!htbp]
+\centering
+\caption{Classical baseline configurations. All models use TF-IDF fitted on training data only.}
+\label{tab:baseline-configs}
+\small
+\begin{tabularx}{\linewidth}{@{}Y Y Y@{}}
+\toprule
+\textbf{Variant} & \textbf{Features} & \textbf{Classifier} \\
+\midrule
+Word + logistic regression & word 1--2 grams, min\_df 2, 200k features, sublinear TF & balanced logistic regression, max 2,000 iterations \\
+Word + linear SVM & word 1--2 grams, min\_df 2, 200k features, sublinear TF & balanced linear SVM \\
+Character + linear SVM & char\_wb 2--5 grams, min\_df 2, 300k features, sublinear TF & balanced linear SVM \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \begin{table}[!htbp]
 \centering
 \caption{Classical baselines. TF-IDF vectorizers are fitted on training data only.}
 \label{tab:baselines}
 \small
-\rowcolors{2}{TableShade}{white}
 \begin{tabular}{@{}lrr@{}}
 \toprule
 \textbf{Baseline} & \textbf{Validation macro-F1} & \textbf{Test macro-F1} \\
@@ -297,7 +255,6 @@ Table~\ref{tab:individual} reports individual Phase~1 models. The strongest indi
 \caption{Individual Phase~1 models on the official test split. Calibration bias is selected on validation only.}
 \label{tab:individual}
 \small
-\rowcolors{2}{TableShade}{white}
 \begin{tabular}{@{}lrr@{}}
 \toprule
 \textbf{Model} & \textbf{Raw macro-F1} & \textbf{Calibrated macro-F1} \\
@@ -312,16 +269,13 @@ mDeBERTa-v3-base & 0.39922 & 0.40418 \\
 \end{tabular}
 \end{table}
 
-\begin{resultpanel}
-\textbf{Primary result.} The validation-selected five-model ensemble reaches \textbf{0.41250 macro-F1} on the official test split, from a raw score of 0.39668. Its accuracy is 0.74212 and weighted-F1 is 0.74686. Its 95\% row-bootstrap interval is [0.40239, 0.42271]; the normalized-text group-bootstrap interval is [0.40248, 0.42254].
-\end{resultpanel}
+\paragraph{Primary result.} The validation-selected five-model ensemble reaches \textbf{0.41250 macro-F1} on the official test split, from a raw score of 0.39668. Its accuracy is 0.74212 and weighted-F1 is 0.74686. Its 95\% row-bootstrap interval is [0.40239, 0.42271]; the normalized-text group-bootstrap interval is [0.40248, 0.42254].
 
 \begin{table}[!htbp]
 \centering
 \caption{Main Phase~1 results. The published value is a rounded reference, not a value calibrated by our procedure.}
 \label{tab:mainresults}
 \small
-\rowcolors{2}{TableShade}{white}
 \begin{tabular}{@{}lrrr@{}}
 \toprule
 \textbf{Model / ensemble} & \textbf{Raw} & \textbf{Calibrated} & \textbf{Accuracy} \\
@@ -343,7 +297,6 @@ Table~\ref{tab:primary-vs-xlmr} compares the primary ensemble with XLM-R under t
 \caption{Primary ensemble and XLM-R baselines under the same validation-only calibration procedure.}
 \label{tab:primary-vs-xlmr}
 \small
-\rowcolors{2}{TableShade}{white}
 \begin{tabular}{@{}lrr@{}}
 \toprule
 \textbf{Model} & \textbf{Raw macro-F1} & \textbf{Calibrated macro-F1} \\
@@ -371,7 +324,6 @@ The official-recipe XLM-R run is the strongest standalone Phase~2 classifier aft
 \caption{Phase~2 results. For the first three standalone classifiers and ensemble rows, bias is selected on validation. The ordinal threshold-BCE row uses its native threshold-count decoder and is not bias-calibrated.}
 \label{tab:phase2}
 \scriptsize
-\rowcolors{2}{TableShade}{white}
 \begin{tabularx}{\linewidth}{@{}Yrrr@{}}
 \toprule
 \textbf{Model / ensemble} & \textbf{Valid} & \textbf{Test raw} & \textbf{Test tuned} \\
@@ -418,7 +370,6 @@ equal probability averaging was used throughout.
 \caption{Phase~4 nested validation results. The estimate is for the selection procedure, conditional on the frozen candidate pool, not an unbiased score for one fixed subset.}
 \label{tab:phase4}
 \small
-\rowcolors{2}{TableShade}{white}
 \begin{tabular}{@{}lrr@{}}
 \toprule
 \textbf{Quantity} & \textbf{Phase 4 procedure} & \textbf{Fold-calibrated all6} \\
@@ -469,7 +420,6 @@ All intervals are paired group-bootstrap 95\% intervals (10,000 resamples,
 seed 42).}
 \label{tab:mode-comparisons}
 \small
-\rowcolors{2}{TableShade}{white}
 \begin{tabular}{@{}lrr@{}}
 \toprule
 \textbf{Comparison} & \textbf{Delta macro-F1} & \textbf{95\% interval} \\
@@ -482,6 +432,27 @@ Nested Phase~4 procedure vs fold-calibrated all6 & +0.00808 & [0.00125, 0.01493]
 \end{tabular}
 \end{table}
 
+\subsection{Statistical significance}
+All intervals reported in this paper use 10,000 paired bootstrap resamples with
+seed 42. For paired comparisons, the same rows or normalized-text groups are
+resampled for both systems. The comparisons against the published paper cannot
+be paired because only the rounded 0.39 is published and the authors'
+per-example predictions are unavailable.
+
+The strongest calibrated comparison is the primary ensemble against the Phase~1
+XLM-R-base: +0.00903, with an interval that excludes zero. Against XLM-R without
+class weights the gain is +0.00251 and against the official-recipe XLM-R it is
++0.00390; both intervals include zero. The raw test comparisons are stronger:
+Phase~4 exceeds raw all6 by +0.01989 (95\% CI [0.01068, 0.02945]) and Phase~2
+exceeds raw all6 by +0.00927 ([0.00184, 0.01694]). With the same validation-only
+calibration on both sides, the Phase~4 advantage is only +0.00140
+([-0.00721, 0.01014]). The nested validation procedure improvement over
+fold-calibrated all6 is +0.00808 ([0.00125, 0.01493]). The raw test intervals
+are above zero, but the test split was inspected earlier; the nested interval
+evaluates a selection procedure conditional on the frozen model pool. We
+therefore separate a statistically defensible internal/validation result from
+the exploratory official-test point estimates.
+
 \paragraph{Additional negative ablations.} We also trained duplicate-aware soft-label XLM-R (test 0.2978), hierarchical ordinal XLM-R (0.3708), mDeBERTa on raw text (0.3738), and mDeBERTa on raw text with a domain prefix (0.3843). HPLT BERT, a Kazakh-specific encoder, reached only 0.38927 after five full epochs and a 4,096-example pilot confirmed that the pipeline learns (pilot test 0.28678). A 2,000/1,000 NLLB translation-view pilot reached 0.25514 in the translated→translated setting and collapsed to the majority/adjacent classes. XLM-R-large could not overfit a balanced 250-example subset after 500 steps (all predictions class 0, loss ≈ ln 5), so the architecture is closed. None improved the standalone baseline. The best new ensemble, all6 plus mDeBERTa raw+domain, reached 0.41726, only +0.00096 over all6, with a paired 95\% interval including zero. These variants are documented as negative ablations and are not included in the final method.
 
 \section{Error Analysis}
@@ -492,7 +463,6 @@ The detailed error analysis below uses the primary best-by-valid ensemble. It ma
 \caption{Per-class precision, recall, and F1 for the primary best-by-valid ensemble on the official test split.}
 \label{tab:perclass}
 \small
-\rowcolors{2}{TableShade}{white}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
 \textbf{Rating} & \textbf{Support} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} \\
@@ -513,7 +483,6 @@ The detailed error analysis below uses the primary best-by-valid ensemble. It ma
 \caption{Domain-level performance of the primary best-by-valid ensemble on the official test split.}
 \label{tab:domains}
 \small
-\rowcolors{2}{TableShade}{white}
 \begin{tabular}{@{}lrrr@{}}
 \toprule
 \textbf{Domain} & \textbf{Rows} & \textbf{Error rate} & \textbf{Macro-F1} \\
@@ -535,7 +504,6 @@ Short reviews of 0--5 words have a 27.29\% error rate, while reviews of 21--50 w
 \caption{Primary best-by-valid confusion matrix on the official test split. Rows are true ratings; columns are predicted ratings.}
 \label{tab:confusion}
 \small
-\rowcolors{2}{TableShade}{white}
 \begin{tabular}{@{}r|rrrrr@{}}
 \toprule
 \textbf{True $\backslash$ Pred.} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} \\
@@ -570,8 +538,6 @@ We studied five-class score classification on the official KazSAnDRA benchmark. 
 
 The main remaining challenge is the poor performance on minority ratings, especially two- and three-star reviews. Duplicate texts with conflicting ratings, domain variation, and validation-selection history limit the strength of the conclusions. The results support a potential improvement over the published five-class reference, while a definitive state-of-the-art claim requires an exactly matched comparison and a fully reproducible Phase~1 training pipeline.
 
-\FloatBarrier
-\clearpage
 \bibliographystyle{apalike}
 \bibliography{lit}
 
