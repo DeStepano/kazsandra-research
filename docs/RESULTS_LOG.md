@@ -71,11 +71,12 @@ Phase 4 raw test — максимальная точечная оценка, н�
 - all6 + sqrt + MLM + XLM-R repro − all6: **+0.00547**, CI [-0.00124, 0.01242] — **не значим**, exploratory point estimate.
 - Дополнительный grid search весов (группы sqrt/MLM/repro) не побил 0.42177:
   лучший valid 0.42988 дал test 0.41624; equal-weight new ensemble оставлен.
-- Primary vs official XLM-R: **+0.00390**, CI [-0.00627, 0.01426] — **не значим**.
-- Primary vs Phase 1 XLM-R: **+0.00903**, CI [0.00122, 0.01704].
-- Primary vs XLM-R without class weights: **+0.00251**, CI [-0.00623, 0.01102] — **не значим**.
+- Primary vs official XLM-R: **+0.00390**, CI [-0.00642, 0.01439] — **не значим**.
+- Primary vs Phase 1 XLM-R: **+0.00903**, CI [0.00106, 0.01703].
+- Primary vs XLM-R without class weights: **+0.00251**, CI [-0.00606, 0.01115] — **не значим**.
 - **Raw Phase 4 vs raw all6**: **+0.01989**, group-bootstrap CI **[0.01068, 0.02945]**.
 - **Raw Phase 2 vs raw all6**: **+0.00927**, CI **[0.00184, 0.01694]**.
+- **Raw Phase 4 vs raw official XLM-R**: **+0.02876**, CI **[0.01817, 0.03954]**.
 - **Calibrated Phase 4 vs calibrated all6**: **+0.00140**, CI [-0.00721, 0.01014] — **не значим**.
 - Source: `results/metrics/test_mode_comparisons.json`; test comparisons are exploratory because the test was inspected earlier.
 

@@ -27,10 +27,10 @@ best exploratory Phase 2 ensemble reaches 0.42177, but its paired difference
 from all6 is not significant; see the Phase 2 snapshot.
 
 Under the same validation-only bias procedure, best-by-valid is +0.00903 above
-the Phase~1 XLM-R-base (paired 95% CI [0.00122, 0.01704]), +0.00251 above
-XLM-R-base without class weights (paired 95% CI [-0.00623, 0.01102]), and
-+0.00390 above the official XLM-R reproduction (paired 95% CI
-[-0.00627, 0.01426]). The latter two intervals include zero, so the ensemble is
+the Phase~1 XLM-R-base (paired group-bootstrap 95% CI [0.00106, 0.01703]),
++0.00251 above XLM-R-base without class weights (paired group-bootstrap 95%
+CI [-0.00606, 0.01115]), and +0.00390 above the official XLM-R reproduction
+(paired group-bootstrap 95% CI [-0.00642, 0.01439]). The latter two intervals include zero, so the ensemble is
 not statistically proven to beat the strongest reproduced XLM-R variants.
 
 Deduplication sensitivity: on the 16,854-row cross-split-deduplicated test the
@@ -167,8 +167,10 @@ been reused in earlier phases. Raw macro-F1 is **0.42336** (accuracy 0.74589);
 validation-only calibration gives **0.41770**, i.e. calibration hurt on test.
 Without calibration, Phase~4 exceeds raw all6 by **+0.01989** (paired group
 bootstrap 95% CI [0.01068, 0.02945]); the Phase~2 ensemble exceeds raw all6 by
-**+0.00927** ([0.00184, 0.01694]). With calibration the Phase~4 difference falls
-to **+0.00140** and its interval includes zero. The raw score is the highest
+**+0.00927** ([0.00184, 0.01694]); Phase~4 raw also exceeds the local
+official-recipe XLM-R raw by **+0.02876** ([0.01817, 0.03954]). With
+calibration the Phase~4 difference falls to **+0.00140** and its interval
+includes zero. The raw score is the highest
 point estimate in the project, but these official-test comparisons are
 exploratory, not a confirmed SotA claim. See
 [docs/PHASE4_PROTOCOL.md](docs/PHASE4_PROTOCOL.md) for the protocol, commands,

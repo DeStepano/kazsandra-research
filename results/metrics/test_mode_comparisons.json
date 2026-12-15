@@ -419,6 +419,15 @@
       "seed": 42,
       "mode": "raw"
     },
+    "phase4_raw_minus_official_xlmr_raw": {
+      "delta": 0.02875799182727884,
+      "low": 0.018173357822153364,
+      "high": 0.039542921032679264,
+      "sd": 0.005463313863432821,
+      "n": 10000,
+      "seed": 42,
+      "mode": "raw"
+    },
     "phase4_calibrated_minus_all6_calibrated": {
       "delta": 0.00140032770204368,
       "low": -0.007211493466186746,

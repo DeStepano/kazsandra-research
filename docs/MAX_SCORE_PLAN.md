@@ -13,6 +13,7 @@ Last updated: 2026-12-14
 | Phase 4 one-shot test | **0.42336** raw / 0.41770 calibrated | Exploratory; test was reused |
 | Phase 4 raw vs all6 raw | **+0.01989** (CI [0.01068, 0.02945]) | Strongest test point estimate, exploratory |
 | Phase 2 raw vs all6 raw | **+0.00927** (CI [0.00184, 0.01694]) | Second raw test comparison |
+| Phase 4 raw vs official XLM-R raw | **+0.02876** (CI [0.01817, 0.03954]) | Strongest comparison with a reproduced baseline |
 | Phase 4 calibrated vs all6 calibrated | +0.00140 (CI [-0.00721, 0.01014]) | Calibration does not preserve the gain |
 | Published reference | **0.39** | Rounded; no per-example predictions |
 

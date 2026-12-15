@@ -85,6 +85,15 @@ def main() -> None:
             "seed": SEED,
             "mode": "raw",
         },
+        "phase4_raw_minus_official_xlmr_raw": {
+            **paired_group_bootstrap(
+                labels, phase4_raw, arrays["xlmr_repro"]["test"]["logits"].argmax(axis=1), groups,
+                n=N_BOOTSTRAP, seed=SEED,
+            ),
+            "n": N_BOOTSTRAP,
+            "seed": SEED,
+            "mode": "raw",
+        },
         "phase4_calibrated_minus_all6_calibrated": {
             **paired_group_bootstrap(
                 labels, phase4_cal, all6_cal, groups,

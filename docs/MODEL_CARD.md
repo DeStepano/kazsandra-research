@@ -39,9 +39,11 @@ the selection history is explicit.
 ## Primary ensemble versus XLM-R
 
 Under the same validation-only bias procedure, the primary ensemble is
-+0.00903 macro-F1 above Phase~1 XLM-R-base (paired 95% CI [0.00122, 0.01704])
-and +0.00390 above the official XLM-R reproduction (paired 95% CI
-[-0.00627, 0.01426], which includes zero). The official XLM-R reproduction uses
++0.00903 macro-F1 above Phase~1 XLM-R-base (paired group-bootstrap 95% CI
+[0.00106, 0.01703]), +0.00251 above XLM-R without class weights (paired
+group-bootstrap 95% CI [-0.00606, 0.01115], which includes zero), and +0.00390
+above the official XLM-R reproduction (paired group-bootstrap 95% CI
+[-0.00642, 0.01439], which includes zero). The official XLM-R reproduction uses
 a different training recipe, so the second comparison is a baseline check, not
 an identical-configuration ablation. The ensemble is not statistically proven
 to outperform the official XLM-R reproduction.

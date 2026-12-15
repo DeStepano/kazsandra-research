@@ -12,11 +12,13 @@ from pathlib import Path
 
 import numpy as np
 
+from kazsandra.data import add_normalized, load_splits
 from kazsandra.ensemble import ensemble_logits, load_model_arrays
 from kazsandra.metrics import (
     bootstrap_ci,
     macro_f1,
     paired_bootstrap,
+    paired_group_bootstrap,
     report,
     tune_bias,
 )
@@ -63,6 +65,11 @@ def main() -> None:
 
     valid_labels = arrays["base"]["valid"]["labels"]
     test_labels = arrays["base"]["test"]["labels"]
+    splits = load_splits(ROOT / "data")
+    test_frame = add_normalized(splits["test"])
+    groups = test_frame["norm"].to_numpy()
+    if not np.array_equal(test_frame["label"].to_numpy(), test_labels):
+        raise ValueError("test CSV labels and saved labels are not aligned")
     primary_bias, primary_valid_score = tune_bias(valid_labels, primary_valid)
     primary_pred = (primary_test + primary_bias).argmax(axis=1)
 
@@ -91,11 +98,12 @@ def main() -> None:
             "test_tuned": report(test_labels, pred),
         }
         output["paired"][f"primary_minus_{name}"] = {
-            **paired_bootstrap(
-                test_labels, primary_pred, pred, n=N_BOOTSTRAP, seed=SEED
+            **paired_group_bootstrap(
+                test_labels, primary_pred, pred, groups, n=N_BOOTSTRAP, seed=SEED
             ),
             "n": N_BOOTSTRAP,
             "seed": SEED,
+            "method": "paired_group_bootstrap",
         }
 
     output["primary_ci"] = {

@@ -22,7 +22,7 @@
 
 \maketitle
 \begin{abstract}
-We study five-class score classification for Kazakh user reviews on the KazSAnDRA benchmark. Given a review, the model predicts its original rating from one to five. The task is strongly imbalanced: five-star reviews account for 72.29\% of the official test set, while two-star reviews account for 2.80\%. We use macro-F1 on the official 17,516-example test split as the primary metric. Our main approach combines multilingual transformer encoders, inverse-frequency class weighting, validation-only class-bias calibration, and softmax ensembling. The conservative validation-selected Phase~1 ensemble reaches 0.41250 macro-F1 (0.39668 before calibration). A six-model ensemble reaches 0.41630, and the best exploratory Phase~2 ensemble reaches 0.42177. A Phase~4 nested validation procedure over a fixed pool of 16 trained models selects a five-model ensemble and improves on fold-calibrated all6 (paired group-bootstrap delta +0.00808, 95\% CI [0.00125, 0.01493]); its one-shot test evaluation is exploratory: raw 0.42336 and calibrated 0.41770. Without calibration, Phase~4 exceeds raw all6 by +0.01989 (95\% CI [0.01068, 0.02945]) and Phase~2 exceeds raw all6 by +0.00927 (95\% CI [0.00184, 0.01694]); with calibration, the Phase~4 advantage falls to +0.00140 and its interval includes zero. Against the official XLM-R reproduction, the primary Phase~1 ensemble gains +0.00390 macro-F1, and the paired interval includes zero; we therefore do not claim a statistically established advantage over that baseline.
+We study five-class score classification for Kazakh user reviews on the KazSAnDRA benchmark. Given a review, the model predicts its original rating from one to five. The task is strongly imbalanced: five-star reviews account for 72.29\% of the official test set, while two-star reviews account for 2.80\%. We use macro-F1 on the official 17,516-example test split as the primary metric. Our main approach combines multilingual transformer encoders, inverse-frequency class weighting, validation-only class-bias calibration, and softmax ensembling. The conservative validation-selected Phase~1 ensemble reaches 0.41250 macro-F1 (0.39668 before calibration). A six-model ensemble reaches 0.41630, and the best exploratory Phase~2 ensemble reaches 0.42177. A Phase~4 nested validation procedure over a fixed pool of 16 trained models selects a five-model ensemble and improves on fold-calibrated all6 (paired group-bootstrap delta +0.00808, 95\% CI [0.00125, 0.01493]); its one-shot test evaluation is exploratory: raw 0.42336 and calibrated 0.41770. Without calibration, Phase~4 exceeds raw all6 by +0.01989 (95\% CI [0.01068, 0.02945]), Phase~2 exceeds raw all6 by +0.00927 (95\% CI [0.00184, 0.01694]), and Phase~4 exceeds the local official-recipe XLM-R raw by +0.02876 (95\% CI [0.01817, 0.03954]); with calibration, the Phase~4 advantage over all6 falls to +0.00140 and its interval includes zero. Against the official XLM-R reproduction, the primary Phase~1 ensemble gains +0.00390 macro-F1, and the paired interval includes zero; we therefore do not claim a statistically established advantage over that baseline.
  The published five-class reference is 0.39. We report bootstrap intervals, deduplication checks, domain and per-class results, and error analysis. The paper distinguishes validation-selected results from configurations whose composition was compared after test inspection, and it treats the final Phase~4 test number as exploratory because the test split has been reused. Evaluation from the committed logits is reproducible; exact historical Phase~1 retraining is not, because the original training scripts and fine-tuned weights are not included. Project code: \url{https://github.com/DeStepano/kazsandra-research}.
 \end{abstract}
 
@@ -157,7 +157,7 @@ low rating, one source of label ambiguity in the benchmark.}
 \midrule
 1 & Appstore & Kod kelmeidi & The code does not arrive. \\
 2 & Appstore & Zor eken & It seems great. \\
-3 & Appstore & boladi tek jai tartiladi & It works, but it only downloads. \\
+3 & Appstore & boladi tek jai tartiladi & It works, but it downloads slowly. \\
 4 & Appstore & Zor biraq kodi tez kelmeydi & Great, but the code does not arrive quickly. \\
 5 & Appstore & KUSHTI EKEN ALINLAR & It is strong; take it. \\
 \bottomrule
@@ -290,11 +290,11 @@ Published five-class reference~\cite{yeshpanov2024kazsandra} & -- & 0.39 & -- \\
 
 
 \paragraph{Primary ensemble versus XLM-R.}
-Table~\ref{tab:primary-vs-xlmr} compares the primary ensemble with XLM-R under the same validation-only bias procedure. The primary ensemble is +0.00903 macro-F1 above the Phase~1 XLM-R-base (paired 95\% interval [0.00122, 0.01704]) and +0.00251 above XLM-R-base without class weights (paired 95\% interval [-0.00623, 0.01102]). Against the official XLM-R reproduction the difference is +0.00390, with a paired 95\% interval of [-0.00627, 0.01426]. The intervals against the no-weights and official baselines include zero, while the interval against the Phase~1 XLM-R-base excludes zero; the ensemble is therefore not statistically proven to outperform the strongest reproduced XLM-R variants. The official reproduction uses a different training recipe (16 epochs, learning rate $10^{-5}$, no class weights), so that comparison is a baseline check rather than an identical-configuration ablation. We report the small effect honestly rather than claiming a proven win over the reproduced XLM-R baseline.
+Table~\ref{tab:primary-vs-xlmr} compares the primary ensemble with XLM-R under the same validation-only bias procedure. The intervals in this paragraph are paired group-bootstrap intervals over normalized-text groups. The primary ensemble is +0.00903 macro-F1 above the Phase~1 XLM-R-base (paired group-bootstrap 95\% interval [0.00106, 0.01703]) and +0.00251 above XLM-R-base without class weights (paired group-bootstrap 95\% interval [-0.00606, 0.01115]). Against the official XLM-R reproduction the difference is +0.00390, with a paired group-bootstrap 95\% interval of [-0.00642, 0.01439]. The intervals against the no-weights and official baselines include zero, while the interval against the Phase~1 XLM-R-base excludes zero; the ensemble is therefore not statistically proven to outperform the strongest reproduced XLM-R variants. The official reproduction uses a different training recipe (16 epochs, learning rate $10^{-5}$, no class weights), so that comparison is a baseline check rather than an identical-configuration ablation. We report the small effect honestly rather than claiming a proven win over the reproduced XLM-R baseline.
 
 \begin{table}[!htbp]
 \centering
-\caption{Primary ensemble and XLM-R baselines under the same validation-only calibration procedure.}
+\caption{Primary ensemble and XLM-R baselines under the same validation-only calibration procedure. Intervals in the text are paired group bootstrap.}
 \label{tab:primary-vs-xlmr}
 \small
 \begin{tabular}{@{}lrr@{}}
@@ -414,10 +414,11 @@ split was inspected during earlier phases.
 
 \begin{table}[!htbp]
 \centering
-\caption{Predeclared test comparisons. Raw comparisons use argmax without
-calibration; calibrated comparisons apply validation-only class biases.
-All intervals are paired group-bootstrap 95\% intervals (10,000 resamples,
-seed 42).}
+\caption{Paired comparisons on the official test and nested validation splits.
+Raw comparisons use argmax without calibration; calibrated comparisons apply
+validation-only class biases. Phase 2 and Phase 4 intervals use paired
+group bootstrap (10,000 resamples, seed 42); all test comparisons are
+exploratory.}
 \label{tab:mode-comparisons}
 \small
 \begin{tabular}{@{}lrr@{}}
@@ -426,6 +427,7 @@ seed 42).}
 \midrule
 Phase~4 raw vs all6 raw & +0.01989 & [0.01068, 0.02945] \\
 Phase~2 raw vs all6 raw & +0.00927 & [0.00184, 0.01694] \\
+Phase~4 raw vs official XLM-R raw & +0.02876 & [0.01817, 0.03954] \\
 Phase~4 calibrated vs all6 calibrated & +0.00140 & [-0.00721, 0.01014] \\
 Nested Phase~4 procedure vs fold-calibrated all6 & +0.00808 & [0.00125, 0.01493] \\
 \bottomrule
@@ -433,9 +435,9 @@ Nested Phase~4 procedure vs fold-calibrated all6 & +0.00808 & [0.00125, 0.01493]
 \end{table}
 
 \subsection{Statistical significance}
-All intervals reported in this paper use 10,000 paired bootstrap resamples with
-seed 42. For paired comparisons, the same rows or normalized-text groups are
-resampled for both systems. The comparisons against the published paper cannot
+Paired interval comparisons use 10,000 paired group-bootstrap resamples with
+seed 42. For each replicate, the same normalized-text groups are resampled for
+both systems; single-model intervals use row bootstrap and are labelled. The comparisons against the published paper cannot
 be paired because only the rounded 0.39 is published and the authors'
 per-example predictions are unavailable.
 
@@ -443,8 +445,9 @@ The strongest calibrated comparison is the primary ensemble against the Phase~1
 XLM-R-base: +0.00903, with an interval that excludes zero. Against XLM-R without
 class weights the gain is +0.00251 and against the official-recipe XLM-R it is
 +0.00390; both intervals include zero. The raw test comparisons are stronger:
-Phase~4 exceeds raw all6 by +0.01989 (95\% CI [0.01068, 0.02945]) and Phase~2
-exceeds raw all6 by +0.00927 ([0.00184, 0.01694]). With the same validation-only
+Phase~4 exceeds raw all6 by +0.01989 (95\% CI [0.01068, 0.02945]), Phase~2
+exceeds raw all6 by +0.00927 ([0.00184, 0.01694]), and Phase~4 raw exceeds
+the local official-recipe XLM-R raw by +0.02876 ([0.01817, 0.03954]). With the same validation-only
 calibration on both sides, the Phase~4 advantage is only +0.00140
 ([-0.00721, 0.01014]). The nested validation procedure improvement over
 fold-calibrated all6 is +0.00808 ([0.00125, 0.01493]). The raw test intervals

@@ -44,13 +44,13 @@ All class biases are selected on validation only.
 | XLM-R-base, no class weights | 0.35414 | 0.40999 |
 | Official-recipe XLM-R, Phase 2 | 0.39461 | 0.40861 |
 
-Paired bootstrap (10,000 resamples, seed 42):
+Paired group bootstrap (10,000 resamples, seed 42):
 
-- primary minus Phase 1 XLM-R: **+0.00903**, 95% CI [0.00122, 0.01704];
+- primary minus Phase 1 XLM-R: **+0.00903**, 95% CI [0.00106, 0.01703];
 - primary minus XLM-R without class weights: **+0.00251**, 95% CI
-  [-0.00623, 0.01102], which includes zero;
+  [-0.00606, 0.01115], which includes zero;
 - primary minus official XLM-R reproduction: **+0.00390**, 95% CI
-  [-0.00627, 0.01426], which includes zero.
+  [-0.00642, 0.01439], which includes zero.
 
 The official XLM-R uses a different recipe (16 epochs, lr 1e-5, no class
 weights), so the second comparison is a baseline check, not an
@@ -147,6 +147,7 @@ calibrated 0.41770; calibration hurt on test.
 |---|---:|---:|
 | Phase 4 raw vs all6 raw | **+0.01989** | [0.01068, 0.02945] |
 | Phase 2 raw vs all6 raw | **+0.00927** | [0.00184, 0.01694] |
+| Phase 4 raw vs official XLM-R raw | **+0.02876** | [0.01817, 0.03954] |
 | Phase 4 calibrated vs all6 calibrated | +0.00140 | [-0.00721, 0.01014] |
 | Nested procedure vs fold-calibrated all6 | **+0.00808** | [0.00125, 0.01493] |
 
