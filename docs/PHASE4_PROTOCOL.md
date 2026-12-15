@@ -66,18 +66,20 @@ non-empty subsets.
 
 - Outer evaluation: repeated 5-fold group-aware splits with seeds `42` and
   `2026` (2 repeats).
-- Inner selection inside each outer-training fold: 4 group-aware folds with
+- Inner selection inside each outer-training fold: 5 group-aware folds with
   seed `42`.
 - Stage A: exhaustive equal-weight probability screen over all non-empty
   subsets on the outer-training labels; retain `K_A = 256` and force-include
   `all6`.
 - Stage B: fit the corrected deterministic sequential-coordinate `tune_bias` on
-  inner-training rows only; rank `K_B = 32` candidates by pooled inner OOF
-  macro-F1 after concatenating inner-held-out predictions.
+  inner-training rows only; score all `K_A` candidates by pooled inner OOF
+  macro-F1 after concatenating inner-held-out predictions, and retain the top
+  `K_B = 32` for inspection.
 - Stage C: equal probability averaging is the selected aggregation rule. The
   protocol allows a shared-temperature diagnostic, but the accepted
   configuration uses equal weights and no temperature scaling. The
-  one-standard-error tie-break prefers fewer models, then equal weights.
+  implementation selects the highest pooled inner-OOF macro-F1; no
+  one-standard-error tie-break is applied.
 - Outer evaluation: refit the chosen bias on all outer-training rows, apply it
   once to the outer holdout, and store predictions for the paired comparison.
 - Statistics: paired group bootstrap over normalized-text groups with 10,000

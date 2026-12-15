@@ -41,7 +41,7 @@ all6 ensemble scores **0.42392** and XLM-R-base 0.41317; strict dedup
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[train,dev]"
 python scripts/download_data.py
 ```
 
@@ -106,7 +106,7 @@ kernel is under `kaggle/xlmr-repro/`; the token is read from
 - [Phase 2 ensemble results](results/metrics/phase2_ensemble.json), [primary-versus-XLM-R comparison](results/metrics/primary_vs_xlmr.json), and [primary error analysis](results/metrics/error_analysis_primary.json)
 - [Experiment index (CSV)](results/metrics/experiment_log.csv) — compact Phase 1 view; `journal_ref` points to the closest journal section or experiment (best-by-valid references section 7.6).
 
-- [Report](report/) — XeLaTeX source, bibliography, and figure; the section structure follows the course template. Compile `report/main.tex` with XeLaTeX to obtain the submission PDF.
+- [Report](report/) — XeLaTeX source and bibliography; the section structure follows the course template. Compile `report/main.tex` with XeLaTeX to obtain the submission PDF.
 
 ## Repository layout
 

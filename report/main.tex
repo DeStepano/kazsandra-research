@@ -123,9 +123,9 @@ The contributions of this study are:
 \textbf{Stepan Demyanov} carried out the dataset audit, implemented and evaluated the models and ensembles, analysed the results, and prepared this report.
 
 \section{Related Work}
-Yeshpanov and Varol introduce KazSAnDRA and evaluate multilingual encoders on both polarity classification and five-class score classification~\cite{yeshpanov2024kazsandra}. For the five-class task, their best reported macro-F1 is 0.39. Their polarity result is higher, but it uses a different label space and must not be compared directly with five-class macro-F1.
+Yeshpanov and Varol introduce KazSAnDRA and evaluate four multilingual encoders on both polarity classification and five-class score classification~\cite{yeshpanov2024kazsandra}. For the five-class task with imbalanced training data, their reported macro-F1 values are 0.37 for mBERT, 0.39 for XLM-R, 0.39 for RemBERT, and 0.38 for mBART-50. The paper also compares random oversampling and undersampling; our comparison uses its imbalanced-training score-classification configuration. Its published error matrix for RemBERT implies a macro-F1 of approximately 0.39021 on the 17,516 test rows, which is consistent with the rounded 0.39. The paper's polarity result (about 0.81 F1) uses a different label space and is not directly comparable with five-class macro-F1.
 
-Two 2026 studies provide further context. Abilbashar and Kenes report 88.1\% accuracy for a transformer-based system evaluated on KazSAnDRA~\cite{abilbashar2026transformers}. The accessible report metadata does not establish that this is the same five-class score-classification setup or metric, so the number is treated as related evidence rather than a benchmark competitor. Kemelbek et al. evaluate five commercial LLMs in a zero-shot setting on a balanced sample of 300 KazSAnDRA polarity reviews~\cite{kemelbek2026llm}. Their binary polarity setup is also distinct from the five-class task studied here.
+Two 2026 studies provide further context. Abilbashar and Kenes report 88.1\% accuracy for a transformer-based system evaluated on KazSAnDRA~\cite{abilbashar2026transformers}. The full text describes three sentiment classes (positive, neutral, and negative), and the custom model's confusion matrix is binary with no neutral predictions; this is not the five-class score-classification setup. Kemelbek et al. evaluate five commercial LLMs in a zero-shot setting on a balanced sample of 300 KazSAnDRA polarity reviews~\cite{kemelbek2026llm}. Their binary polarity setup is also distinct from the five-class task studied here. Only the first paper supplies a directly comparable five-class benchmark.
 
 \begin{table}[!htbp]
 \centering
@@ -133,13 +133,14 @@ Two 2026 studies provide further context. Abilbashar and Kenes report 88.1\% acc
 \label{tab:related}
 \footnotesize
 \rowcolors{2}{TableShade}{white}
-\begin{tabularx}{\linewidth}{@{}p{3.25cm}Y p{4.25cm}@{}}
+\begin{tabularx}{\linewidth}{@{}p{3.05cm}Y p{4.45cm}@{}}
 \toprule
-\textbf{Study} & \textbf{Task and sample} & \textbf{Reported result and comparability} \\
+\textbf{Study} & \textbf{Task, models, and sample} & \textbf{Reported result and comparability} \\
 \midrule
-Yeshpanov \& Varol (2024) & Official KazSAnDRA five-class score classification & Macro-F1 = 0.39; directly comparable reference \\
-Abilbashar \& Kenes (2026) & Transformer-based Kazakh sentiment analysis on KazSAnDRA; equivalence of label space is not established in the accessible record & 88.1\% accuracy; direct comparability is not established \\
-Kemelbek et al. (2026) & Zero-shot polarity classification on a balanced sample of 300 reviews & 78.3--81.0\% accuracy across five LLMs; different task \\
+Yeshpanov \& Varol (2024) & Official KazSAnDRA five-class score classification; mBERT, XLM-R, RemBERT, mBART-50; imbalanced, ROS, and RUS training & Macro-F1 0.37 / 0.39 / 0.39 / 0.38 in the imbalanced setting; directly comparable. The published RemBERT error matrix implies 0.39021 on the same test rows. \\
+Yeshpanov \& Varol (2024) & Polarity classification & About 0.81 F1; different label space, not directly comparable \\
+Abilbashar \& Kenes (2026) & Kazakh sentiment analysis on KazSAnDRA; three sentiment classes; custom transformer reports a binary confusion matrix & 88.1\% accuracy; not the five-class score task \\
+Kemelbek et al. (2026) & Zero-shot polarity classification on a balanced sample of 300 reviews; five commercial LLMs & 78.3--81.0\% accuracy; different task and sample \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -196,7 +197,7 @@ The conservative Phase~1 candidate, \emph{best-by-valid}, is the five-model subs
 \end{equation}
 After normalization, each Phase~1 model contributes 8\%, the official XLM-R contributes 20\%, and KazBERT contributes 32\%. These weights and the class-bias vector are selected on validation; the result remains exploratory because the same validation set is used for both choices and the test set was inspected earlier in the project.
 
-Phase~4 uses a fixed pool of 16 already-trained models and an equal-weight probability average; it does not train new encoders. Inside each outer training split, an exhaustive screen retains 256 subsets, a 32-candidate inner OOF comparison refits the same sequential-coordinate class-bias calibration on inner-training rows only, and the chosen configuration is evaluated once on the untouched outer holdout. The comparison is between two procedures: fixed \emph{all6} with fold-trained calibration and the nested Phase~4 selection procedure. The nested score therefore estimates the procedure, not an unbiased score for one fixed subset, and it remains conditional on the frozen candidate pool.
+Phase~4 uses a fixed pool of 16 already-trained models and an equal-weight probability average; it does not train new encoders. Inside each outer training split, an exhaustive equal-weight screen retains 256 subsets; a five-fold inner group-OOF comparison refits the sequential-coordinate class-bias calibration on inner-training rows only and scores all 256 candidates; the top 32 are retained for inspection. The chosen configuration is evaluated once on the untouched outer holdout. The implementation selects the highest pooled inner-OOF macro-F1; no one-standard-error rule is applied. The comparison is between two procedures: fixed \emph{all6} with fold-trained calibration and the nested Phase~4 selection procedure. The nested score therefore estimates the procedure, not an unbiased score for one fixed subset, and it remains conditional on the frozen candidate pool.
 
 \section{Dataset}
 KazSAnDRA contains 180,064 raw reviews. The official score-classification benchmark contains 175,158 examples after the authors' preprocessing and duplicate handling, split into 140,126 training, 17,516 validation, and 17,516 test examples. The dataset is distributed under CC-BY-4.0~\cite{kazsandra2024repo}.
@@ -288,7 +289,7 @@ Character TF-IDF + linear SVM & 0.36677 & 0.36375 \\
 
 \section{Results}
 \subsection{Phase 1: individual models and ensembles}
-Table~\ref{tab:individual} reports individual Phase~1 models. The strongest individual calibrated model is mDeBERTa-v3-base at 0.40418, followed by XLM-R-base at 0.40348. Class-bias calibration improves the raw macro-F1 of every listed model, but the raw values are retained alongside calibrated values. All calibrated values in this paper use the corrected sequential coordinate-descent \code{tune\_bias}, which applies each class update immediately before optimizing the next coordinate; the earlier simultaneous-update values are superseded.
+Table~\ref{tab:individual} reports individual Phase~1 models. The strongest individual calibrated model is XLM-R-base without class weights at 0.40999, followed by mDeBERTa-v3-base at 0.40418 and XLM-R-base at 0.40348. Class-bias calibration improves the raw macro-F1 of every listed model, but the raw values are retained alongside calibrated values. All calibrated values in this paper use the corrected sequential coordinate-descent \code{tune\_bias}, which applies each class update immediately before optimizing the next coordinate; the earlier simultaneous-update values are superseded.
 
 \begin{table}[!htbp]
 \centering
@@ -332,12 +333,6 @@ Published five-class reference~\cite{yeshpanov2024kazsandra} & -- & 0.39 & -- \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=0.94\linewidth]{figures/phase1_scores.pdf}
-\caption{Raw and validation-calibrated test macro-F1 for the main Phase~1 and Phase~2 candidates. The dashed line marks the published rounded reference of 0.39.}
-\label{fig:main-scores}
-\end{figure}
 
 \paragraph{Primary ensemble versus XLM-R.}
 Table~\ref{tab:primary-vs-xlmr} compares the primary ensemble with XLM-R under the same validation-only bias procedure. The primary ensemble is +0.00903 macro-F1 above the Phase~1 XLM-R-base (paired 95\% interval [0.00122, 0.01704]). Against the official XLM-R reproduction the difference is only +0.00390, with a paired 95\% interval of [-0.00627, 0.01426] that includes zero. The official reproduction uses a different training recipe (16 epochs, learning rate $10^{-5}$, no class weights), so the latter comparison is a baseline check rather than an identical-configuration ablation. We report the small effect honestly: the ensemble is not statistically proven to outperform the official XLM-R reproduction.
@@ -408,10 +403,12 @@ already-trained models; \emph{best-by-valid} is excluded because its composition
 was selected on the full validation set, and \emph{all6} is included as a fixed
 comparison anchor. The search config contains no test paths. In each of five
 group-aware outer folds from two repeats (seeds 42 and 2026), an exhaustive
-equal-weight screen retains 256 subsets, a 32-candidate inner out-of-fold
-comparison uses four inner group folds, and the frozen configuration is applied
-once to the outer holdout. Class-bias calibration is refitted on outer-training
-rows only. The shared-temperature and block-weight variants were not selected;
+equal-weight screen retains 256 subsets; the same 256 candidates are scored by
+five-fold inner group OOF, and the top 32 are retained for inspection. The
+frozen configuration is applied once to the outer holdout. Class-bias
+calibration is refitted on outer-training rows only. The implementation
+selects the highest pooled inner-OOF macro-F1; no one-standard-error rule is
+applied. The shared-temperature and block-weight variants were not selected;
 equal probability averaging was used throughout.
 
 \begin{table}[!htbp]
