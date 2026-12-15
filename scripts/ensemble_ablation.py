@@ -52,7 +52,8 @@ def main() -> None:
 
     model_preds = {}
     for name in MODEL_NAMES:
-        pred, tuned, _ = pred_with_bias(arrays[name]["test"]["logits"], valid_labels)
+        _, tuned, bias = pred_with_bias(arrays[name]["valid"]["logits"], valid_labels)
+        pred = (arrays[name]["test"]["logits"] + bias).argmax(axis=1)
         model_preds[name] = pred
         correct = pred == test_labels
         output["model_vs_ensemble"][name] = {

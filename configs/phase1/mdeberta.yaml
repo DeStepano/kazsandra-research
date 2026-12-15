@@ -14,4 +14,5 @@ gradient_clip: 1.0
 class_weight_mode: inverse
 warmup_ratio: 0.0
 amp: true
+early_stopping_patience: 3
 log_every: 100

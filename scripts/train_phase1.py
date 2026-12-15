@@ -76,11 +76,13 @@ def evaluate(model, loader, device) -> tuple[np.ndarray, np.ndarray]:
     model.eval()
     logits, labels = [], []
     with torch.no_grad():
-        for batch in loader:
-            batch = {key: value.to(device) for key, value in batch.items()}
-            output = model(**batch)
+        for input_ids, attention_mask, batch_labels in loader:
+            input_ids = input_ids.to(device)
+            attention_mask = attention_mask.to(device)
+            batch_labels = batch_labels.to(device)
+            output = model(input_ids=input_ids, attention_mask=attention_mask)
             logits.append(output.logits.float().cpu().numpy())
-            labels.append(batch["labels"].cpu().numpy())
+            labels.append(batch_labels.cpu().numpy())
     return np.concatenate(logits), np.concatenate(labels)
 
 
@@ -156,6 +158,8 @@ def main() -> None:
 
     best_score = -1.0
     best_epoch = 0
+    patience = int(config.get("early_stopping_patience", 3))
+    bad_epochs = 0
     for epoch in range(1, int(config["epochs"]) + 1):
         model.train()
         running_loss = 0.0
@@ -193,6 +197,7 @@ def main() -> None:
         if score > best_score:
             best_score = score
             best_epoch = epoch
+            bad_epochs = 0
             torch.save(
                 {
                     "model_state_dict": model.state_dict(),
@@ -204,6 +209,15 @@ def main() -> None:
             )
             np.save(output_dir / "valid_logits.npy", valid_logits)
             np.save(output_dir / "valid_labels.npy", valid_labels)
+        else:
+            bad_epochs += 1
+            if bad_epochs >= patience:
+                print(
+                    f"early stopping after epoch {epoch} "
+                    f"(no improvement for {bad_epochs} epochs)",
+                    flush=True,
+                )
+                break
 
     metrics = {
         "model_name": config["model_name"],

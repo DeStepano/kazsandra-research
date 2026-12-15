@@ -23,6 +23,7 @@ METRICS = ROOT / "results" / "metrics"
 DATA = ROOT / "data"
 PHASE4 = ["xlmr_repro", "kazbert", "hierarchical", "mdeberta_raw_domain", "xlmr_sqrt"]
 PHASE2 = list(MODELS) + ["xlmr_sqrt", "xlmr_mlm", "xlmr_repro"]
+PRIMARY = ["base", "seed_123", "seed_2024", "no_weights", "mdeberta"]
 N_BOOTSTRAP = 10_000
 SEED = 42
 
@@ -54,16 +55,31 @@ def main() -> None:
     phase4_raw_logits = ensemble_logits(arrays, PHASE4, "test")
 
     final = json.loads((METRICS / "final_phase1.json").read_text(encoding="utf-8"))
+    primary_metrics = json.loads(
+        (METRICS / "primary_candidate.json").read_text(encoding="utf-8")
+    )
+    phase2_metrics = json.loads(
+        (METRICS / "new_models_ensemble.json").read_text(encoding="utf-8")
+    )
     phase4_metrics = json.loads(
         (METRICS / "phase4_final_test_exploratory.json").read_text(encoding="utf-8")
     )
     all6_bias = np.array(final["official"]["all6"]["bias"], dtype=np.float64)
+    primary_bias = np.array(primary_metrics["bias"], dtype=np.float64)
+    phase2_bias = np.array(
+        phase2_metrics["ensembles"]["all6_plus_sqrt_mlm_repro"]["bias"],
+        dtype=np.float64,
+    )
     phase4_bias = np.array(phase4_metrics["bias"], dtype=np.float64)
 
     all6_raw = all6_raw_logits.argmax(axis=1)
     phase2_raw = phase2_raw_logits.argmax(axis=1)
     phase4_raw = phase4_raw_logits.argmax(axis=1)
+    primary_cal = (
+        ensemble_logits(arrays, PRIMARY, "test") + primary_bias
+    ).argmax(axis=1)
     all6_cal = (all6_raw_logits + all6_bias).argmax(axis=1)
+    phase2_cal = (phase2_raw_logits + phase2_bias).argmax(axis=1)
     phase4_cal = (phase4_raw_logits + phase4_bias).argmax(axis=1)
 
     comparisons = {
@@ -103,6 +119,15 @@ def main() -> None:
             "seed": SEED,
             "mode": "calibrated",
         },
+        "phase2_calibrated_minus_primary_calibrated": {
+            **paired_group_bootstrap(
+                labels, phase2_cal, primary_cal, groups,
+                n=N_BOOTSTRAP, seed=SEED,
+            ),
+            "n": N_BOOTSTRAP,
+            "seed": SEED,
+            "mode": "calibrated",
+        },
     }
 
     output = {
@@ -112,16 +137,21 @@ def main() -> None:
             "all6": list(MODELS),
             "phase2": PHASE2,
             "phase4": PHASE4,
+            "primary": PRIMARY,
         },
         "scores": {
             "all6_raw": report(labels, all6_raw),
             "phase2_raw": report(labels, phase2_raw),
             "phase4_raw": report(labels, phase4_raw),
+            "primary_calibrated": report(labels, primary_cal),
             "all6_calibrated": report(labels, all6_cal),
+            "phase2_calibrated": report(labels, phase2_cal),
             "phase4_calibrated": report(labels, phase4_cal),
         },
         "biases": {
             "all6": all6_bias.tolist(),
+            "primary": primary_bias.tolist(),
+            "phase2": phase2_bias.tolist(),
             "phase4": phase4_bias.tolist(),
         },
         "comparisons": comparisons,

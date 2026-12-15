@@ -54,6 +54,7 @@ python scripts/check_data.py
 python scripts/audit_current.py
 python scripts/evaluate_final.py
 python scripts/compare_primary_xlmr.py
+python scripts/compare_test_modes.py
 python scripts/evaluate_phase2.py
 python scripts/evaluate_new_ensemble.py
 python scripts/error_analysis.py
@@ -85,9 +86,10 @@ bash scripts/reproduce_phase1.sh
 python scripts/evaluate_phase1_checkpoints.py --checkpoint-dir checkpoints/base
 ```
 
-The six configurations are in `configs/phase1/`. The original historical
-scripts and fine-tuned weights are not available, so these scripts document the
-intended protocol rather than guaranteeing bitwise historical reproduction.
+The six configurations are in `configs/phase1/`. The historical original
+scripts are preserved in `scripts/historical/`; fine-tuned weights are not
+available, so the public training path documents the protocol rather than
+guaranteeing bitwise historical reproduction.
 
 ## Data and weights
 

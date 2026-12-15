@@ -59,7 +59,7 @@ to outperform the official XLM-R reproduction.
 | sqrt class weights, XLM-R | 0.41421 | 0.40704 | 0.40975 |
 | Independent threshold-BCE, native decode (legacy artifact prefix `corn`) | 0.39255 | 0.39195 | — |
 
-The official XLM-R reproduction is the strongest standalone Phase 2 model.
+The strongest standalone Phase 2 model is MLM 3 epochs + XLM-R (0.41071), followed by the official XLM-R reproduction (0.40861).
 Kaz-RoBERTa and KazBERT are weaker alone but add diversity to the ensemble.
 The ordinal diagnostic uses four independent cumulative-threshold outputs
 trained with binary cross-entropy and is decoded with `(logit > 0).sum()`. It is

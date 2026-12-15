@@ -121,7 +121,7 @@ the other 16,854 rows. The full confusion matrix is in the report and in
 | Correct duplicate wording and counter semantics | **Done** | `docs/DATASET_CARD.md`, `docs/RESULTS_LOG.md`, `report/main.tex` |
 | Correct bibliography pages and DOI | **Done** | `report/lit.bib`: pages 9657--9667; arXiv DOI 10.48550/arXiv.2403.19335 |
 | Remove the unconfirmed secondary F1 figure | **Done** | `docs/RESEARCH_SUMMARY.md`, `docs/EXPERIMENT_PROTOCOL.md` |
-| Synchronize public repo and latest results | **Partially done / pending push** | branch `phase-1-audit` is ahead of origin; GitHub network unavailable from this machine |
+| Synchronize public repo and latest results | **Done** | branch `phase-1-audit` is published and synchronized with origin; the report PDF is committed on that branch |
 | Compile and attach the final PDF | **Done** | `report/KazSAnDRA_report.pdf` is committed; source is `report/main.tex` |
 
 Duplicate audit counts used consistently: 2,833 non-unique normalized-text

@@ -186,14 +186,14 @@ KazBERT test truncation at 128 tokens & 30 rows (0.17\%) \\
 Duplicate groups / cross-split groups & 2,833 / 1,112 \\
 Test rows matching train or validation text & 662 \\
 Duplicate rows within the test split & 139 \\
-Duplicate groups with conflicting labels & 68 \\
+Label-conflict groups in test (full corpus) & 68 (2,833) \\
 Test rows with broad numeric/rating hints & 9.4\% \\
 Rows with a strict explicit-rating hint pattern & 157 (0.90\%) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The duplicate audit uses lower-casing, replacement of non-word characters with spaces, and whitespace collapsing. This normalization is used only to identify repeated text; model inputs follow the dataset's cleaned-text field. The authors' duplicate definition requires both identical text and identical rating, so identical text with different ratings can remain. We retain the official test as the primary benchmark and use cross-split-only and strict deduplication as sensitivity checks. The cross-split-only view contains 16,854 rows; the strict view, which also keeps only the first occurrence of within-test duplicates, contains 16,829 rows.
+The duplicate audit uses lower-casing, replacement of non-word characters with spaces, and whitespace collapsing. This normalization is used only to identify repeated text; model inputs follow the dataset's cleaned-text field, except for the Phase~4 \code{mdeberta\_raw\_domain} component, which uses raw \code{text} plus a domain prefix. The authors' duplicate definition requires both identical text and identical rating, so identical text with different ratings can remain. We retain the official test as the primary benchmark and use cross-split-only and strict deduplication as sensitivity checks. The cross-split-only view contains 16,854 rows; the strict view, which also keeps only the first occurrence of within-test duplicates, contains 16,829 rows.
 
 \section{Experiments}
 \subsection{Metrics}
@@ -271,6 +271,8 @@ mDeBERTa-v3-base & 0.39922 & 0.40418 \\
 
 \paragraph{Primary result.} The validation-selected five-model ensemble reaches \textbf{0.41250 macro-F1} on the official test split, from a raw score of 0.39668. Its accuracy is 0.74212 and weighted-F1 is 0.74686. Its 95\% row-bootstrap interval is [0.40239, 0.42271]; the normalized-text group-bootstrap interval is [0.40248, 0.42254].
 
+\paragraph{Selection history.} Among the eight configurations recorded in the initial Phase~1 comparison, the five-model ensemble without mBERT achieved the highest validation macro-F1 (0.42481). We initially reported all6 as the main result and later designated the validation winner as primary. This designation followed the earlier test inspections (individual model test metrics were recorded on 30 November and 1 December, before the ensemble compositions were compared). Later validation-only subset searches found configurations with even higher validation scores, but they are not part of the frozen Phase~1 comparison. We retain the historical five-model subset after correcting the calibration procedure and disclose that its test evaluation is not a pre-registered independent confirmation. The frozen all6 and Phase~4 results are reported separately below.
+
 \begin{table}[!htbp]
 \centering
 \caption{Main Phase~1 results. The published value is a rounded reference, not a value calibrated by our procedure.}
@@ -317,7 +319,7 @@ The published 0.39 is reported to two decimal places. Our best-by-valid raw scor
 On the 16,854-row cross-split-deduplicated test, all6 reaches 0.42392 and the base XLM-R model reaches 0.41317. On the stricter 16,829-row test, all6 reaches 0.42431 and base XLM-R reaches 0.41324. These scores are not compared directly with the published 0.39 because the sample has changed. They are robustness checks only; the official 17,516-row test remains the primary benchmark.
 
 \subsection{Phase 2 extensions}
-The official-recipe XLM-R run is the strongest standalone Phase~2 classifier after bias calibration (0.40861). Kaz-RoBERTa and KazBERT are weaker standalone models, although each adds some diversity to selected ensembles. The independent threshold-BCE model has a native decode macro-F1 of 0.39195 on test; it does not improve the benchmark.
+The strongest standalone Phase~2 classifier after bias calibration is MLM 3 epochs + XLM-R (0.41071), followed by the official-recipe XLM-R (0.40861). Kaz-RoBERTa and KazBERT are weaker standalone models, although each adds some diversity to selected ensembles. The independent threshold-BCE model has a native decode macro-F1 of 0.39195 on test; it does not improve the benchmark.
 
 \begin{table}[!htbp]
 \centering
@@ -379,7 +381,7 @@ Repeat 42 pooled OOF & 0.42922 & 0.41791 \\
 Repeat 2026 pooled OOF & 0.42481 & 0.41996 \\
 Paired group-bootstrap delta & \multicolumn{2}{c}{+0.00808, 95\% CI [0.00125, 0.01493]} \\
 Positive outer folds & \multicolumn{2}{c}{8/10} \\
-Class-2 F1 delta / class-3 F1 delta & \multicolumn{2}{c}{+0.00676 / +0.01257} \\
+Rating-3 F1 delta / rating-4 F1 delta & \multicolumn{2}{c}{+0.00676 / +0.01257} \\
 Train-nonoverlap delta & \multicolumn{2}{c}{+0.00837} \\
 \bottomrule
 \end{tabular}
@@ -409,8 +411,12 @@ validation-only calibration applied to both sides, the Phase~4 advantage falls
 to +0.00140 and the interval [-0.00721, 0.01014] includes zero. The raw
 comparisons are therefore the strongest point-estimate evidence, while the
 calibrated comparison shows that the gain does not transfer through the same
-class-bias adjustment. All test comparisons remain exploratory because the test
-split was inspected during earlier phases.
+class-bias adjustment. A retrospective calibrated comparison of Phase~2 against
+the primary best-by-valid ensemble gives +0.00926 macro-F1 (paired group-bootstrap
+95\% CI [0.00210, 0.01650]); because the Phase~2 configuration was selected
+after earlier test inspection, we report it as retrospective rather than as a
+pre-registered primary comparison. All test comparisons remain exploratory
+because the test split was inspected during earlier phases.
 
 \begin{table}[!htbp]
 \centering
@@ -429,15 +435,16 @@ Phase~4 raw vs all6 raw & +0.01989 & [0.01068, 0.02945] \\
 Phase~2 raw vs all6 raw & +0.00927 & [0.00184, 0.01694] \\
 Phase~4 raw vs official XLM-R raw & +0.02876 & [0.01817, 0.03954] \\
 Phase~4 calibrated vs all6 calibrated & +0.00140 & [-0.00721, 0.01014] \\
+Phase~2 calibrated vs primary calibrated (retrospective) & +0.00926 & [0.00210, 0.01650] \\
 Nested Phase~4 procedure vs fold-calibrated all6 & +0.00808 & [0.00125, 0.01493] \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Statistical significance}
-Paired interval comparisons use 10,000 paired group-bootstrap resamples with
+The primary-versus-XLM-R comparisons and the Phase~2/Phase~4 test-mode comparisons use 10,000 paired group-bootstrap resamples with
 seed 42. For each replicate, the same normalized-text groups are resampled for
-both systems; single-model intervals use row bootstrap and are labelled. The comparisons against the published paper cannot
+both systems. The historical all6-versus-base and best-by-valid-versus-all6 intervals retain their original paired row-bootstrap estimates and are labelled where reported; single-model intervals use row bootstrap. The comparisons against the published paper cannot
 be paired because only the rounded 0.39 is published and the authors'
 per-example predictions are unavailable.
 
@@ -456,7 +463,7 @@ evaluates a selection procedure conditional on the frozen model pool. We
 therefore separate a statistically defensible internal/validation result from
 the exploratory official-test point estimates.
 
-\paragraph{Additional negative ablations.} We also trained duplicate-aware soft-label XLM-R (test 0.2978), hierarchical ordinal XLM-R (0.3708), mDeBERTa on raw text (0.3738), and mDeBERTa on raw text with a domain prefix (0.3843). HPLT BERT, a Kazakh-specific encoder, reached only 0.38927 after five full epochs and a 4,096-example pilot confirmed that the pipeline learns (pilot test 0.28678). A 2,000/1,000 NLLB translation-view pilot reached 0.25514 in the translated→translated setting and collapsed to the majority/adjacent classes. XLM-R-large could not overfit a balanced 250-example subset after 500 steps (all predictions class 0, loss ≈ ln 5), so the architecture is closed. None improved the standalone baseline. The best new ensemble, all6 plus mDeBERTa raw+domain, reached 0.41726, only +0.00096 over all6, with a paired 95\% interval including zero. These variants are documented as negative ablations and are not included in the final method.
+\paragraph{Additional negative ablations.} We also trained duplicate-aware soft-label XLM-R (test 0.2978), hierarchical ordinal XLM-R (0.3708), mDeBERTa on raw text (0.3738), and mDeBERTa on raw text with a domain prefix (0.3843). HPLT BERT, a Kazakh-specific encoder, reached only 0.38927 after five full epochs and a 4,096-example pilot confirmed that the pipeline learns (pilot test 0.28678). A 2,000/1,000 NLLB translation-view pilot reached 0.25514 in the translated $\rightarrow$ translated setting and collapsed to the majority/adjacent classes. XLM-R-large could not overfit a balanced 250-example subset after 500 steps (all predictions class 0, loss $\approx \ln 5$), so the architecture is closed. None of these variants improved the frozen all6 baseline as a standalone model or in the fixed all6 ensemble; the best new ensemble, all6 plus mDeBERTa raw+domain, reached 0.41726, only +0.00096 over all6, with a paired 95\% interval including zero. The hierarchical and mdeberta\_raw\_domain models were nevertheless retained in the fixed 16-model Phase~4 pool and were selected by its nested validation procedure; they are not components of the frozen all6 baseline. The remaining variants are documented as negative ablations.
 
 \section{Error Analysis}
 The detailed error analysis below uses the primary best-by-valid ensemble. It makes 4,517 errors on the 17,516-row test set (25.79\%; accuracy 74.21\%). The per-class results reveal a sharp difference between the majority class and the minority ratings: five-star reviews are handled relatively well, while two-, three-, and four-star reviews remain difficult.
