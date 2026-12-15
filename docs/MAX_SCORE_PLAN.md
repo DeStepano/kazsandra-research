@@ -99,7 +99,7 @@ the official split with this reuse caveat.
 
 ## 4. Current open items
 
-- Compile the current `report/main.tex` with pdfLaTeX and attach the PDF; no stale PDF is committed.
+- Final PDF is committed at `report/KazSAnDRA_report.pdf`; recompile the source after any content edits.
 - The author-reproduction line is auxiliary: mBERT is checkpoint-resumable,
   mBART-50 T4-128 is stopped at checkpoint-1000, and neither is part of the
   main claim.
