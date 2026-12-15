@@ -13,6 +13,7 @@ Reproducible research on five-class score classification for KazSAnDRA
 | Model | Test raw macro-F1 | Test tuned macro-F1 |
 |---|---:|---:|
 | XLM-R-base | 0.39075 | 0.40348 |
+| XLM-R-base, no class weights | 0.35414 | 0.40999 |
 | mDeBERTa-v3-base CE | 0.39922 | 0.40418 |
 | best-by-valid ensemble | 0.39668 | **0.41250** |
 | all6 softmax ensemble | 0.40347 | 0.41630 |
@@ -26,10 +27,11 @@ best exploratory Phase 2 ensemble reaches 0.42177, but its paired difference
 from all6 is not significant; see the Phase 2 snapshot.
 
 Under the same validation-only bias procedure, best-by-valid is +0.00903 above
-the Phase~1 XLM-R-base (paired 95% CI [0.00122, 0.01704]) and +0.00390 above
-the official XLM-R reproduction, whose paired 95% CI [-0.00627, 0.01426]
-includes zero. The ensemble's advantage over the official XLM-R reproduction is
-therefore not statistically established.
+the Phase~1 XLM-R-base (paired 95% CI [0.00122, 0.01704]), +0.00251 above
+XLM-R-base without class weights (paired 95% CI [-0.00623, 0.01102]), and
++0.00390 above the official XLM-R reproduction (paired 95% CI
+[-0.00627, 0.01426]). The latter two intervals include zero, so the ensemble is
+not statistically proven to beat the strongest reproduced XLM-R variants.
 
 Deduplication sensitivity: on the 16,854-row cross-split-deduplicated test the
 all6 ensemble scores **0.42392** and XLM-R-base 0.41317; strict dedup
@@ -104,10 +106,10 @@ kernel is under `kaggle/xlmr-repro/`; the token is read from
 - [Research summary](docs/RESEARCH_SUMMARY.md)
 - [Phase 2 experiment protocol](docs/EXPERIMENT_PROTOCOL.md) and [protocol config](configs/phase2_protocol.yaml), [Phase 4 protocol](docs/PHASE4_PROTOCOL.md)
 - [Tokenization statistics](docs/tokenization_stats.json) and [domain statistics](docs/domain_stats.json)
-- [Phase 2 ensemble results](results/metrics/phase2_ensemble.json), [primary-versus-XLM-R comparison](results/metrics/primary_vs_xlmr.json), and [primary error analysis](results/metrics/error_analysis_primary.json)
+- [Phase 2 ensemble results](results/metrics/phase2_ensemble.json), [primary-versus-XLM-R comparison](results/metrics/primary_vs_xlmr.json), [raw/calibrated test comparisons](results/metrics/test_mode_comparisons.json), and [primary error analysis](results/metrics/error_analysis_primary.json)
 - [Experiment index (CSV)](results/metrics/experiment_log.csv) — compact Phase 1 view; `journal_ref` points to the closest journal section or experiment (best-by-valid references section 7.6).
 
-- [Report](report/) — final PDF (`KazSAnDRA_report.pdf`), XeLaTeX source, and bibliography; the section structure follows the course template.
+- [Report](report/) — XeLaTeX source and bibliography; the section structure follows the course template. Compile `report/main.tex` with XeLaTeX and submit the resulting PDF separately.
 
 ## Repository layout
 
@@ -163,9 +165,14 @@ subset is `xlmr_repro, kazbert, hierarchical, mdeberta_raw_domain, xlmr_sqrt`.
 The final one-shot test evaluation is exploratory because the test has already
 been reused in earlier phases. Raw macro-F1 is **0.42336** (accuracy 0.74589);
 validation-only calibration gives **0.41770**, i.e. calibration hurt on test.
-The raw score is the highest point estimate in the project, but it is not a
-confirmed SotA claim. See [docs/PHASE4_PROTOCOL.md](docs/PHASE4_PROTOCOL.md) for
-the protocol, commands, acceptance criteria, and artifact paths.
+Without calibration, Phase~4 exceeds raw all6 by **+0.01989** (paired group
+bootstrap 95% CI [0.01068, 0.02945]); the Phase~2 ensemble exceeds raw all6 by
+**+0.00927** ([0.00184, 0.01694]). With calibration the Phase~4 difference falls
+to **+0.00140** and its interval includes zero. The raw score is the highest
+point estimate in the project, but these official-test comparisons are
+exploratory, not a confirmed SotA claim. See
+[docs/PHASE4_PROTOCOL.md](docs/PHASE4_PROTOCOL.md) for the protocol, commands,
+acceptance criteria, and artifact paths.
 
 ## Status
 

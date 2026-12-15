@@ -35,7 +35,7 @@ def main() -> None:
             split: load_model_arrays(LOGITS, name, split)
             for split in ("valid", "test")
         }
-        for name in ("base", "xlmr_repro")
+        for name in ("base", "xlmr_repro", "no_weights")
     }
     # Build the primary ensemble from its five Phase 1 members.
     primary_valid = ensemble_logits(
@@ -79,7 +79,7 @@ def main() -> None:
         "paired": {},
     }
 
-    for name in ("base", "xlmr_repro"):
+    for name in ("base", "xlmr_repro", "no_weights"):
         valid_logits = arrays[name]["valid"]["logits"]
         test_logits = arrays[name]["test"]["logits"]
         bias, valid_score = tune_bias(valid_labels, valid_logits)

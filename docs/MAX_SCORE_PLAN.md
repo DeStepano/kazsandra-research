@@ -11,6 +11,9 @@ Last updated: 2026-12-14
 | Phase 2 exploratory | **0.42177** | Best exploratory point estimate |
 | Phase 4 nested selection | **0.42701** validation | Procedure-level improvement over `all6` |
 | Phase 4 one-shot test | **0.42336** raw / 0.41770 calibrated | Exploratory; test was reused |
+| Phase 4 raw vs all6 raw | **+0.01989** (CI [0.01068, 0.02945]) | Strongest test point estimate, exploratory |
+| Phase 2 raw vs all6 raw | **+0.00927** (CI [0.00184, 0.01694]) | Second raw test comparison |
+| Phase 4 calibrated vs all6 calibrated | +0.00140 (CI [-0.00721, 0.01014]) | Calibration does not preserve the gain |
 | Published reference | **0.39** | Rounded; no per-example predictions |
 
 The project can claim a potential/numerical improvement over 0.39, but not a
@@ -25,8 +28,7 @@ pool of checkpoints that were already selected using validation.
 - Keep the section order and `Team` subsection from the course template.
 - Use the current `report/main.tex`; the stale generated figure has been
   removed, and all score comparisons are in tables.
-- Compile with XeLaTeX + BibTeX in Overleaf and submit the resulting PDF. The
-  repository does not commit generated PDFs.
+- Compile with XeLaTeX + BibTeX in Overleaf and attach the resulting PDF.
 - Check: no undefined citations/references, correct author block, current
   numbers, no stale 0.4019 value, and `lit.bib` pages 9657--9667.
 
@@ -64,6 +66,8 @@ pool of checkpoints that were already selected using validation.
   Stage A subsets, 5 inner folds, all 256 scored, top 32 retained, no
   one-standard-error rule.
 - Keep the corrected `tune_bias` and the paired group bootstrap.
+- Keep the raw/calibrated comparison table: Phase 4 raw +0.01989, Phase 2 raw
+  +0.00927, calibrated Phase 4 +0.00140; test comparisons are exploratory.
 - Keep the individual-model table; the strongest calibrated standalone model
   is XLM-R without class weights at 0.40999.
 - Report raw and calibrated values and per-rating errors; keep negative results.
@@ -90,7 +94,7 @@ the official split with this reuse caveat.
 
 ## 4. Current open items
 
-- Final PDF is committed at `report/KazSAnDRA_report.pdf`; recompile the source after any content edits.
+- Compile the current `report/main.tex` with XeLaTeX and attach the PDF; no stale PDF is committed.
 - The author-reproduction line is auxiliary: mBERT is checkpoint-resumable,
   mBART-50 T4-128 is stopped at checkpoint-1000, and neither is part of the
   main claim.

@@ -41,11 +41,14 @@ All class biases are selected on validation only.
 |---|---:|---:|
 | Primary `best-by-valid` | 0.39668 | **0.41250** |
 | XLM-R-base, Phase 1 | 0.39075 | 0.40348 |
+| XLM-R-base, no class weights | 0.35414 | 0.40999 |
 | Official-recipe XLM-R, Phase 2 | 0.39461 | 0.40861 |
 
 Paired bootstrap (10,000 resamples, seed 42):
 
 - primary minus Phase 1 XLM-R: **+0.00903**, 95% CI [0.00122, 0.01704];
+- primary minus XLM-R without class weights: **+0.00251**, 95% CI
+  [-0.00623, 0.01102], which includes zero;
 - primary minus official XLM-R reproduction: **+0.00390**, 95% CI
   [-0.00627, 0.01426], which includes zero.
 
@@ -110,7 +113,7 @@ the other 16,854 rows. The full confusion matrix is in the report and in
 | Correct bibliography pages and DOI | **Done** | `report/lit.bib`: pages 9657--9667; arXiv DOI 10.48550/arXiv.2403.19335 |
 | Remove the unconfirmed secondary F1 figure | **Done** | `docs/RESEARCH_SUMMARY.md`, `docs/EXPERIMENT_PROTOCOL.md` |
 | Synchronize public repo and latest results | **Partially done / pending push** | branch `phase-1-audit` is ahead of origin; GitHub network unavailable from this machine |
-| Compile and attach the final PDF | **Done** | `report/KazSAnDRA_report.pdf` is committed; the source is `report/main.tex` |
+| Compile and attach the final PDF | **Open** | `report/main.tex` is current; compile with XeLaTeX and attach the PDF. The earlier PDF was removed because the source changed |
 
 Duplicate audit counts used consistently: 2,833 non-unique normalized-text
 groups; 1,112 cross-split groups; 662 test rows with a match in train/valid;
@@ -129,8 +132,18 @@ positive; train-nonoverlap delta +0.00837. Acceptance passed.
 The frozen subset is `xlmr_repro, kazbert, hierarchical, mdeberta_raw_domain,
 xlmr_sqrt` with bias `[-0.4, 0.0, 0.1, -0.1, 0.0]` and equal probability
 averaging. Its one-shot test result is exploratory: raw macro-F1 0.42336,
-calibrated 0.41770; calibration hurt on test. The raw score is the highest
-point estimate in the project but is not a confirmed SotA.
+calibrated 0.41770; calibration hurt on test.
+
+| Test comparison | Delta macro-F1 | Paired group 95% CI |
+|---|---:|---:|
+| Phase 4 raw vs all6 raw | **+0.01989** | [0.01068, 0.02945] |
+| Phase 2 raw vs all6 raw | **+0.00927** | [0.00184, 0.01694] |
+| Phase 4 calibrated vs all6 calibrated | +0.00140 | [-0.00721, 0.01014] |
+| Nested procedure vs fold-calibrated all6 | **+0.00808** | [0.00125, 0.01493] |
+
+The two raw comparisons have intervals above zero; the calibrated comparison
+does not. All official-test comparisons remain exploratory because the split
+was reused. Source: `results/metrics/test_mode_comparisons.json`.
 
 ## 5. Author reproduction (auxiliary line)
 

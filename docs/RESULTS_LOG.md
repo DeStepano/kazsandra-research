@@ -73,6 +73,11 @@ Phase 4 raw test — максимальная точечная оценка, н�
   лучший valid 0.42988 дал test 0.41624; equal-weight new ensemble оставлен.
 - Primary vs official XLM-R: **+0.00390**, CI [-0.00627, 0.01426] — **не значим**.
 - Primary vs Phase 1 XLM-R: **+0.00903**, CI [0.00122, 0.01704].
+- Primary vs XLM-R without class weights: **+0.00251**, CI [-0.00623, 0.01102] — **не значим**.
+- **Raw Phase 4 vs raw all6**: **+0.01989**, group-bootstrap CI **[0.01068, 0.02945]**.
+- **Raw Phase 2 vs raw all6**: **+0.00927**, CI **[0.00184, 0.01694]**.
+- **Calibrated Phase 4 vs calibrated all6**: **+0.00140**, CI [-0.00721, 0.01014] — **не значим**.
+- Source: `results/metrics/test_mode_comparisons.json`; test comparisons are exploratory because the test was inspected earlier.
 
 ## 5. Phase 2 и последующие модели
 
@@ -195,6 +200,7 @@ Phase 4 не обучает новые энкодеры. Пул — 16 уже о
   `results/metrics/phase4_shortlists.json`,
   `results/selection/phase4_frozen_selection.json`,
   `results/metrics/phase4_final_test_exploratory.json` — Phase 4.
+- `results/metrics/test_mode_comparisons.json` — raw/calibrated pair comparisons.
 - `results/logits/` — сохранённые logits/labels всех моделей.
 - `docs/DATASET_CARD.md`, `docs/MODEL_CARD.md`, `docs/RESEARCH_SUMMARY.md`,
   `docs/PHASE3_PROTOCOL.md`, `docs/PHASE4_PROTOCOL.md`.
