@@ -110,7 +110,7 @@ the other 16,854 rows. The full confusion matrix is in the report and in
 | Correct bibliography pages and DOI | **Done** | `report/lit.bib`: pages 9657--9667; arXiv DOI 10.48550/arXiv.2403.19335 |
 | Remove the unconfirmed secondary F1 figure | **Done** | `docs/RESEARCH_SUMMARY.md`, `docs/EXPERIMENT_PROTOCOL.md` |
 | Synchronize public repo and latest results | **Partially done / pending push** | branch `phase-1-audit` is ahead of origin; GitHub network unavailable from this machine |
-| Compile and attach the final PDF | **Open** | `report/main.tex` is complete; the user compiles XeLaTeX separately; no PDF is committed |
+| Compile and attach the final PDF | **Done** | `report/KazSAnDRA_report.pdf` is committed; the source is `report/main.tex` |
 
 Duplicate audit counts used consistently: 2,833 non-unique normalized-text
 groups; 1,112 cross-split groups; 662 test rows with a match in train/valid;
