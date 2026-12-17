@@ -23,15 +23,20 @@ LREC-COLING 2024). The primary result is the validation-selected
 **best-by-valid ensemble at 0.41250**; its raw score is 0.39668, already above
 0.39. The six-model all6 ensemble reaches 0.41630, but its composition was
 compared after test inspection, so it is an additional sensitivity result. The
-best exploratory Phase 2 ensemble reaches 0.42177, but its paired difference
-from all6 is not significant; see the Phase 2 snapshot.
+best exploratory Phase 2 ensemble reaches 0.42177, but its calibrated paired
+difference from all6 is not significant (the retrospective comparison with the
+primary ensemble is discussed in the Phase 2 snapshot).
 
 Under the same validation-only bias procedure, best-by-valid is +0.00903 above
-the Phase~1 XLM-R-base (paired group-bootstrap 95% CI [0.00106, 0.01703]),
+the Phase 1 XLM-R-base (paired group-bootstrap 95% CI [0.00106, 0.01703]),
 +0.00251 above XLM-R-base without class weights (paired group-bootstrap 95%
-CI [-0.00606, 0.01115]), and +0.00390 above the official XLM-R reproduction
-(paired group-bootstrap 95% CI [-0.00642, 0.01439]). The latter two intervals include zero, so the ensemble is
-not statistically proven to beat the strongest reproduced XLM-R variants.
+CI [-0.00606, 0.01115]), and +0.00390 above the local official-recipe XLM-R
+reproduction (paired group-bootstrap 95% CI [-0.00642, 0.01439]). The latter
+two intervals include zero, so the ensemble is not statistically proven to
+beat those reproduced XLM-R variants. With the same validation-only
+calibration, primary reaches 0.41250 and unweighted XLM-R reaches 0.40999;
+this comparison does not establish an advantage over unweighted XLM-R. Both
+scores exceed the published five-class reference of 0.39 numerically.
 
 Deduplication sensitivity: on the 16,854-row cross-split-deduplicated test the
 all6 ensemble scores **0.42392** and XLM-R-base 0.41317; strict dedup
@@ -47,6 +52,14 @@ pip install -e ".[train,dev]"
 python scripts/download_data.py
 ```
 
+Protocol disclosure: on 9 December an auxiliary ensemble-weight experiment
+fitted class biases to test labels after selecting mixture weights on
+validation. Its tuned scores and intervals are withdrawn; the corrected
+validation-only values are recorded in `results/metrics/ensemble_optimization.json`
+and are not used in the main tables. The primary, all6, Phase 2 and Phase 4
+evaluations use separate code paths; refitting their biases on validation
+reproduced their saved test predictions exactly.
+
 ## Reproduce the audit
 
 ```bash
@@ -54,11 +67,13 @@ python scripts/check_data.py
 python scripts/audit_current.py
 python scripts/evaluate_final.py
 python scripts/compare_primary_xlmr.py
-python scripts/compare_test_modes.py
 python scripts/evaluate_phase2.py
 python scripts/evaluate_new_ensemble.py
+python scripts/optimize_ensemble.py
 python scripts/error_analysis.py
 python scripts/run_baselines.py
+# after the Phase 4 commands below:
+python scripts/compare_test_modes.py
 python -m pytest
 ```
 
@@ -72,7 +87,11 @@ python scripts/phase4_search.py --config configs/phase4_search.yaml --mode final
 ```
 
 `scripts/run_baselines.py` is CPU-only (runtime depends on hardware) and writes
-`results/metrics/baselines.json`.
+`results/metrics/baselines.json`. `scripts/compare_test_modes.py` reads the
+Phase 4 final test artifact, so run it after the Phase 4 commands above. For
+the primary-versus-XLM-R comparison it takes the primary bias from the saved
+`results/metrics/primary_vs_xlmr.json`; `scripts/compare_primary_xlmr.py`
+regenerates that file when the primary logits or bias are refreshed.
 
 ## Reproduce Phase 1 training
 
@@ -83,13 +102,27 @@ evaluation is a separate step after the model pool is frozen.
 python scripts/train_phase1.py --config configs/phase1/base.yaml
 # or all six models:
 bash scripts/reproduce_phase1.sh
-python scripts/evaluate_phase1_checkpoints.py --checkpoint-dir checkpoints/base
+
+# after the pool is frozen, evaluate every checkpoint on test:
+for name in base seed_123 seed_2024 mbert no_weights mdeberta; do
+  python scripts/evaluate_phase1_checkpoints.py \
+    --checkpoint-dir "checkpoints/${name}" --test-path data/10_sc_test.csv
+done
+
+# fresh primary and all6 from checkpoint outputs (does not read results/logits):
+python scripts/evaluate_new_phase1_ensemble.py --checkpoint-root checkpoints
 ```
 
-The six configurations are in `configs/phase1/`. The historical original
-scripts are preserved in `scripts/historical/`; fine-tuned weights are not
-available, so the public training path documents the protocol rather than
-guaranteeing bitwise historical reproduction.
+The six configurations are in `configs/phase1/`. The historical scripts are
+preserved in `scripts/historical/`; each checkpoint evaluator validates row
+order, and `evaluate_new_phase1_ensemble.py` refuses misaligned labels. The
+public runner differs from the historical protocol: historical runs used a
+constant learning rate, fixed five epochs (three for no-weight XLM-R), best
+validation macro-F1 checkpoint selection, and test evaluation in the same
+script; the current runner adds linear LR decay (optional `lr_schedule:
+constant`), early stopping (`early_stopping_patience: 3`; set 0 to disable),
+and separate test evaluation. Fine-tuned weights are not available, so exact
+historical runs remain non-bitwise reproducible.
 
 ## Data and weights
 
@@ -135,25 +168,29 @@ results.
 
 | Experiment | Valid tuned macro-F1 | Test raw macro-F1 | Test tuned macro-F1 |
 |---|---:|---:|---:|
-| Official XLM-R reproduction | 0.41357 | 0.39461 | 0.40861 |
+| Local official-recipe XLM-R reproduction | 0.41357 | 0.39461 | 0.40861 |
 | Kaz-RoBERTa conversational | 0.41190 | 0.37944 | 0.39782 |
 | KazBERT | 0.40152 | 0.37081 | 0.37933 |
 | MLM 3 epochs + XLM-R | 0.41704 | 0.39307 | 0.41071 |
 | sqrt class weights, XLM-R | 0.41421 | 0.40704 | 0.40975 |
 | Independent threshold-BCE (native decode; legacy artifact prefix `corn`) | 0.39255 | 0.39195 | — |
-| all6 + official XLM-R | 0.42718 | 0.40907 | 0.41773 |
+| all6 + local XLM-R reproduction | 0.42718 | 0.40907 | 0.41773 |
 | all6 + KazBERT | 0.42651 | 0.40307 | 0.41903 |
-| all6 + XLM-R + KazBERT | 0.42883 | 0.40542 | 0.41893 |
+| all6 + local XLM-R + KazBERT | 0.42883 | 0.40542 | 0.41893 |
 | all6 + sqrt + MLM + XLM-R | 0.42796 | 0.41274 | **0.42177** |
 | weighted all6 + XLM-R + KazBERT | 0.42830 | 0.40361 | 0.42043 |
 
-The best Phase 2 point estimate is **0.42177** from all6 + sqrt + MLM + official
-XLM-R, with a 95% bootstrap interval of [0.41129, 0.43231]. Its paired difference
-from all6 is +0.00547 with a 95% interval of [-0.00124, 0.01242], so the gain is
-not statistically significant. The primary conservative Phase 1 result remains
-best-by-valid at **0.41250**; all6 is **0.41630**. Full diagnostics are in
-`results/metrics/new_models_ensemble.json`; the evaluation is reproducible with
-`scripts/evaluate_new_ensemble.py`.
+The best Phase 2 point estimate is **0.42177** from all6 + sqrt + MLM + local
+XLM-R reproduction, with a 95% row-bootstrap interval of [0.41129, 0.43231].
+Its paired difference from all6 is +0.00547 with a paired row-bootstrap 95%
+interval of [-0.00124, 0.01242], so the gain over all6 is not statistically
+significant. A retrospective paired group-bootstrap comparison with the primary
+ensemble gives +0.00926 (95% CI [0.00210, 0.01650]); because the Phase 2
+candidate was selected after earlier test inspection, that comparison is
+retrospective and does not replace the primary result. The primary conservative
+Phase 1 result remains best-by-valid at **0.41250**; all6 is **0.41630**. Full
+diagnostics are in `results/metrics/new_models_ensemble.json`; the evaluation is
+reproducible with `scripts/evaluate_new_ensemble.py`.
 
 ## Phase 4 snapshot (exploratory test)
 
@@ -167,10 +204,10 @@ subset is `xlmr_repro, kazbert, hierarchical, mdeberta_raw_domain, xlmr_sqrt`.
 The final one-shot test evaluation is exploratory because the test has already
 been reused in earlier phases. Raw macro-F1 is **0.42336** (accuracy 0.74589);
 validation-only calibration gives **0.41770**, i.e. calibration hurt on test.
-Without calibration, Phase~4 exceeds raw all6 by **+0.01989** (paired group
-bootstrap 95% CI [0.01068, 0.02945]); the Phase~2 ensemble exceeds raw all6 by
-**+0.00927** ([0.00184, 0.01694]); Phase~4 raw also exceeds the local
-official-recipe XLM-R raw by **+0.02876** ([0.01817, 0.03954]). With
+Without calibration, Phase 4 exceeds raw all6 by **+0.01989** (paired group
+bootstrap 95% CI [0.01068, 0.02945]); the Phase 2 ensemble exceeds raw all6 by
+**+0.00927** ([0.00184, 0.01694]); Phase 4 raw also exceeds the local
+official-recipe XLM-R reproduction raw by **+0.02876** ([0.01817, 0.03954]). With
 calibration the Phase~4 difference falls to **+0.00140** and its interval
 includes zero. The raw score is the highest
 point estimate in the project, but these official-test comparisons are
@@ -182,8 +219,11 @@ acceptance criteria, and artifact paths.
 
 Phase 1: frozen audit and reproducible foundation. Phase 2: Kazakh-specific
 encoders, independent threshold-BCE diagnostic, and ensemble extensions are
-complete; no statistically significant improvement over the primary conservative
-result. Phase 4: nested ensemble selection accepted on validation; the final test
-result is exploratory and does not establish a confirmed state of the art. The
-error analysis and the report are prepared; the report follows the course
-section structure and is compiled with pdfLaTeX under `report/`.
+complete. The best Phase 2 ensemble is not statistically significantly better
+than all6 (paired row-bootstrap CI includes zero); its retrospective comparison
+with the primary ensemble is +0.00926 (group-bootstrap CI [0.00210, 0.01650]),
+but remains retrospective. Phase 4: nested ensemble selection accepted on
+validation; the final test result is exploratory and does not establish a
+confirmed state of the art. The error analysis and the report are prepared;
+the report follows the course section structure and is compiled with pdfLaTeX
+under `report/`.

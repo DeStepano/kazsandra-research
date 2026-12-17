@@ -27,9 +27,14 @@
 
 ## Selection protocol and caveat
 
-Bias calibration was performed on validation only. The composition of `all6`
-was compared after test results had already been inspected in earlier
-experiments, so it is **not** a clean pre-registered selection. The primary
+Bias calibration for all reported ensembles was performed on validation only.
+On 9 December an auxiliary ensemble-weight experiment fitted biases to test
+labels after selecting weights on validation; its tuned scores are withdrawn
+and its corrected validation-only values are recorded in
+`results/metrics/ensemble_optimization.json`, not in the main tables. The
+composition of `all6` was compared after test results had already been
+inspected in earlier experiments, so it is **not** a clean pre-registered
+selection. The primary
 conservative result is therefore `best_by_valid` at **0.41250**, selected on
 validation. `all6` at **0.41630** is reported as an additional all-model
 sensitivity result, not as the primary method. The raw all6 result before
@@ -42,11 +47,11 @@ Under the same validation-only bias procedure, the primary ensemble is
 +0.00903 macro-F1 above Phase~1 XLM-R-base (paired group-bootstrap 95% CI
 [0.00106, 0.01703]), +0.00251 above XLM-R without class weights (paired
 group-bootstrap 95% CI [-0.00606, 0.01115], which includes zero), and +0.00390
-above the official XLM-R reproduction (paired group-bootstrap 95% CI
-[-0.00642, 0.01439], which includes zero). The official XLM-R reproduction uses
+above the local official-recipe XLM-R reproduction (paired group-bootstrap 95% CI
+[-0.00642, 0.01439], which includes zero). The local official-recipe XLM-R reproduction uses
 a different training recipe, so the second comparison is a baseline check, not
 an identical-configuration ablation. The ensemble is not statistically proven
-to outperform the official XLM-R reproduction.
+to outperform the local official-recipe XLM-R reproduction.
 
 ## Phase 2 reference models
 
@@ -59,7 +64,7 @@ to outperform the official XLM-R reproduction.
 | sqrt class weights, XLM-R | 0.41421 | 0.40704 | 0.40975 |
 | Independent threshold-BCE, native decode (legacy artifact prefix `corn`) | 0.39255 | 0.39195 | — |
 
-The strongest standalone Phase 2 model is MLM 3 epochs + XLM-R (0.41071), followed by the official XLM-R reproduction (0.40861).
+The strongest standalone Phase 2 model is MLM 3 epochs + XLM-R (0.41071), followed by sqrt class weights, XLM-R (0.40975), then the local official-recipe XLM-R reproduction (0.40861).
 Kaz-RoBERTa and KazBERT are weaker alone but add diversity to the ensemble.
 The ordinal diagnostic uses four independent cumulative-threshold outputs
 trained with binary cross-entropy and is decoded with `(logit > 0).sum()`. It is
@@ -72,16 +77,19 @@ bias-calibrated score. Legacy artifact filenames retain the `corn` prefix.
 | Ensemble | Valid tuned | Test raw | Test tuned |
 |---|---:|---:|---:|
 | all6 | 0.42316 | 0.40347 | 0.41630 |
-| all6 + official XLM-R | 0.42718 | 0.40907 | 0.41773 |
+| all6 + local XLM-R reproduction | 0.42718 | 0.40907 | 0.41773 |
 | all6 + KazBERT | 0.42651 | 0.40307 | 0.41903 |
-| all6 + official XLM-R + KazBERT | 0.42883 | 0.40542 | 0.41893 |
+| all6 + local XLM-R + KazBERT | 0.42883 | 0.40542 | 0.41893 |
 | all6 + sqrt + MLM + XLM-R | 0.42796 | 0.41274 | **0.42177** |
 | weighted all6 + XLM-R + KazBERT | 0.42830 | 0.40361 | 0.42043 |
 
-The best point estimate is 0.42177 from all6 + sqrt + MLM + official XLM-R,
-with a 95% bootstrap CI of [0.41129, 0.43231]. The paired difference from all6
-is +0.00547 with a 95% interval of [-0.00124, 0.01242], so the improvement is
-not statistically significant. The extended ensemble is a sensitivity result;
+The best point estimate is 0.42177 from all6 + sqrt + MLM + local official-recipe XLM-R
+reproduction, with a 95% row-bootstrap CI of [0.41129, 0.43231]. The paired
+difference from all6 is +0.00547 with a paired row-bootstrap 95% interval of
+[-0.00124, 0.01242], so the improvement over all6 is not statistically
+significant. A retrospective paired group-bootstrap comparison with primary is
++0.00926 (95% CI [0.00210, 0.01650]); it is retrospective because the Phase 2
+candidate was selected after earlier test inspection. The extended ensemble is a sensitivity result;
 the primary conservative result remains the validation-selected best-by-valid
 ensemble at 0.41250, while all6 is 0.41630.
 

@@ -16,6 +16,6 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install
-        run: pip install -e ".[dev]"
+        run: pip install -e ".[train,dev]"
       - name: Test
         run: pytest

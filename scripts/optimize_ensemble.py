@@ -3,8 +3,8 @@
 
 The six base models were trained on the training split, so their validation
 logits are out-of-sample for those models.  We use grouped folds inside
-validation only for a stability check; the final weights are selected on the
-full validation split, and the official test is evaluated once.
+validation only for a stability check; the final weights and class-bias vector
+are selected on the full validation split, frozen, and applied once to test.
 """
 
 from __future__ import annotations
@@ -72,15 +72,39 @@ def optimize(logits, labels, mode: str):
     return normalize(result.x), float(-result.fun)
 
 
-def evaluate(logits, labels, w, mode: str):
-    z = probability_logits(logits, w) if mode == "probability" else logit_logits(logits, w)
-    bias, valid_tuned = tune_bias(labels, z)
-    pred = (z + bias).argmax(axis=1)
+def combine(logits, w, mode: str):
+    return probability_logits(logits, w) if mode == "probability" else logit_logits(logits, w)
+
+
+def fit_bias(logits, labels, w, mode: str):
+    """Fit the class-bias vector on the supplied split (validation only)."""
+    z = combine(logits, w, mode)
+    bias, tuned = tune_bias(labels, z)
+    return bias, float(tuned)
+
+
+def evaluate_with_bias(logits, labels, w, mode: str, bias):
+    """Evaluate a fixed weight/bias configuration; labels are used for metrics only."""
+    z = combine(logits, w, mode)
+    pred = (z + np.asarray(bias)).argmax(axis=1)
     return {
         "raw": report(labels, z.argmax(axis=1)),
         "tuned": report(labels, pred),
-        "valid_macro_f1_tuned": float(valid_tuned),
-        "bias": bias.tolist(),
+    }
+
+
+def predict_with_bias(logits, w, mode: str, bias):
+    return (combine(logits, w, mode) + np.asarray(bias)).argmax(axis=1)
+
+
+def fit_and_evaluate(valid_logits, valid_labels, test_logits, test_labels, w, mode: str):
+    """Fit bias on validation, freeze it, then score test with fixed predictions."""
+    bias, valid_tuned = fit_bias(valid_logits, valid_labels, w, mode)
+    return {
+        "bias": bias,
+        "valid_macro_f1_tuned": valid_tuned,
+        "test": evaluate_with_bias(test_logits, test_labels, w, mode, bias),
+        "test_predictions": predict_with_bias(test_logits, w, mode, bias),
     }
 
 
@@ -97,8 +121,8 @@ def main() -> None:
     output = {
         "protocol": {
             "base_models": MODEL_NAMES,
-            "selection": "weights optimized on validation only; test once",
-            "cv": "5-fold stratified group folds inside validation",
+            "selection": "weights optimized on validation only; class bias fitted on validation only and fixed for test",
+            "cv": "5-fold stratified group folds inside validation; weights and class bias fitted inside each training fold",
             "bootstrap_n": BOOTSTRAP_N,
             "seed": SEED,
         },
@@ -110,35 +134,61 @@ def main() -> None:
 
     uniform = np.ones(N) / N
     for mode in ("probability", "logit"):
-        output["uniform"][mode] = evaluate(test_logits, test_labels, uniform, mode)
-        output["uniform"][mode]["weights"] = uniform.tolist()
-        weights, valid_score = optimize(valid_logits, valid_labels, mode)
-        output["optimized"][mode] = evaluate(valid_logits, valid_labels, weights, mode)
-        output["optimized"][mode]["weights"] = weights.tolist()
-        output["optimized"][mode]["valid_score_no_bias"] = valid_score
-        test = evaluate(test_logits, test_labels, weights, mode)
-        output["optimized"][mode]["test"] = test
-        test_z = probability_logits(test_logits, weights) if mode == "probability" else logit_logits(test_logits, weights)
-        test_pred = (test_z + np.array(test["bias"])).argmax(axis=1)
-        output["optimized"][mode]["test_ci"] = {
-            **bootstrap_ci(test_labels, test_pred, n=BOOTSTRAP_N, seed=SEED),
-            "n": BOOTSTRAP_N,
-            "seed": SEED,
+        uniform_bias, uniform_valid = fit_bias(
+            valid_logits, valid_labels, uniform, mode
+        )
+        output["uniform"][mode] = {
+            **evaluate_with_bias(test_logits, test_labels, uniform, mode, uniform_bias),
+            "valid_macro_f1_tuned": uniform_valid,
+            "bias": uniform_bias.tolist(),
+            "weights": uniform.tolist(),
         }
-        print(mode, "weights", weights.tolist(), "valid", output["optimized"][mode]["valid_macro_f1_tuned"],
+
+        weights, valid_score = optimize(valid_logits, valid_labels, mode)
+        bias, valid_tuned = fit_bias(valid_logits, valid_labels, weights, mode)
+        valid_eval = evaluate_with_bias(
+            valid_logits, valid_labels, weights, mode, bias
+        )
+        test = evaluate_with_bias(test_logits, test_labels, weights, mode, bias)
+        test_pred = predict_with_bias(test_logits, weights, mode, bias)
+        output["optimized"][mode] = {
+            **valid_eval,
+            "valid_macro_f1_tuned": valid_tuned,
+            "bias": bias.tolist(),
+            "weights": weights.tolist(),
+            "valid_score_no_bias": valid_score,
+            "test": test,
+            "test_ci": {
+                **bootstrap_ci(test_labels, test_pred, n=BOOTSTRAP_N, seed=SEED),
+                "n": BOOTSTRAP_N,
+                "seed": SEED,
+            },
+        }
+        print(mode, "weights", weights.tolist(), "valid", valid_tuned,
               "test", test["tuned"]["macro_f1"], flush=True)
 
-        # Group-CV estimate of the same optimization procedure.
-        scores = []
+        # Group-CV estimate of the same procedure. Both the mixture weights and
+        # the class-bias vector are fitted inside the training part of each fold.
+        scores_raw, scores_tuned = [], []
         for fold, (train_idx, held_idx) in enumerate(folds):
             fold_weights, _ = optimize(valid_logits[train_idx], valid_labels[train_idx], mode)
-            z = probability_logits(valid_logits[held_idx], fold_weights) if mode == "probability" else logit_logits(valid_logits[held_idx], fold_weights)
-            scores.append(float(macro_f1(valid_labels[held_idx], z.argmax(axis=1))))
-            print(mode, "fold", fold, "heldout", scores[-1], flush=True)
+            fold_bias, _ = fit_bias(
+                valid_logits[train_idx], valid_labels[train_idx], fold_weights, mode
+            )
+            held_z = combine(valid_logits[held_idx], fold_weights, mode)
+            scores_raw.append(float(macro_f1(valid_labels[held_idx], held_z.argmax(axis=1))))
+            scores_tuned.append(float(macro_f1(
+                valid_labels[held_idx], (held_z + fold_bias).argmax(axis=1)
+            )))
+            print(mode, "fold", fold, "heldout raw", scores_raw[-1],
+                  "tuned", scores_tuned[-1], flush=True)
         output["cv"][mode] = {
-            "fold_macro_f1": scores,
-            "mean": float(np.mean(scores)),
-            "std": float(np.std(scores)),
+            "fold_macro_f1_raw": scores_raw,
+            "mean_raw": float(np.mean(scores_raw)),
+            "std_raw": float(np.std(scores_raw)),
+            "fold_macro_f1_tuned": scores_tuned,
+            "mean_tuned": float(np.mean(scores_tuned)),
+            "std_tuned": float(np.std(scores_tuned)),
         }
 
     # Compare the best optimized candidate with the uniform all6 predictor.
@@ -149,9 +199,9 @@ def main() -> None:
     base_score = float(macro_f1(test_labels, base_pred))
     output["test_comparison"]["uniform_all6"] = {"macro_f1": base_score}
     for mode in ("probability", "logit"):
-        z = probability_logits(test_logits, output["optimized"][mode]["weights"]) if mode == "probability" else logit_logits(test_logits, output["optimized"][mode]["weights"])
-        bias = np.array(output["optimized"][mode]["test"]["bias"])
-        pred = (z + bias).argmax(axis=1)
+        w = np.asarray(output["optimized"][mode]["weights"])
+        bias = np.asarray(output["optimized"][mode]["bias"])
+        pred = predict_with_bias(test_logits, w, mode, bias)
         output["test_comparison"][mode] = {
             "macro_f1": float(macro_f1(test_labels, pred)),
             "paired_vs_uniform_all6": {

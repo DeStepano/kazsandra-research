@@ -1,6 +1,6 @@
 # KazSAnDRA: реестр результатов
 
-Последнее обновление: 2026-12-11.
+Последнее обновление: 2026-12-17.
 
 Этот файл — единая публичная точка входа во все эксперименты. Здесь только
 агрегированные метрики, решения и ссылки на артефакты; сырые отзывы, веса и
@@ -31,7 +31,7 @@ Kaggle-токены не хранятся.
 | Frozen Phase 1 | all6 | 0.40347 | **0.41630** |
 | Exploratory Phase 2 | weighted all6 + XLM-R + KazBERT | 0.40361 | **0.42043** |
 | Phase 4 final (exploratory test) | nested-selected five-model subset | **0.42336** | 0.41770 |
-| Reproduction | official XLM-R | 0.39461 | 0.40861 |
+| Reproduction | local official-recipe XLM-R | 0.39461 | 0.40861 |
 | Published | Yeshpanov & Varol 2024 | — | 0.39 |
 
 Phase 4 raw test — максимальная точечная оценка, но калибровка на test ухудшила
@@ -41,8 +41,8 @@ Phase 4 raw test — максимальная точечная оценка, н�
 
 ## 3. Phase 1 individual models
 
-Все tuned-значения пересчитаны исправленным последовательным `tune_bias`
-(bias подбирается только на validation).
+Все tuned-значения основных таблиц пересчитаны исправленным последовательным
+`tune_bias` (bias подбирается только на validation).
 
 | Model | Test raw | Test tuned |
 |---|---:|---:|
@@ -59,7 +59,7 @@ Phase 4 raw test — максимальная точечная оценка, н�
 |---|---:|---:|---:|---|
 | all6 | 0.42316 | 0.40347 | 0.41630 | [0.40608, 0.42649] |
 | best-by-valid | 0.42481 | 0.39668 | 0.41250 | [0.40239, 0.42271] |
-| all6 + official XLM-R | 0.42718 | 0.40907 | 0.41773 | — |
+| all6 + local XLM-R reproduction | 0.42718 | 0.40907 | 0.41773 | — |
 | all6 + KazBERT | 0.42651 | 0.40307 | 0.41903 | [0.40861, 0.42924] |
 | all6 + XLM-R + KazBERT | 0.42883 | 0.40542 | 0.41893 | — |
 | all6 + sqrt + MLM + XLM-R repro | 0.42796 | 0.41274 | **0.42177** | [0.41129, 0.43231] |
@@ -71,14 +71,29 @@ Phase 4 raw test — максимальная точечная оценка, н�
 - all6 + sqrt + MLM + XLM-R repro − all6: **+0.00547**, CI [-0.00124, 0.01242] — **не значим**, exploratory point estimate.
 - Дополнительный grid search весов (группы sqrt/MLM/repro) не побил 0.42177:
   лучший valid 0.42988 дал test 0.41624; equal-weight new ensemble оставлен.
-- Primary vs official XLM-R: **+0.00390**, CI [-0.00642, 0.01439] — **не значим**.
+- Primary vs local official-recipe XLM-R reproduction: **+0.00390**, CI [-0.00642, 0.01439] — **не значим**.
 - Primary vs Phase 1 XLM-R: **+0.00903**, CI [0.00106, 0.01703].
 - Primary vs XLM-R without class weights: **+0.00251**, CI [-0.00606, 0.01115] — **не значим**.
 - **Raw Phase 4 vs raw all6**: **+0.01989**, group-bootstrap CI **[0.01068, 0.02945]**.
 - **Raw Phase 2 vs raw all6**: **+0.00927**, CI **[0.00184, 0.01694]**.
-- **Raw Phase 4 vs raw official XLM-R**: **+0.02876**, CI **[0.01817, 0.03954]**.
+- **Raw Phase 4 vs raw local XLM-R reproduction**: **+0.02876**, CI **[0.01817, 0.03954]**.
+- **Calibrated Phase 2 vs calibrated primary (retrospective)**: **+0.00926**, group-bootstrap CI **[0.00210, 0.01650]**.
+- **Calibrated Phase 2 vs calibrated all6**: **+0.00547**, paired row-bootstrap CI **[-0.00124, 0.01242]** — **не значим**; это ограничение сравнения с all6, а не с primary.
 - **Calibrated Phase 4 vs calibrated all6**: **+0.00140**, CI [-0.00721, 0.01014] — **не значим**.
 - Source: `results/metrics/test_mode_comparisons.json`; test comparisons are exploratory because the test was inspected earlier.
+
+### 4.1 Отозванный вспомогательный эксперимент (9 декабря)
+
+`scripts/optimize_ensemble.py` раньше подбирал bias на test после выбора весов
+на validation. Его tuned-оценки и интервалы отозваны. После исправления
+(валидационный bias фиксируется до test) корректные значения:
+uniform probability **0.41630**, uniform logit **0.41859**, optimized
+probability **0.41362**, optimized logit **0.41186**; 95% bootstrap CI для
+optimized probability **[0.40352, 0.42396]**, для logit **[0.40171, 0.42225]**.
+Они не входят в основные таблицы. Primary, all6, Phase 2 и Phase 4 считаются отдельными путями;
+повторный подбор их bias на validation воспроизвёл сохранённые test-предсказания
+на всех 17 516 строках. Официальный test уже использовался в разработке, поэтому
+все test-сравнения exploratory. Источник: `results/metrics/ensemble_optimization.json`.
 
 ## 5. Phase 2 и последующие модели
 
@@ -111,7 +126,7 @@ Phase 4 raw test — максимальная точечная оценка, н�
   `MaskedSoftmax.backward` (стандартная формула softmax-градиента вместо
   несовместимого `softmax_backward_data`).
   **Full 140k, 5 epochs:** best epoch 2, best valid **0.39327**, test
-  **0.38927** — ниже all6 0.41630 и official XLM-R 0.40861; HPLT закрыт как
+  **0.38927** — ниже all6 0.41630 и local official-recipe XLM-R 0.40861; HPLT закрыт как
   отрицательный результат.
   Метрики pilot: `results/metrics/hplt_pilot_metrics.json`.
 - Translation view `kaz_Cyrl → rus_Cyrl`, NLLB-200, 2k train / 1k valid:
@@ -161,9 +176,10 @@ Phase 4 не обучает новые энкодеры. Пул — 16 уже о
 - Primary per-class F1: 1★ 0.5805, 2★ 0.1635, 3★ 0.1878, 4★ 0.2520,
   5★ 0.8786.
 - 662 test-строки с cross-split дублями: error **67.07%** против 24.59% на
-  остальных; всего 2 833 неуникальные группы, 1 112 групп пересекают split,
-  662 test-строки имеют совпадение с train/valid, 68 групп конфликтуют по
-  метке (711 test-строк в конфликтующих группах).
+  остальных; всего 2 833 неуникальные группы, и все 2 833 конфликтуют по
+  метке. Только внутри test — 68 повторяющихся групп, все 68 конфликтуют,
+  это 139 строк. Ещё 1 112 групп пересекают split, 662 test-строки имеют
+  совпадение с train/valid, 711 test-строк в конфликтующих группах.
 - 157 явных rating hints: error 10.19% против 25.93%.
 - Top confusions primary: 1→5 (650), 5→4 (596), 4→5 (587), 1→2 (372),
   5→1 (360).
@@ -173,8 +189,9 @@ Phase 4 не обучает новые энкодеры. Пул — 16 уже о
 - Leave-one-out: ни одну из шести моделей нельзя убрать без падения.
   Δ test при удалении: base −0.00450, seed_123 −0.00294, seed_2024 −0.00382,
   mBERT −0.00379, no_weights −0.00198, mDeBERTa −0.00984.
-- OOF/DE-оптимизация весов: probability **0.41569**, logit **0.41202** —
-  хуже all6 0.41630; group-CV не подтверждает выигрыш.
+- OOF/DE-оптимизация весов (после исправления bias на validation):
+  probability **0.41362**, logit **0.41186** — ниже all6 0.41630; старые
+   0.41569/0.41202 отозваны. Group-CV также не подтверждает выигрыш.
 - Exact-text retrieval: **0.40776** — хуже all6.
 - Domain-prefix, domain offsets, raw/clean text, duplicate-soft labels,
   hierarchical ordinal, validation stacking — все отрицательные.

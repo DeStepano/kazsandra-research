@@ -48,11 +48,14 @@ The authors define a duplicate as **same text and same rating**; their cleaning
 removed 4,906 such rows from the 180,064-row corpus. Our audit additionally
 normalizes text by lowercasing, replacing non-word characters with spaces, and
 collapsing whitespace; it does not stem or lemmatize. On normalized text we find
-2,833 duplicate groups, 1,112 groups crossing train/valid/test, 662 test rows
-whose text occurs in train or valid, 139 test rows repeated within test, and 68
-test groups with conflicting labels. The 16,854-row cross-split audit removes
-test rows whose normalized text occurs in train/valid; the 16,829-row strict
-audit also removes within-test first occurrences. These are robustness views,
+2,833 duplicate groups in the full corpus; all 2,833 conflict by label (they
+contain at least two distinct ratings). Inside the test split, 68 duplicate
+groups are all label-conflicting and cover 139 rows. In addition, 1,112 groups
+cross train/valid/test and 662 test rows match a normalized text in train or
+valid. The 16,854-row cross-split audit removes test rows whose normalized text
+occurs in train/valid; the 16,829-row strict audit first removes those rows and
+then keeps only the first occurrence among the remaining within-test duplicate
+groups. These are robustness views,
 not a claim that duplicates cannot leak information. Model input uses the
 authors' `text_cleaned` column; normalization is only for duplicate/group audits.
 

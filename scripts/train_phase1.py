@@ -139,12 +139,19 @@ def main() -> None:
     total_steps = max(1, len(train_loader) * int(config["epochs"]))
     warmup_steps = int(float(config.get("warmup_ratio", 0.0)) * total_steps)
 
-    def lr_lambda(step: int) -> float:
-        if warmup_steps and step < warmup_steps:
-            return step / max(1, warmup_steps)
-        return max(0.0, 1.0 - (step - warmup_steps) / max(1, total_steps - warmup_steps))
+    lr_schedule = str(config.get("lr_schedule", "linear")).lower()
+    if lr_schedule == "constant":
+        # Historical Phase 1 scripts used a constant learning rate.
+        scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda _: 1.0)
+    elif lr_schedule == "linear":
+        def lr_lambda(step: int) -> float:
+            if warmup_steps and step < warmup_steps:
+                return step / max(1, warmup_steps)
+            return max(0.0, 1.0 - (step - warmup_steps) / max(1, total_steps - warmup_steps))
 
-    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda)
+        scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda)
+    else:
+        raise ValueError(f"unknown lr_schedule: {lr_schedule}")
     try:
         scaler = torch.amp.GradScaler("cuda", enabled=config.get("amp", True) and device.type == "cuda")
     except AttributeError:
@@ -211,7 +218,7 @@ def main() -> None:
             np.save(output_dir / "valid_labels.npy", valid_labels)
         else:
             bad_epochs += 1
-            if bad_epochs >= patience:
+            if patience > 0 and bad_epochs >= patience:
                 print(
                     f"early stopping after epoch {epoch} "
                     f"(no improvement for {bad_epochs} epochs)",

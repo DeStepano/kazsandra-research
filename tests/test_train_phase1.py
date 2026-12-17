@@ -20,8 +20,8 @@ class _Output:
         self.logits = logits
 
 
-class _Model:
-    def __call__(self, input_ids=None, attention_mask=None):
+class _Model(torch.nn.Module):
+    def forward(self, input_ids=None, attention_mask=None):
         return _Output(torch.tensor(
             [[0.1, 0.2, 0.3, 0.4, 0.5], [0.5, 0.4, 0.3, 0.2, 0.1]],
             dtype=torch.float32,

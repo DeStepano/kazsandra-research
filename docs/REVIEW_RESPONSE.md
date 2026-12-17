@@ -1,6 +1,6 @@
 # Review Response and Project State
 
-Last updated: 2026-12-14
+Last updated: 2026-12-17
 
 This document is the consolidated response to the senior review and the
 teacher's three follow-up requests. It is intentionally public: it records what
@@ -13,7 +13,7 @@ claim a confirmed state of the art.
 |---|---|---:|
 | Primary conservative | `best-by-valid` ensemble (validation-selected) | **0.41250** |
 | Frozen Phase 1 | `all6` softmax ensemble | **0.41630** |
-| Best exploratory Phase 2 | `all6 + sqrt + MLM + official XLM-R` | **0.42177** |
+| Best exploratory Phase 2 | `all6 + sqrt + MLM + local XLM-R reproduction` | **0.42177** |
 | Phase 4 nested-selected ensemble, exploratory test | five-model subset | **0.42336** raw / 0.41770 calibrated |
 | Published five-class reference | Yeshpanov & Varol, LREC-COLING 2024 | **0.39** (rounded) |
 
@@ -35,24 +35,24 @@ statistically defensible internal improvement over `all6` on validation
 
 ### 2.1 Primary ensemble versus XLM-R
 
-All class biases are selected on validation only.
+All class biases in the reported main ensembles are selected on validation only; the 9 December auxiliary experiment that fitted bias on test is withdrawn (Section 2.2).
 
 | Model | Raw | Calibrated |
 |---|---:|---:|
 | Primary `best-by-valid` | 0.39668 | **0.41250** |
 | XLM-R-base, Phase 1 | 0.39075 | 0.40348 |
 | XLM-R-base, no class weights | 0.35414 | 0.40999 |
-| Official-recipe XLM-R, Phase 2 | 0.39461 | 0.40861 |
+| Local official-recipe XLM-R | 0.39461 | 0.40861 |
 
 Paired group bootstrap (10,000 resamples, seed 42):
 
 - primary minus Phase 1 XLM-R: **+0.00903**, 95% CI [0.00106, 0.01703];
 - primary minus XLM-R without class weights: **+0.00251**, 95% CI
   [-0.00606, 0.01115], which includes zero;
-- primary minus official XLM-R reproduction: **+0.00390**, 95% CI
+- primary minus local official-recipe XLM-R reproduction: **+0.00390**, 95% CI
   [-0.00642, 0.01439], which includes zero.
 
-The official XLM-R uses a different recipe (16 epochs, lr 1e-5, no class
+The local official-recipe XLM-R reproduction uses a different recipe (16 epochs, lr 1e-5, no class
 weights), so the second comparison is a baseline check, not an
 identical-configuration ablation. The ensemble is not statistically proven to
 beat the reproduced XLM-R.
@@ -65,6 +65,13 @@ beat the reproduced XLM-R.
 - `all6` composition was then compared after test results had been inspected.
 - `best-by-valid` was formed by validation macro-F1, but the test had already
   been inspected in earlier experiments.
+- On 9 December, an auxiliary ensemble-weight experiment fitted class biases
+  to test labels after selecting mixture weights on validation. We withdraw
+  its tuned scores and intervals from that experiment. The primary, all6,
+  Phase 2 and Phase 4 evaluations use separate code paths; refitting their
+  biases on validation reproduced their saved test predictions exactly
+  (17,516 rows each). The corrected auxiliary values are 0.41630/0.41859 for
+  uniform probability/logit and 0.41362/0.41186 for optimized probability/logit.
 - Phase 2/4 selections used validation or group-aware OOF; the final Phase 4
   test evaluation was performed once after freezing and remains exploratory.
 
@@ -78,7 +85,7 @@ P_{\mathrm{wens}} =
 $$
 
 Each of the six Phase 1 models receives a weight of 0.5; after normalization,
-each contributes 8%. The official XLM-R contributes 20% and KazBERT 32%. The
+each contributes 8%. The local official-recipe XLM-R contributes 20% and KazBERT 32%. The
 weights and bias were selected on validation. This result is exploratory
 because the test had already been inspected.
 
@@ -122,13 +129,16 @@ the other 16,854 rows. The full confusion matrix is in the report and in
 | Correct bibliography pages and DOI | **Done** | `report/lit.bib`: pages 9657--9667; arXiv DOI 10.48550/arXiv.2403.19335 |
 | Remove the unconfirmed secondary F1 figure | **Done** | `docs/RESEARCH_SUMMARY.md`, `docs/EXPERIMENT_PROTOCOL.md` |
 | Synchronize public repo and latest results | **Done** | branch `phase-1-audit` is published and synchronized with origin; the report PDF is committed on that branch |
-| Compile and attach the final PDF | **Done** | `report/KazSAnDRA_report.pdf` is committed; source is `report/main.tex` |
+| Compile and attach the final PDF | **Done** | `report/KazSAnDRA_report.pdf` is compiled from the published TeX with pdfLaTeX/BibTeX and committed |
 
 Duplicate audit counts used consistently: 2,833 non-unique normalized-text
-groups; 1,112 cross-split groups; 662 test rows with a match in train/valid;
-139 within-test duplicate rows; 68 label-conflict groups; 711 test rows belong
-to conflict-affected groups. The earlier claim that every one of the 2,833
-groups has conflicting labels was wrong and has been removed.
+groups in the full corpus, and all 2,833 are label-conflict groups (they contain
+at least two distinct labels). Within the test split there are 68 duplicate
+groups, all 68 conflict, and they cover 139 rows. In addition, 1,112 groups
+cross train/valid/test, 662 test rows have a normalized-text match in
+train/valid, and 711 test rows belong to conflict-affected groups. The authors'
+duplicate definition (same text and same rating) is narrower than this audit
+normalization.
 
 ## 4. Phase 4 and claim boundary
 
@@ -147,7 +157,7 @@ calibrated 0.41770; calibration hurt on test.
 |---|---:|---:|
 | Phase 4 raw vs all6 raw | **+0.01989** | [0.01068, 0.02945] |
 | Phase 2 raw vs all6 raw | **+0.00927** | [0.00184, 0.01694] |
-| Phase 4 raw vs official XLM-R raw | **+0.02876** | [0.01817, 0.03954] |
+| Phase 4 raw vs local XLM-R reproduction raw | **+0.02876** | [0.01817, 0.03954] |
 | Phase 4 calibrated vs all6 calibrated | +0.00140 | [-0.00721, 0.01014] |
 | Nested procedure vs fold-calibrated all6 | **+0.00808** | [0.00125, 0.01493] |
 
@@ -182,8 +192,13 @@ python scripts/error_analysis.py
 python scripts/phase4_search.py --config configs/phase4_search.yaml --mode nested-cv
 ```
 
-The report is compiled from `report/main.tex` with pdfLaTeX and
-`report/lit.bib`.
+The report is compiled from the published `report/main.tex` with the
+course-template preamble and `report/lit.bib`, using pdfLaTeX and BibTeX. The
+historical Phase 1 scripts are in `scripts/historical/`; they use constant-rate
+AdamW and fixed epochs, while `scripts/train_phase1.py` adds linear decay,
+early stopping patience 3, and separate test evaluation. The new checkpoints
+can be evaluated and ensembled with `scripts/evaluate_phase1_checkpoints.py`
+and `scripts/evaluate_new_phase1_ensemble.py`.
 
 ## 7. Artifacts
 

@@ -13,6 +13,7 @@ weight_decay: 0.01
 gradient_clip: 1.0
 class_weight_mode: none
 warmup_ratio: 0.0
+lr_schedule: linear
 amp: true
 early_stopping_patience: 3
 log_every: 100

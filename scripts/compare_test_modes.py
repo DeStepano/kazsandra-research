@@ -55,8 +55,8 @@ def main() -> None:
     phase4_raw_logits = ensemble_logits(arrays, PHASE4, "test")
 
     final = json.loads((METRICS / "final_phase1.json").read_text(encoding="utf-8"))
-    primary_metrics = json.loads(
-        (METRICS / "primary_candidate.json").read_text(encoding="utf-8")
+    primary_vs_xlmr = json.loads(
+        (METRICS / "primary_vs_xlmr.json").read_text(encoding="utf-8")
     )
     phase2_metrics = json.loads(
         (METRICS / "new_models_ensemble.json").read_text(encoding="utf-8")
@@ -65,7 +65,7 @@ def main() -> None:
         (METRICS / "phase4_final_test_exploratory.json").read_text(encoding="utf-8")
     )
     all6_bias = np.array(final["official"]["all6"]["bias"], dtype=np.float64)
-    primary_bias = np.array(primary_metrics["bias"], dtype=np.float64)
+    primary_bias = np.array(primary_vs_xlmr["primary"]["bias"], dtype=np.float64)
     phase2_bias = np.array(
         phase2_metrics["ensembles"]["all6_plus_sqrt_mlm_repro"]["bias"],
         dtype=np.float64,

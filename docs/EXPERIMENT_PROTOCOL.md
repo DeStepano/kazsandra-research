@@ -37,7 +37,13 @@ benchmark and defines the minimum contract for Phase 2 experiments.
 - `max_len`: 128.
 - Batch size: 32 (16 only for models that do not fit).
 - Eval batch size: 64.
-- Epochs: 5 with early stopping; best epoch selected by validation macro-F1.
+- Historical Phase 1 protocol: fixed 5 epochs (3 for no-weight XLM-R),
+  constant learning rate 2e-5, best validation macro-F1 checkpoint selected,
+  and test evaluated in the same script.
+- Current public runner: up to 5 epochs with early stopping patience 3,
+  linear learning-rate decay (or `lr_schedule: constant` for the historical
+  schedule), best validation macro-F1 checkpoint selected, and test evaluated
+  by a separate command.
 - Optimizer: AdamW, lr 2e-5, weight decay 0.01, gradient clip 1.0.
 - AMP: on; model weights stay FP32. Do not load checkpoints in FP16.
 - Loss: CrossEntropyLoss with inverse-frequency class weights, normalized to
@@ -52,10 +58,13 @@ The public repository includes `scripts/train_phase1.py`, six YAML
 configurations under `configs/phase1/`, `scripts/evaluate_phase1_checkpoints.py`,
 and `scripts/reproduce_phase1.sh`. The training script reads only the official
 train and validation splits. Test evaluation is a separate command executed
-after the model pool and ensemble configuration are frozen. The original
-historical training scripts and fine-tuned weights were not archived, so exact
-bitwise reproduction of the old runs is not possible; the new scripts document
-the intended protocol.
+after the model pool and ensemble configuration are frozen. The recovered
+historical scripts are under `scripts/historical/`; they used constant-rate
+AdamW and fixed epochs, selected the best validation checkpoint, and evaluated
+test in the same script. The current runner adds linear learning-rate decay and
+early stopping patience 3 and separates test evaluation. The original
+fine-tuned weights are unavailable, so exact bitwise reproduction of the old
+runs is not possible.
 
 ## Phase 2 experiment order
 
@@ -74,7 +83,14 @@ XLM-R-large already showed that scale is not a guarantee.
 
 ## Selection rule
 
-- Bias/threshold calibration: validation only.
+- Bias/threshold calibration: validation only for all reported ensembles.
+- Disclosure: on 9 December an auxiliary ensemble-weight experiment fitted
+  class biases to test labels after selecting mixture weights on validation.
+  Its tuned scores and intervals are withdrawn; the corrected validation-only
+  values are in `results/metrics/ensemble_optimization.json` and are not used
+  in the main tables. The primary, all6, Phase 2 and Phase 4 evaluations use
+  separate code paths; refitting their biases on validation reproduced their
+  saved test predictions exactly.
 - Model/config selection: validation only; test is evaluated once after the
   configuration is frozen. This rule governs future confirmatory runs. The
   official test was already inspected in earlier phases, so historical test
@@ -104,8 +120,14 @@ aligned to the official 17,516-row test split.
 ## Statistical evaluation
 
 - 10,000-sample bootstrap, seed 42.
-- Paired bootstrap for the comparison against XLM-R-base or the current best.
-- Group bootstrap by normalized text.
+- Single-model intervals use row bootstrap. Paired comparisons use paired row
+  bootstrap unless explicitly labelled group bootstrap; the primary-versus-
+  XLM-R comparisons and the Phase 2/Phase 4 test-mode comparisons in the report
+  use paired group bootstrap by normalized text. The Phase 2 best-versus-all6
+  interval is paired row bootstrap.
+- Intervals are conditional on fixed saved predictions and do not include
+  training variability, selection uncertainty, or multiple-comparison
+  corrections; an interval containing zero does not establish equivalence.
 - Dedup cross-split and strict views, with baseline recomputed on the same rows.
 - Domain analysis for Appstore, Market, Mapping, Bookstore; flag Bookstore
   (500 test rows) as high-variance.
