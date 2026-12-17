@@ -49,8 +49,7 @@ Under the same validation-only bias procedure, the primary ensemble is
 group-bootstrap 95% CI [-0.00606, 0.01115], which includes zero), and +0.00390
 above the local official-recipe XLM-R reproduction (paired group-bootstrap 95% CI
 [-0.00642, 0.01439], which includes zero). The local official-recipe XLM-R reproduction uses
-a different training recipe, so the second comparison is a baseline check, not
-an identical-configuration ablation. The ensemble is not statistically proven
+a different training recipe, so the third comparison is a baseline check. The ensemble is not statistically proven
 to outperform the local official-recipe XLM-R reproduction.
 
 ## Phase 2 reference models

@@ -15,7 +15,7 @@ Kaggle-токены не хранятся.
 - **SotA статистически не подтверждён.** Численно мы выше 0.39, но исходных
   per-example предсказаний авторов нет; формулировка — **potential new SotA**,
   not confirmed.
-- Основной замороженный результат Phase 1: **all6 = 0.41630**.
+- Зафиксированный ансамбль **all6 = 0.41630** служит для сравнения.
 - Консервативный primary Phase 1: **best-by-valid = 0.41250**.
 - Exploratory Phase 2: **weighted = 0.42043**.
 - Phase 4 nested selection принят на validation; frozen final test даёт
@@ -29,7 +29,8 @@ Kaggle-токены не хранятся.
 |---|---|---:|---:|
 | Primary conservative (Phase 1) | best-by-valid | 0.39668 | **0.41250** |
 | Frozen Phase 1 | all6 | 0.40347 | **0.41630** |
-| Exploratory Phase 2 | weighted all6 + XLM-R + KazBERT | 0.40361 | **0.42043** |
+| Best exploratory Phase 2 | all6 + sqrt + MLM + local XLM-R reproduction | 0.41274 | **0.42177** |
+| Weighted Phase 2 | weighted all6 + XLM-R + KazBERT | 0.40361 | **0.42043** |
 | Phase 4 final (exploratory test) | nested-selected five-model subset | **0.42336** | 0.41770 |
 | Reproduction | local official-recipe XLM-R | 0.39461 | 0.40861 |
 | Published | Yeshpanov & Varol 2024 | — | 0.39 |
@@ -77,7 +78,7 @@ Phase 4 raw test — максимальная точечная оценка, н�
 - **Raw Phase 4 vs raw all6**: **+0.01989**, group-bootstrap CI **[0.01068, 0.02945]**.
 - **Raw Phase 2 vs raw all6**: **+0.00927**, CI **[0.00184, 0.01694]**.
 - **Raw Phase 4 vs raw local XLM-R reproduction**: **+0.02876**, CI **[0.01817, 0.03954]**.
-- **Calibrated Phase 2 vs calibrated primary (retrospective)**: **+0.00926**, group-bootstrap CI **[0.00210, 0.01650]**.
+- **Calibrated Phase 2 (0.42177) vs calibrated primary (retrospective)**: **+0.00926**, group-bootstrap CI **[0.00210, 0.01650]**.
 - **Calibrated Phase 2 vs calibrated all6**: **+0.00547**, paired row-bootstrap CI **[-0.00124, 0.01242]** — **не значим**; это ограничение сравнения с all6, а не с primary.
 - **Calibrated Phase 4 vs calibrated all6**: **+0.00140**, CI [-0.00721, 0.01014] — **не значим**.
 - Source: `results/metrics/test_mode_comparisons.json`; test comparisons are exploratory because the test was inspected earlier.

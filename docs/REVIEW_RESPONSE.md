@@ -52,9 +52,8 @@ Paired group bootstrap (10,000 resamples, seed 42):
 - primary minus local official-recipe XLM-R reproduction: **+0.00390**, 95% CI
   [-0.00642, 0.01439], which includes zero.
 
-The local official-recipe XLM-R reproduction uses a different recipe (16 epochs, lr 1e-5, no class
-weights), so the second comparison is a baseline check, not an
-identical-configuration ablation. The ensemble is not statistically proven to
+The third comparison uses the local XLM-R reproduction as a baseline.
+Its training recipe allows up to 16 epochs with lr 1e-5 and no class weights. The ensemble is not statistically proven to
 beat the reproduced XLM-R.
 
 ### 2.2 Selection chronology
@@ -114,7 +113,7 @@ the other 16,854 rows. The full confusion matrix is in the report and in
 
 | Request | Status | Evidence |
 |---|---|---|
-| Use the original course template; another template loses a point | **Done in source** | `report/main.tex` now uses the course preamble and section order; compile the current PDF with pdfLaTeX |
+| Use the original course template; another template loses a point | **Done** | `report/main.tex` now uses the course preamble and section order; PDF compiled with pdfLaTeX and BibTeX |
 | Add examples of the data | **Done** | Five short examples, one per rating, in the Dataset section and `tab:data-examples` |
 | Give more details in 5.3 Baselines | **Done** | Vectorizer/classifier settings, train-only fitting, and the configuration table in the Baselines subsection |
 | Add statistical-significance analysis | **Done** | Results subsection `Statistical significance`, paired group-bootstrap intervals, and `results/metrics/test_mode_comparisons.json` |
@@ -153,22 +152,24 @@ xlmr_sqrt` with bias `[-0.4, 0.0, 0.1, -0.1, 0.0]` and equal probability
 averaging. Its one-shot test result is exploratory: raw macro-F1 0.42336,
 calibrated 0.41770; calibration hurt on test.
 
-| Test comparison | Delta macro-F1 | Paired group 95% CI |
+| Comparison | Delta macro-F1 | Paired group 95% CI |
 |---|---:|---:|
 | Phase 4 raw vs all6 raw | **+0.01989** | [0.01068, 0.02945] |
 | Phase 2 raw vs all6 raw | **+0.00927** | [0.00184, 0.01694] |
 | Phase 4 raw vs local XLM-R reproduction raw | **+0.02876** | [0.01817, 0.03954] |
 | Phase 4 calibrated vs all6 calibrated | +0.00140 | [-0.00721, 0.01014] |
-| Nested procedure vs fold-calibrated all6 | **+0.00808** | [0.00125, 0.01493] |
+| Phase 2 (0.42177) vs primary, both calibrated (retrospective) | +0.00926 | [0.00210, 0.01650] |
+| Nested procedure vs fold-calibrated all6 (validation) | **+0.00808** | [0.00125, 0.01493] |
 
-The two raw comparisons have intervals above zero; the calibrated comparison
-does not. All official-test comparisons remain exploratory because the split
-was reused. Source: `results/metrics/test_mode_comparisons.json`.
+All three raw intervals exclude zero. The calibrated Phase 4 interval against
+all6 includes zero. All official-test comparisons remain exploratory because
+the split was reused. See results/metrics/test_mode_comparisons.json for test
+comparisons and results/metrics/phase4_nested_cv.json for nested validation.
 
 ## 5. Author reproduction (auxiliary line)
 
-The author-recipe reproduction package is in `kazsandra_author_repro/`. It is
-an auxiliary validation of the published baseline, not part of the main claim.
+The separate author-recipe reproduction package is outside this repository.
+The following pilot runs are excluded from the main results.
 
 - mBERT: strict 11-epoch run was split across Kaggle sessions. Checkpoints
   10950 and 19000 exist; the latest resume kernel is waiting for GPU. No final

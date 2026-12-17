@@ -43,7 +43,8 @@ benchmark and defines the minimum contract for Phase 2 experiments.
 - Current public runner: up to 5 epochs with early stopping patience 3,
   linear learning-rate decay (or `lr_schedule: constant` for the historical
   schedule), best validation macro-F1 checkpoint selected, and test evaluated
-  by a separate command.
+  by a separate command. To match the historical schedule, set
+  `lr_schedule: constant` and `early_stopping_patience: 0`.
 - Optimizer: AdamW, lr 2e-5, weight decay 0.01, gradient clip 1.0.
 - AMP: on; model weights stay FP32. Do not load checkpoints in FP16.
 - Loss: CrossEntropyLoss with inverse-frequency class weights, normalized to

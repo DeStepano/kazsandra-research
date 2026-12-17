@@ -114,9 +114,10 @@ python scripts/evaluate_new_phase1_ensemble.py --checkpoint-root checkpoints
 ```
 
 The six configurations are in `configs/phase1/`. The historical scripts are
-preserved in `scripts/historical/`; each checkpoint evaluator validates row
-order, and `evaluate_new_phase1_ensemble.py` refuses misaligned labels. The
-public runner differs from the historical protocol: historical runs used a
+preserved in `scripts/historical/`. Checkpoint evaluation uses `shuffle=False`,
+and `evaluate_new_phase1_ensemble.py` rejects mismatched label sequences; that
+check cannot detect permutations of rows within the same label. The public
+runner differs from the historical protocol: historical runs used a
 constant learning rate, fixed five epochs (three for no-weight XLM-R), best
 validation macro-F1 checkpoint selection, and test evaluation in the same
 script; the current runner adds linear LR decay (optional `lr_schedule:

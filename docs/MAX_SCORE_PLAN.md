@@ -73,7 +73,7 @@ pool of checkpoints that were already selected using validation.
 - Keep the corrected `tune_bias` and the paired group bootstrap.
 - Keep the raw/calibrated comparison table: Phase 4 raw +0.01989, Phase 2 raw
   +0.00927, calibrated Phase 4 +0.00140; test comparisons are exploratory.
-- Keep the individual-model table; the strongest calibrated standalone model
+- Keep the individual-model table; the strongest calibrated standalone Phase 1 model
   is XLM-R without class weights at 0.40999.
 - Report raw and calibrated values and per-rating errors; keep negative results.
 
