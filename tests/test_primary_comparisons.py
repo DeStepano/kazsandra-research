@@ -67,3 +67,17 @@ def test_primary_errors_cover_each_rating_and_match_the_paired_run():
         assert row["errors"] == row["support"] - primary["confusion"][index][index]
         assert row["f1"] == pytest.approx(primary["per_class_f1"][index])
     assert sum(row["errors"] for row in errors["per_rating"]) == errors["overall"]["errors"]
+
+
+def test_raw_interval_uses_raw_matrix_even_when_calibrated_predictions_change():
+    primary = read("primary_vs_xlmr.json")["primary"]
+    before = compare(primary, simulations=200)["uncertainty"]
+    primary["test_tuned"]["confusion"] = [
+        [sum(row) if i == j else 0 for j in range(5)]
+        for i, row in enumerate(primary["test_raw"]["confusion"])
+    ]
+    after = compare(primary, simulations=200)["uncertainty"]
+    assert after["primary_sampling_sd"] == 0
+    assert after["primary_raw_sampling_sd"] > 0
+    key = "raw_worst_case_dependence_95ci"
+    assert after[key] == before[key]

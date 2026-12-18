@@ -57,6 +57,12 @@
     "method": "class-conditional multinomial simulation with fixed official test supports; normal-approximation Cauchy-Schwarz bounds for unknown dependence between systems",
     "simulations": 100000,
     "seed": 42,
+    "seeds": {
+      "primary": 42,
+      "rembert": 43,
+      "primary_raw": 44
+    },
+    "primary_raw_sampling_sd": 0.004974272717575087,
     "primary_sampling_sd": 0.005084701613108501,
     "rembert_sampling_sd": 0.005531437292512328,
     "observed_calibrated_delta": 0.02229452296969598,
@@ -86,9 +92,9 @@
     },
     "observed_raw_delta": 0.006472317230897348,
     "raw_worst_case_dependence_95ci": [
-      -0.014334932678993939,
-      0.027279567140788635
+      -0.014118496020895915,
+      0.02706313048269061
     ],
-    "note": "Sensitivity analysis, not a paired test. The published matrix has no row identifiers; the raw comparison does not exclude zero under the worst-case dependence bound."
+    "note": "Sensitivity analysis, not a paired test. The published matrix has no row identifiers. The SD bound alone does not guarantee 95% coverage. Intervals assume approximate normality of the difference and independent reviews within classes."
   }
 }

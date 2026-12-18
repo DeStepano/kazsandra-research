@@ -48,12 +48,13 @@ implies macro-F1 0.39021. The [comparison and dependence sensitivity](results/me
 gives +0.00647 for raw primary and +0.02229 for calibrated primary. The matrix
 does not identify paired per-review outcomes. Under a class-conditional
 simulation with fixed supports, marginal SDs are 0.00508 (primary) and 0.00553
-(RemBERT); a Cauchy-Schwarz worst-case dependence bound leaves the calibrated
-advantage positive (95% interval [+0.00149, +0.04310]), while the raw gap does
+(RemBERT). Assuming independent reviews within ratings and an approximately
+normal difference, the Cauchy-Schwarz SD bound leaves the calibrated
+advantage positive (approximate 95% interval [+0.00149, +0.04310]), while the raw gap does
 not exclude zero. This is a sensitivity analysis, not a paired test.
 
 Deduplication sensitivity: on the 16,854-row cross-split-deduplicated test the
-all6 ensemble scores **0.42392**, primary 0.42212, and XLM-R-base 0.41317; strict
+all6 ensemble scores **0.42392**, primary 0.42212, and weighted XLM-R-base 0.41317; strict
 dedup (cross-split + within-test first occurrence; 16,829 rows) gives all6
 **0.42431**, primary 0.42259, and XLM-R-base 0.41324. Both ensembles remain
 above the base model. These are audit checks, not the official benchmark.

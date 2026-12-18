@@ -77,11 +77,16 @@ def compare(primary, simulations: int = 100_000, seed: int = 42):
     primary_matrix = np.asarray(primary["test_tuned"]["confusion"], dtype=np.int64)
     primary_values = simulate_macro_f1(primary_matrix, simulations=simulations, seed=seed)
     rembert_values = simulate_macro_f1(REMBERT, simulations=simulations, seed=seed + 1)
+    raw_values = simulate_macro_f1(
+        primary["test_raw"]["confusion"], simulations=simulations, seed=seed + 2
+    )
+    raw_sd = float(raw_values.std(ddof=1))
     primary_sd = float(primary_values.std(ddof=1))
     rembert_sd = float(rembert_values.std(ddof=1))
     delta = float(result["test_tuned"]["macro_f1_delta"])
     raw_delta = float(result["test_raw"]["macro_f1_delta"])
     z = float(norm.ppf(0.975))
+    raw_half = float(z * (raw_sd + rembert_sd))
     worst_half = float(z * (primary_sd + rembert_sd))
     zero_cov_half = float(z * np.sqrt(primary_sd**2 + rembert_sd**2))
     best_half = float(z * abs(primary_sd - rembert_sd))
@@ -93,6 +98,8 @@ def compare(primary, simulations: int = 100_000, seed: int = 42):
         ),
         "simulations": simulations,
         "seed": seed,
+        "seeds": {"primary": seed, "rembert": seed + 1, "primary_raw": seed + 2},
+        "primary_raw_sampling_sd": raw_sd,
         "primary_sampling_sd": primary_sd,
         "rembert_sampling_sd": rembert_sd,
         "observed_calibrated_delta": delta,
@@ -108,11 +115,11 @@ def compare(primary, simulations: int = 100_000, seed: int = 42):
             "rembert": np.percentile(rembert_values, [2.5, 97.5]).tolist(),
         },
         "observed_raw_delta": raw_delta,
-        "raw_worst_case_dependence_95ci": [raw_delta - worst_half, raw_delta + worst_half],
+        "raw_worst_case_dependence_95ci": [raw_delta - raw_half, raw_delta + raw_half],
         "note": (
             "Sensitivity analysis, not a paired test. The published matrix has no "
-            "row identifiers; the raw comparison does not exclude zero under the "
-            "worst-case dependence bound."
+            "row identifiers. The SD bound alone does not guarantee 95% coverage. "
+            "Intervals assume approximate normality of the difference and independent reviews within classes."
         ),
     }
     return result
