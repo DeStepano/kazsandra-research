@@ -22,6 +22,17 @@ def test_rembert_matrix_and_primary_scores_agree_with_report():
         assert result[mode]["primary_macro_f1"] == pytest.approx(primary[mode]["macro_f1"])
         assert result[mode]["per_rating_delta"] == pytest.approx(saved[mode]["per_rating_delta"])
         assert result[mode]["macro_f1_delta"] == pytest.approx(saved[mode]["macro_f1_delta"])
+    uncertainty = result["uncertainty"]
+    assert uncertainty["simulations"] == 100000
+    assert uncertainty["worst_case_dependence_95ci"][0] > 0
+    assert uncertainty["zero_covariance_95ci"][0] > 0
+    assert uncertainty["raw_worst_case_dependence_95ci"][0] < 0
+    assert uncertainty["primary_sampling_sd"] == pytest.approx(
+        saved["uncertainty"]["primary_sampling_sd"], abs=1e-5
+    )
+    assert uncertainty["rembert_sampling_sd"] == pytest.approx(
+        saved["uncertainty"]["rembert_sampling_sd"], abs=1e-5
+    )
 
 
 def test_rembert_rejects_changed_test_support():

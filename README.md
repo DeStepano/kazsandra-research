@@ -44,14 +44,19 @@ Before calibration, primary minus unweighted XLM-R is +0.04255 (paired
 group-bootstrap 95% CI [0.03252, 0.05281]). The corresponding gap after
 calibration is +0.00251. Both comparisons use the same test rows.
 The [published RemBERT confusion matrix](https://aclanthology.org/2024.lrec-main.844.pdf#page=7)
-implies macro-F1 0.39021. The [descriptive comparison](results/metrics/published_rembert.json)
+implies macro-F1 0.39021. The [comparison and dependence sensitivity](results/metrics/published_rembert.json)
 gives +0.00647 for raw primary and +0.02229 for calibrated primary. The matrix
-does not identify paired per-review outcomes.
+does not identify paired per-review outcomes. Under a class-conditional
+simulation with fixed supports, marginal SDs are 0.00508 (primary) and 0.00553
+(RemBERT); a Cauchy-Schwarz worst-case dependence bound leaves the calibrated
+advantage positive (95% interval [+0.00149, +0.04310]), while the raw gap does
+not exclude zero. This is a sensitivity analysis, not a paired test.
 
 Deduplication sensitivity: on the 16,854-row cross-split-deduplicated test the
-all6 ensemble scores **0.42392** and XLM-R-base 0.41317; strict dedup
-(cross-split + within-test first occurrence; 16,829 rows) gives all6
-**0.42431**. These are audit checks, not the official benchmark.
+all6 ensemble scores **0.42392**, primary 0.42212, and XLM-R-base 0.41317; strict
+dedup (cross-split + within-test first occurrence; 16,829 rows) gives all6
+**0.42431**, primary 0.42259, and XLM-R-base 0.41324. Both ensembles remain
+above the base model. These are audit checks, not the official benchmark.
 
 ## Setup
 

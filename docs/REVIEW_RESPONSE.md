@@ -210,7 +210,7 @@ and `scripts/evaluate_new_phase1_ensemble.py`.
 
 ## 7. Artifacts
 
-- `results/metrics/published_rembert.json` — Table 13 reconstruction and per-rating differences.
+- `results/metrics/published_rembert.json` — Table 13 reconstruction, per-rating differences, and dependence-sensitivity bounds.
 - `results/metrics/primary_candidate.json` — primary result and intervals.
 - `results/metrics/primary_vs_xlmr.json` — primary/XLM-R comparison.
 - `results/metrics/final_phase1.json` — Phase 1 official/dedup/domain results.

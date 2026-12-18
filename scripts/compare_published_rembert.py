@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Reconstruct descriptive F1 differences from the published SC confusion matrix."""
+"""Reconstruct RemBERT F1 and dependence-sensitivity bounds from the published SC confusion matrix."""
 
 import json
 from pathlib import Path
 
 import numpy as np
+from scipy.stats import norm
 
 from kazsandra.metrics import per_class_scores
 
@@ -20,7 +21,37 @@ REMBERT = np.array([
 ])
 
 
-def compare(primary):
+def macro_f1_from_confusion(matrix) -> float:
+    matrix = np.asarray(matrix, dtype=np.int64)
+    tp = np.diag(matrix)
+    fp = matrix.sum(axis=0) - tp
+    fn = matrix.sum(axis=1) - tp
+    denominator = 2 * tp + fp + fn
+    f1 = np.divide(
+        2 * tp,
+        denominator,
+        out=np.zeros(matrix.shape[0], dtype=np.float64),
+        where=denominator > 0,
+    )
+    return float(f1.mean())
+
+
+def simulate_macro_f1(confusion, simulations: int = 100_000, seed: int = 42):
+    """Class-conditional multinomial simulation with fixed test supports."""
+    matrix = np.asarray(confusion, dtype=np.int64)
+    supports = matrix.sum(axis=1)
+    probabilities = matrix / supports[:, None]
+    rng = np.random.default_rng(seed)
+    values = np.empty(simulations, dtype=np.float64)
+    for index in range(simulations):
+        draw = np.array(
+            [rng.multinomial(supports[row], probabilities[row]) for row in range(5)]
+        )
+        values[index] = macro_f1_from_confusion(draw)
+    return values
+
+
+def compare(primary, simulations: int = 100_000, seed: int = 42):
     published = per_class_scores(REMBERT)
     reference = published["f1"]
     result = {
@@ -42,6 +73,48 @@ def compare(primary):
             "per_rating_delta": delta.tolist(),
             "macro_f1_delta": float(delta.mean()),
         }
+
+    primary_matrix = np.asarray(primary["test_tuned"]["confusion"], dtype=np.int64)
+    primary_values = simulate_macro_f1(primary_matrix, simulations=simulations, seed=seed)
+    rembert_values = simulate_macro_f1(REMBERT, simulations=simulations, seed=seed + 1)
+    primary_sd = float(primary_values.std(ddof=1))
+    rembert_sd = float(rembert_values.std(ddof=1))
+    delta = float(result["test_tuned"]["macro_f1_delta"])
+    raw_delta = float(result["test_raw"]["macro_f1_delta"])
+    z = float(norm.ppf(0.975))
+    worst_half = float(z * (primary_sd + rembert_sd))
+    zero_cov_half = float(z * np.sqrt(primary_sd**2 + rembert_sd**2))
+    best_half = float(z * abs(primary_sd - rembert_sd))
+    result["uncertainty"] = {
+        "method": (
+            "class-conditional multinomial simulation with fixed official test "
+            "supports; normal-approximation Cauchy-Schwarz bounds for unknown "
+            "dependence between systems"
+        ),
+        "simulations": simulations,
+        "seed": seed,
+        "primary_sampling_sd": primary_sd,
+        "rembert_sampling_sd": rembert_sd,
+        "observed_calibrated_delta": delta,
+        "zero_covariance_95ci": [delta - zero_cov_half, delta + zero_cov_half],
+        "worst_case_dependence_95ci": [delta - worst_half, delta + worst_half],
+        "best_case_dependence_95ci": [delta - best_half, delta + best_half],
+        "worst_case_z": float(delta / (primary_sd + rembert_sd)),
+        "worst_case_two_sided_normal_p": float(
+            2 * norm.sf(delta / (primary_sd + rembert_sd))
+        ),
+        "separate_95ci": {
+            "primary": np.percentile(primary_values, [2.5, 97.5]).tolist(),
+            "rembert": np.percentile(rembert_values, [2.5, 97.5]).tolist(),
+        },
+        "observed_raw_delta": raw_delta,
+        "raw_worst_case_dependence_95ci": [raw_delta - worst_half, raw_delta + worst_half],
+        "note": (
+            "Sensitivity analysis, not a paired test. The published matrix has no "
+            "row identifiers; the raw comparison does not exclude zero under the "
+            "worst-case dependence bound."
+        ),
+    }
     return result
 
 

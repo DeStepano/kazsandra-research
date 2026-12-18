@@ -52,5 +52,43 @@
       -0.003918150649922847
     ],
     "macro_f1_delta": 0.02229452296969598
+  },
+  "uncertainty": {
+    "method": "class-conditional multinomial simulation with fixed official test supports; normal-approximation Cauchy-Schwarz bounds for unknown dependence between systems",
+    "simulations": 100000,
+    "seed": 42,
+    "primary_sampling_sd": 0.005084701613108501,
+    "rembert_sampling_sd": 0.005531437292512328,
+    "observed_calibrated_delta": 0.02229452296969598,
+    "zero_covariance_95ci": [
+      0.007568554421247237,
+      0.037020491518144724
+    ],
+    "worst_case_dependence_95ci": [
+      0.0014872730598046932,
+      0.04310177287958727
+    ],
+    "best_case_dependence_95ci": [
+      0.021418937127455448,
+      0.023170108811936513
+    ],
+    "worst_case_z": 2.100059463039986,
+    "worst_case_two_sided_normal_p": 0.035723610655560616,
+    "separate_95ci": {
+      "primary": [
+        0.40250573542662477,
+        0.4224373297314911
+      ],
+      "rembert": [
+        0.37945023587179494,
+        0.40106908172829
+      ]
+    },
+    "observed_raw_delta": 0.006472317230897348,
+    "raw_worst_case_dependence_95ci": [
+      -0.014334932678993939,
+      0.027279567140788635
+    ],
+    "note": "Sensitivity analysis, not a paired test. The published matrix has no row identifiers; the raw comparison does not exclude zero under the worst-case dependence bound."
   }
 }
