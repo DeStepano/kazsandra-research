@@ -1,6 +1,6 @@
 # Review Response and Project State
 
-Last updated: 2026-12-17
+Last updated: 2026-12-19
 
 This document is the consolidated response to the senior review and the
 teacher's three follow-up requests. It is intentionally public: it records what
@@ -29,7 +29,7 @@ statistically defensible internal improvement over `all6` on validation
 
 | Request | Status | Evidence |
 |---|---|---|
-| Compare the main ensemble with XLM-R under the same calibration procedure | **Done** | `results/metrics/primary_vs_xlmr.json`; report `tab:primary-vs-xlmr`; Section 3 below |
+| Compare the main ensemble with XLM-R under the same calibration procedure | **Done** | `results/metrics/primary_vs_xlmr.json`; report `tab:primary-vs-xlmr`; Section 2.1 below |
 | Explain what was selected before versus after test inspection; fix the weight description (0.5 is applied to each of six Phase 1 models) | **Done** | `report/main.tex` selection chronology; `docs/MODEL_CARD.md`; formula below |
 | Add per-rating error analysis for the primary ensemble and reproducible training scripts/configs | **Done** | `results/metrics/error_analysis_primary.json`; `scripts/train_phase1.py`; `configs/phase1/`; `scripts/evaluate_phase1_checkpoints.py` |
 
@@ -44,7 +44,12 @@ All class biases in the reported main ensembles are selected on validation only;
 | XLM-R-base, no class weights | 0.35414 | 0.40999 |
 | Local official-recipe XLM-R | 0.39461 | 0.40861 |
 
-Paired group bootstrap (10,000 resamples, seed 42):
+On raw predictions, primary minus unweighted XLM-R is +0.04255 (95% CI
+[0.03252, 0.05281]). The raw and calibrated comparisons use identical rows
+and group resamples. They are saved as `paired_raw` and `paired` in
+`results/metrics/primary_vs_xlmr.json`. The comparison is retrospective.
+
+Calibrated results use 10,000 paired group-bootstrap resamples with seed 42.
 
 - primary minus Phase 1 XLM-R: **+0.00903**, 95% CI [0.00106, 0.01703];
 - primary minus XLM-R without class weights: **+0.00251**, 95% CI
@@ -58,7 +63,8 @@ beat the reproduced XLM-R.
 
 ### 2.2 Selection chronology
 
-- 30 November: initial XLM-R-base; test was recorded.
+- The historical scripts loaded all splits and printed label counts before training.
+- On 30 November, the initial weighted XLM-R-base checkpoint was selected on validation before the first test score. No ensemble had been fixed. The first recorded raw score was 0.39075. Validation bias tuning followed that evaluation.
 - 1 December: XLM-R seeds, mBERT, XLM-R without class weights, mDeBERTa; test
   was recorded.
 - `all6` composition was then compared after test results had been inspected.
@@ -187,6 +193,7 @@ python scripts/check_data.py
 python scripts/audit_current.py
 python scripts/evaluate_final.py
 python scripts/compare_primary_xlmr.py
+python scripts/compare_published_rembert.py
 python scripts/evaluate_phase2.py
 python scripts/evaluate_new_ensemble.py
 python scripts/error_analysis.py
@@ -197,12 +204,13 @@ The report is compiled from the published `report/main.tex` with the
 course-template preamble and `report/lit.bib`, using pdfLaTeX and BibTeX. The
 historical Phase 1 scripts are in `scripts/historical/`; they use constant-rate
 AdamW and fixed epochs, while `scripts/train_phase1.py` adds linear decay,
-early stopping patience 3, and separate test evaluation. The new checkpoints
+early stopping patience 3, and separate test evaluation. Run `bash scripts/reproduce_phase1.sh --historical-schedule` for constant learning rate and fixed epochs. The new checkpoints
 can be evaluated and ensembled with `scripts/evaluate_phase1_checkpoints.py`
 and `scripts/evaluate_new_phase1_ensemble.py`.
 
 ## 7. Artifacts
 
+- `results/metrics/published_rembert.json` — Table 13 reconstruction and per-rating differences.
 - `results/metrics/primary_candidate.json` — primary result and intervals.
 - `results/metrics/primary_vs_xlmr.json` — primary/XLM-R comparison.
 - `results/metrics/final_phase1.json` — Phase 1 official/dedup/domain results.

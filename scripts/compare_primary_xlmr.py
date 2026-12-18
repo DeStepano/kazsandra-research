@@ -17,7 +17,6 @@ from kazsandra.ensemble import ensemble_logits, load_model_arrays
 from kazsandra.metrics import (
     bootstrap_ci,
     macro_f1,
-    paired_bootstrap,
     paired_group_bootstrap,
     report,
     tune_bias,
@@ -32,49 +31,27 @@ SEED = 42
 
 
 def main() -> None:
-    arrays = {
-        name: {
-            split: load_model_arrays(LOGITS, name, split)
-            for split in ("valid", "test")
-        }
-        for name in ("base", "xlmr_repro", "no_weights")
-    }
-    # Build the primary ensemble from its five Phase 1 members.
-    primary_valid = ensemble_logits(
-        {
-            name: {
-                split: load_model_arrays(LOGITS, name, split)
-                for split in ("valid", "test")
-            }
-            for name in PRIMARY
-        },
-        PRIMARY,
-        "valid",
-    )
-    primary_test = ensemble_logits(
-        {
-            name: {
-                split: load_model_arrays(LOGITS, name, split)
-                for split in ("valid", "test")
-            }
-            for name in PRIMARY
-        },
-        PRIMARY,
-        "test",
-    )
-
-    valid_labels = arrays["base"]["valid"]["labels"]
-    test_labels = arrays["base"]["test"]["labels"]
+    baselines = ("base", "xlmr_repro", "no_weights")
     splits = load_splits(ROOT / "data")
-    test_frame = add_normalized(splits["test"])
-    groups = test_frame["norm"].to_numpy()
-    if not np.array_equal(test_frame["label"].to_numpy(), test_labels):
-        raise ValueError("test CSV labels and saved labels are not aligned")
+    valid_labels = splits["valid"]["label"].to_numpy()
+    test_labels = splits["test"]["label"].to_numpy()
+    groups = add_normalized(splits["test"])["norm"].to_numpy()
+    arrays = {}
+    for name in dict.fromkeys([*PRIMARY, *baselines]):
+        arrays[name] = {}
+        for split, labels in (("valid", valid_labels), ("test", test_labels)):
+            saved = load_model_arrays(LOGITS, name, split)
+            if not np.array_equal(saved["labels"], labels):
+                raise ValueError(f"{name}: {split} CSV and saved labels differ")
+            arrays[name][split] = saved
+
+    primary_valid = ensemble_logits(arrays, PRIMARY, "valid")
+    primary_test = ensemble_logits(arrays, PRIMARY, "test")
     primary_bias, primary_valid_score = tune_bias(valid_labels, primary_valid)
     primary_pred = (primary_test + primary_bias).argmax(axis=1)
 
     output: dict = {
-        "rows": int(len(test_labels)),
+        "rows": len(test_labels),
         "bootstrap": {"n": N_BOOTSTRAP, "seed": SEED},
         "primary": {
             "valid_macro_f1_tuned": float(primary_valid_score),
@@ -84,9 +61,10 @@ def main() -> None:
         },
         "baselines": {},
         "paired": {},
+        "paired_raw": {},
     }
 
-    for name in ("base", "xlmr_repro", "no_weights"):
+    for name in baselines:
         valid_logits = arrays[name]["valid"]["logits"]
         test_logits = arrays[name]["test"]["logits"]
         bias, valid_score = tune_bias(valid_labels, valid_logits)
@@ -97,14 +75,16 @@ def main() -> None:
             "test_raw": report(test_labels, test_logits.argmax(axis=1)),
             "test_tuned": report(test_labels, pred),
         }
-        output["paired"][f"primary_minus_{name}"] = {
-            **paired_group_bootstrap(
-                test_labels, primary_pred, pred, groups, n=N_BOOTSTRAP, seed=SEED
-            ),
-            "n": N_BOOTSTRAP,
-            "seed": SEED,
-            "method": "paired_group_bootstrap",
-        }
+        for key, primary, baseline in (
+            ("paired", primary_pred, pred),
+            ("paired_raw", primary_test.argmax(axis=1), test_logits.argmax(axis=1)),
+        ):
+            output[key][f"primary_minus_{name}"] = {
+                **paired_group_bootstrap(
+                    test_labels, primary, baseline, groups, n=N_BOOTSTRAP, seed=SEED
+                ),
+                "method": "paired_group_bootstrap",
+            }
 
     output["primary_ci"] = {
         **bootstrap_ci(test_labels, primary_pred, n=N_BOOTSTRAP, seed=SEED),
@@ -119,8 +99,9 @@ def main() -> None:
     )
     print("saved", target)
     print("primary", macro_f1(test_labels, primary_pred))
-    for key, value in output["paired"].items():
-        print(key, value["delta"], value["low"], value["high"])
+    for mode in ("paired", "paired_raw"):
+        for key, value in output[mode].items():
+            print(mode, key, value["delta"], value["low"], value["high"])
 
 
 if __name__ == "__main__":

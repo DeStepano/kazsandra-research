@@ -86,12 +86,23 @@ def evaluate(model, loader, device) -> tuple[np.ndarray, np.ndarray]:
     return np.concatenate(logits), np.concatenate(labels)
 
 
-def main() -> None:
+def parse_config(argv=None) -> dict:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True)
-    args = parser.parse_args()
+    parser.add_argument(
+        "--historical-schedule", action="store_true",
+        help="Keep the YAML epoch count, use constant LR and disable early stopping.",
+    )
+    args = parser.parse_args(argv)
 
     config = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
+    if args.historical_schedule:
+        config.update(lr_schedule="constant", warmup_ratio=0.0, early_stopping_patience=0)
+    return config
+
+
+def main() -> None:
+    config = parse_config()
     set_seed(int(config["seed"]))
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print("device:", device, flush=True)

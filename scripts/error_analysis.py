@@ -15,10 +15,10 @@ import numpy as np
 
 from kazsandra.constants import NUM_CLASSES, OFFICIAL_ROWS
 from kazsandra.data import add_normalized, cross_split_mask, load_splits
-from kazsandra.ensemble import MODELS, ensemble_logits, load_model_arrays
+from kazsandra.ensemble import ensemble_logits, load_model_arrays
+from kazsandra.metrics import confusion_matrix, macro_f1, per_class_scores, tune_bias
 
 PRIMARY_MODELS = ["base", "seed_123", "seed_2024", "no_weights", "mdeberta"]
-from kazsandra.metrics import confusion_matrix, macro_f1, tune_bias
 
 ROOT = Path(__file__).resolve().parents[1]
 LOGITS = ROOT / "results" / "logits"
@@ -53,10 +53,15 @@ def main() -> None:
             split: load_model_arrays(LOGITS, model, split)
             for split in ("valid", "test")
         }
-        for model in MODELS
+        for model in PRIMARY_MODELS
     }
-    valid_labels = arrays["base"]["valid"]["labels"]
-    test_labels = arrays["base"]["test"]["labels"]
+    splits = load_splits(DATA)
+    valid_labels = splits["valid"]["label"].to_numpy()
+    test_labels = splits["test"]["label"].to_numpy()
+    for name, model in arrays.items():
+        for split, labels in (("valid", valid_labels), ("test", test_labels)):
+            if not np.array_equal(model[split]["labels"], labels):
+                raise ValueError(f"{name}: {split} CSV and saved labels differ")
     valid_logits = ensemble_logits(arrays, PRIMARY_MODELS, "valid")
     test_logits = ensemble_logits(arrays, PRIMARY_MODELS, "test")
     bias, _ = tune_bias(valid_labels, valid_logits)
@@ -65,19 +70,13 @@ def main() -> None:
     if len(test_labels) != OFFICIAL_ROWS["test"]:
         raise ValueError("unexpected test size")
 
-    splits = load_splits(DATA)
-    splits = {split: add_normalized(frame) for split, frame in splits.items()}
-    test = splits["test"]
-    if len(test) != len(test_labels):
-        raise ValueError("test CSV and saved labels are not aligned")
-    if not np.array_equal(test["label"].to_numpy(), test_labels):
-        raise ValueError("test CSV labels and saved labels are not aligned")
+    test = add_normalized(splits["test"])
 
     output: dict = {
         "protocol": {
             "ensemble": "best_by_valid",
             "bias": bias.tolist(),
-            "test_rows": int(len(test_labels)),
+            "test_rows": len(test_labels),
             "primary_metric": "macro_f1",
         },
         "overall": summarize("overall", np.ones(len(test_labels), dtype=bool), test_labels, pred),
@@ -136,6 +135,20 @@ def main() -> None:
     }
 
     matrix = confusion_matrix(test_labels, pred, NUM_CLASSES)
+    scores = per_class_scores(matrix)
+    output["rating_order"] = list(range(1, NUM_CLASSES + 1))
+    output["confusion"] = matrix.tolist()
+    output["per_rating"] = [
+        {
+            "rating": i + 1,
+            "support": int(scores["support"][i]),
+            "errors": int(scores["support"][i] - matrix[i, i]),
+            "precision": float(scores["precision"][i]),
+            "recall": float(scores["recall"][i]),
+            "f1": float(scores["f1"][i]),
+        }
+        for i in range(NUM_CLASSES)
+    ]
     pairs = []
     for true_class in range(NUM_CLASSES):
         for predicted_class in range(NUM_CLASSES):

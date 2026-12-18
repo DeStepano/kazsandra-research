@@ -635,6 +635,35 @@
       "method": "paired_group_bootstrap"
     }
   },
+  "paired_raw": {
+    "primary_minus_base": {
+      "delta": 0.005929674919354422,
+      "low": -0.002703274339343248,
+      "high": 0.01501593812424545,
+      "sd": 0.004512363246280307,
+      "n": 10000,
+      "seed": 42,
+      "method": "paired_group_bootstrap"
+    },
+    "primary_minus_xlmr_repro": {
+      "delta": 0.002076120911925272,
+      "low": -0.0086683735666194,
+      "high": 0.012858387807435466,
+      "sd": 0.005553205170599039,
+      "n": 10000,
+      "seed": 42,
+      "method": "paired_group_bootstrap"
+    },
+    "primary_minus_no_weights": {
+      "delta": 0.04254625399773215,
+      "low": 0.03252047320702153,
+      "high": 0.052813284473205074,
+      "sd": 0.005170676673358534,
+      "n": 10000,
+      "seed": 42,
+      "method": "paired_group_bootstrap"
+    }
+  },
   "primary_ci": {
     "low": 0.40238878908459647,
     "high": 0.4227132718473695,

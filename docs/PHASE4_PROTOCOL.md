@@ -40,10 +40,10 @@ probability distribution by the tested monotonicity/differencing rule before
 probability averaging.
 
 `all6` is the fixed six-model Phase 1 reference and is force-included during
-selection as a comparison anchor. `best-by-valid` is **excluded** from the pool
-and from all nested comparisons because its composition was selected using the
-full official validation set; including it would leak selection history into
-every outer fold. With 16 eligible members there are `2^16 - 1 = 65,535`
+selection as a comparison anchor. We did not add the precomputed
+`best-by-valid` ensemble as a candidate or baseline because we had selected it
+on the full validation set. The exhaustive search can still select the same
+five members using only the corresponding outer training rows. With 16 eligible members there are `2^16 - 1 = 65,535`
 non-empty subsets.
 
 ## 3. Data rules

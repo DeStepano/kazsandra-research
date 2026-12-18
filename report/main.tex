@@ -23,8 +23,10 @@
 
 \maketitle
 \begin{abstract}
-We study five-class score classification for Kazakh user reviews on the KazSAnDRA benchmark. Given a review, the model predicts its original rating from one to five. The task is strongly imbalanced: five-star reviews account for 72.29\% of the official test set, while two-star reviews account for 2.80\%. We use macro-F1 on the official 17,516-example test split as the primary metric. Our main approach combines multilingual transformer encoders, inverse-frequency class weighting, validation-only class-bias calibration, and softmax ensembling. The conservative validation-selected Phase~1 ensemble reaches 0.41250 macro-F1 (0.39668 before calibration). A six-model ensemble reaches 0.41630, and the best exploratory Phase~2 ensemble reaches 0.42177. A Phase~4 nested validation procedure over a fixed pool of 16 trained models selects a five-model ensemble and improves on fold-calibrated all6 (paired group-bootstrap delta +0.00808, 95\% CI [0.00125, 0.01493]); its one-shot test evaluation is exploratory: raw 0.42336 and calibrated 0.41770. Without calibration, Phase~4 exceeds raw all6 by +0.01989 (95\% CI [0.01068, 0.02945]), Phase~2 exceeds raw all6 by +0.00927 (95\% CI [0.00184, 0.01694]), and Phase~4 exceeds the local official-recipe XLM-R raw by +0.02876 (95\% CI [0.01817, 0.03954]); with calibration, the Phase~4 advantage over all6 falls to +0.00140 and its interval includes zero. Against the local official-recipe XLM-R reproduction, the primary Phase~1 ensemble gains +0.00390 macro-F1, and the paired interval includes zero. With the same validation-only calibration, the primary ensemble reaches 0.41250 and unweighted XLM-R reaches 0.40999; the paired difference is +0.00251 (95\% group-bootstrap CI [-0.00606, 0.01115]), which does not establish an advantage over unweighted XLM-R. Both scores exceed the published five-class reference of 0.39 numerically.
- We report bootstrap intervals, deduplication checks, domain and per-class results, and error analysis. The paper distinguishes validation-selected results from configurations whose composition was compared after test inspection, and it treats the final Phase~4 test number as exploratory because the test split has been reused. One auxiliary ensemble-weight experiment that fitted biases to test labels is withdrawn; it is excluded from all reported main results. Evaluation from the committed logits is reproducible. The recovered historical Phase~1 scripts are available under \code{scripts/historical/}; they used constant-rate AdamW and fixed epochs, while the current configurable runner adds linear decay, early stopping, and separate test evaluation. Fine-tuned historical weights are unavailable, so exact historical retraining is not bitwise reproducible. Project code: \url{https://github.com/DeStepano/kazsandra-research}.
+We predict one to five stars from Kazakh reviews on the official KazSAnDRA benchmark. Five-star reviews account for 72.29\% of the test set, so we evaluate all ratings equally using macro-F1. Our five-model ensemble averages class probabilities and adjusts class biases on validation data. On 17,516 test reviews, it scores 0.39668 before calibration and 0.41250 afterwards, above the published five-class reference of 0.39. With the same calibration, XLM-R without class weights reaches 0.40999. The paired difference of +0.00251 (95\% group-bootstrap interval $[-0.00606, 0.01115]$) leaves the advantage uncertain. Two-star reviews remain the hardest class by F1 (0.1635).
+
+Nested validation on a fixed pool of 16 models improves on the six-model reference by 0.00808 (95\% interval $[0.00125, 0.01493]$). The selected subset scores 0.42336 before calibration and 0.41770 afterwards on test. We had already inspected test results before choosing the primary ensemble. We therefore treat test comparisons as exploratory and exclude an auxiliary experiment that fitted biases on test labels. The repository provides training scripts, configurations and saved predictions.
+\url{https://github.com/DeStepano/kazsandra-research}
 \end{abstract}
 
 \section{Introduction}
@@ -45,18 +47,18 @@ The contributions of this study are:
 \textbf{Stepan Demyanov} carried out the dataset audit, implemented and evaluated the models and ensembles, analysed the results, and prepared this report.
 
 \section{Related Work}
-Yeshpanov and Varol~\cite{yeshpanov2024kazsandra} introduce KazSAnDRA and evaluate four multilingual encoders on both polarity classification and five-class score classification. For the five-class task with imbalanced training data, their reported macro-F1 values are 0.37 for mBERT, 0.39 for XLM-R, 0.39 for RemBERT, and 0.38 for mBART-50 (Tables 10 and 13 of the original paper). The paper also compares random oversampling and undersampling; our comparison uses its imbalanced-training score-classification configuration. Our local XLM-R reproduction uses a 16-epoch, no-class-weight recipe and is a baseline check rather than an exact copy of the published XLM-R entry. The published RemBERT error matrix implies a macro-F1 of approximately 0.39021 on the 17,516 test rows, which is consistent with the rounded 0.39. The paper's polarity result (about 0.81 F1) uses a different label space and is not directly comparable with five-class macro-F1.
+Yeshpanov and Varol~\cite{yeshpanov2024kazsandra} introduce KazSAnDRA and evaluate four multilingual models on both polarity classification and five-class score classification. For the five-class task with imbalanced training data, their reported macro-F1 values are 0.37 for mBERT, 0.39 for XLM-R, 0.39 for RemBERT, and 0.38 for mBART-50 (Tables 10 and 13 of the original paper). The paper also compares random oversampling and undersampling; our comparison uses its imbalanced-training score-classification configuration. For XLM-R the paper reports 16 epochs (Table~11). Our local run used this as a maximum, with no class weights and early stopping. We selected epoch 7 on validation. The published RemBERT error matrix implies a macro-F1 of approximately 0.39021 on the 17,516 test rows, which is consistent with the rounded 0.39. The paper's polarity result (about 0.81 F1) uses a different label space and is not directly comparable with five-class macro-F1.
 
 Two 2026 studies provide further context.
 
-Abilbashar and Kenes~\cite{abilbashar2026transformers} report 88.1\% accuracy for a transformer-based system evaluated on KazSAnDRA. The full text describes three sentiment classes (positive, neutral, and negative), and the custom model's confusion matrix is binary with no neutral predictions; this is not the five-class score-classification setup. Kemelbek et al.~\cite{kemelbek2026llm} evaluate five commercial LLMs in a zero-shot setting on a balanced sample of 300 KazSAnDRA polarity reviews. Their binary polarity setup is also distinct from the five-class task studied here. Only the first paper supplies a directly comparable five-class benchmark.
+Abilbashar and Kenes~\cite{abilbashar2026transformers} report 88.1\% accuracy for a transformer-based system evaluated on KazSAnDRA. The full text describes three sentiment classes (positive, neutral, and negative), and the custom model's confusion matrix is binary with no neutral predictions; this is not the five-class score-classification setup. Kemelbek et al.~\cite{kemelbek2026llm} evaluate five commercial LLMs in a zero-shot setting on a balanced sample of 300 KazSAnDRA polarity reviews. Their binary polarity setup is also distinct from the five-class task studied here. Of the studies in Table~\ref{tab:related}, only Yeshpanov and Varol report five-class results on the official split.
 
 \begin{table}[!htbp]
 \centering
 \caption{Prior work on KazSAnDRA and task comparability.}
 \label{tab:related}
 \footnotesize
-\begin{tabularx}{\linewidth}{@{}p{3.05cm}Y p{4.45cm}@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.05cm}Y >{\raggedright\arraybackslash}p{4.45cm}@{}}
 \toprule
 \textbf{Study} & \textbf{Task, models, and sample} & \textbf{Reported result and comparability} \\
 \midrule
@@ -72,7 +74,7 @@ Kemelbek et al. (2026) & Zero-shot polarity classification on a balanced sample 
 \subsection{Transformer models}
 The Phase~1 model pool contains six classifiers: XLM-R-base with inverse-frequency class weights; two further XLM-R-base runs with different seeds; mBERT with class weights; XLM-R-base without class weights; and mDeBERTa-v3-base trained with cross-entropy and class weights. Models use a five-class classification head. The recovered historical Phase~1 scripts (\code{scripts/\allowbreak historical/}) used a maximum sequence length of 128, batch size 32, constant-rate AdamW with learning rate $2\times10^{-5}$, gradient clipping at 1.0, and fixed epochs (five; three for the no-weight XLM-R ablation). They selected the best validation macro-F1 checkpoint and evaluated test in the same script. The public runner \code{scripts/train\_phase1.py} instead supports linear learning-rate decay and early stopping with patience 3 and separates test evaluation. The reported Phase~1 results are historical and are not retroactively retrained with the new runner settings.
 
-Phase~2 adds the published-recipe XLM-R training run, Kaz-RoBERTa conversational, KazBERT, and an ordinal diagnostic with four independent cumulative-threshold outputs. The latter is trained with binary cross-entropy on all four threshold targets for every example. It is an independent threshold-BCE model, not a formal CORN implementation: it does not construct conditional training subsets for each threshold. We therefore do not call it CORN in this report. Its saved artifact names retain the legacy prefix \code{corn} for compatibility with existing evaluation files.
+Phase~2 adds XLM-R with inverse square-root frequency weights, XLM-R with three epochs of masked language modelling (MLM), a local XLM-R reproduction, Kaz-RoBERTa conversational, KazBERT, and an ordinal diagnostic with four independent cumulative-threshold outputs. The latter is trained with binary cross-entropy on all four threshold targets for every example. It is an independent threshold-BCE model, not a formal CORN implementation: it does not construct conditional training subsets for each threshold. We therefore do not call it CORN in this report. Its saved artifact names retain the legacy prefix \code{corn} for compatibility with existing evaluation files.
 
 \begin{table}[!htbp]
 \centering
@@ -106,6 +108,8 @@ We then optionally add a class-bias vector $b$, selected by coordinate search on
 \begin{equation}
   \hat y=\arg\max_c\left[\log P_{\mathrm{ens}}(y=c\mid x)+b_c\right].
 \end{equation}
+For both single models and ensembles, we start from zero biases and make four passes over ratings 1 through 5. At each coordinate we try offsets from $-2$ to $2$ in steps of $0.1$ relative to its current value. We immediately apply the offset with the highest validation macro-F1 if it improves the current score. For a single classifier we add the bias to its logits, which gives the same decision as adding it to log probabilities.
+
 The class weights used by the main weighted models are inverse to training-class frequency and normalized to mean one:
 \begin{equation}
   w_c=\frac{1/n_c}{\frac{1}{5}\sum_{k=1}^{5}1/n_k},
@@ -162,7 +166,7 @@ low rating, one source of label ambiguity in the benchmark.}
 2 & Appstore & Zor eken & It seems great. \\
 3 & Appstore & boladi tek jai tartiladi & It works, but it downloads slowly. \\
 4 & Appstore & Zor biraq kodi tez kelmeydi & Great, but the code does not arrive quickly. \\
-5 & Appstore & KUSHTI EKEN ALINLAR & It is strong; take it. \\
+5 & Appstore & KUSHTI EKEN ALINLAR & It's great, get it! \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -214,12 +218,19 @@ Accuracy and weighted-F1 are secondary metrics because the majority five-star cl
 \subsection{Experiment Setup}
 We compute 10,000 bootstrap resamples with seed 42. Paired row-bootstrap comparisons use identical resampled row indices for both models; the group bootstrap resamples normalized-text groups. We report row- and group-bootstrap intervals for primary and all6. The calibrated Phase~2 comparison with all6 uses paired row bootstrap. The primary-versus-XLM-R comparisons and the test-mode comparisons in Table~\ref{tab:mode-comparisons} use paired group bootstrap. All reported main ensembles select class biases and ensemble weights on validation only. On 9 December, an auxiliary ensemble-weight experiment fitted class biases to test labels after selecting mixture weights on validation. We withdraw the tuned scores and intervals from that experiment. The primary, all6, Phase~2 and Phase~4 evaluations use separate code paths; refitting their biases on validation reproduced their saved test predictions exactly on all 17,516 test rows. The official test had already been inspected during development, so test comparisons are exploratory. All intervals are conditional on the fixed saved predictions; they do not account for retraining variability, selection, or multiple comparisons, and an interval containing zero does not establish equivalence. The all6 composition was specifically compared after test inspection, so we do not present it as a preregistered primary model.
 
-\paragraph{Selection chronology.} On 30 November we trained the initial XLM-R-base model and recorded its test results. On 1 December we trained two additional XLM-R seeds, mBERT, XLM-R without class weights, and mDeBERTa; their test results were recorded as well. We then compared the six-model all6 ensemble, using those already-inspected test outcomes. The best-by-valid five-model ensemble was formed afterwards by selecting its composition on validation macro-F1; at that point the test set had already been used in earlier experiments. Phase~2 likewise involved several experimental combinations, with bias and ensemble weights selected on validation. On 9 December, an auxiliary ensemble-weight experiment selected weights on validation and then fitted class biases on test; we withdraw its tuned scores and exclude it from all main tables. In Phase~4, the five-model subset and its class bias were frozen using validation only; both predeclared prediction modes, raw and calibrated, were then evaluated once on the official test. Consequently, the best-by-valid result is our most conservative validation-selected candidate, but the project as a whole does not have a fully untouched confirmatory test history.
+\paragraph{Selection chronology.}
+The historical scripts loaded all three splits and printed their label counts. We distinguish access to those counts from inspection of model performance on the test set. The Phase~1 experiment index records the following sequence.
+
+\begin{itemize}
+  \item \textbf{Before the first test score (30 November).} We trained XLM-R-base with inverse-frequency weights and selected the checkpoint by validation macro-F1. No ensemble composition had been fixed.
+  \item \textbf{After the first score.} We recorded raw test macro-F1 of 0.39075, then tried class-bias calibration on validation. On 1 December we evaluated additional XLM-R seeds, mBERT, unweighted XLM-R and mDeBERTa on test. We compared all6 and later designated the five-model validation winner as primary. Phase~2 explored further combinations. The official test had already been inspected before these decisions.
+  \item \textbf{Later checks.} We withdrew the 9 December auxiliary result described above. We recalculated Phase~1 calibration on validation with the corrected sequential search. In Phase~4 we froze a subset and biases using validation alone, then evaluated both predeclared modes on test once. Earlier use of that split still limits the comparison.
+\end{itemize}
 
 \subsection{Baselines}
 Classical TF-IDF baselines are substantially weaker than the transformer systems. The majority classifier reaches 0.1678 macro-F1 despite 0.7229 accuracy, illustrating why accuracy is not suitable as the primary metric for this imbalanced dataset.
 
-The word-level models use TF-IDF unigrams and bigrams with $\text{min\_df}=2$, at most 200,000 features, and sublinear term frequency. The logistic-regression variant uses balanced class weights, a maximum of 2,000 iterations, and random state 42. The linear-SVM variant uses balanced class weights and random state 42. The character model uses word-boundary character n-grams of length 2--5, $\text{min\_df}=2$, at most 300,000 features, sublinear term frequency, a balanced linear SVM, and random state 42. All vectorizers and classifiers are fitted on the 140,126 training rows only; validation and test rows are transformed but never used to fit vocabulary, IDF weights, or parameters. We did not tune the classical baselines beyond these standard settings.
+We use the cleaned review text with the raw text as a fallback. We lowercase tokens and use smoothed IDF and $L_2$ normalization. Both linear classifiers use $C=1$. The word-level models use TF-IDF unigrams and bigrams with $\text{min\_df}=2$, at most 200,000 features, and sublinear term frequency. The logistic-regression variant uses balanced class weights, a maximum of 2,000 iterations, and random state 42. The linear-SVM variant uses balanced class weights and random state 42. The character model uses word-boundary character n-grams of length 2--5, $\text{min\_df}=2$, at most 300,000 features, sublinear term frequency, a balanced linear SVM, and random state 42. All vectorizers and classifiers are fitted on the 140,126 training rows only; validation and test rows are transformed but never used to fit vocabulary, IDF weights, or parameters. We did not tune the classical baselines beyond these standard settings.
 
 \begin{table}[!htbp]
 \centering
@@ -256,7 +267,7 @@ Character TF-IDF + linear SVM & 0.36677 & 0.36375 \\
 
 \section{Results}
 \subsection{Phase 1: individual models and ensembles}
-Table~\ref{tab:individual} reports individual Phase~1 models. The strongest individual calibrated model is XLM-R-base without class weights at 0.40999, followed by mDeBERTa-v3-base at 0.40418 and XLM-R-base at 0.40348. Class-bias calibration improves the raw macro-F1 of every listed model, but the raw values are retained alongside calibrated values. All calibrated values in this paper use the corrected sequential coordinate-descent \code{tune\_bias}, which applies each class update immediately before optimizing the next coordinate; the earlier simultaneous-update values are superseded.
+Table~\ref{tab:individual} reports individual Phase~1 models. The strongest calibrated Phase~1 classifier is XLM-R-base without class weights at 0.40999, followed by mDeBERTa-v3-base at 0.40418 and XLM-R-base at 0.40348. Class-bias calibration improves the raw macro-F1 of every listed model, but the raw values are retained alongside calibrated values. All calibrated values in this paper use the corrected sequential coordinate-descent \code{tune\_bias}, which applies each class update immediately before optimizing the next coordinate; the earlier simultaneous-update values are superseded.
 
 \begin{table}[!htbp]
 \centering
@@ -293,35 +304,44 @@ mDeBERTa-v3-base & 0.39922 & 0.40418 \\
 XLM-R-base & 0.39075 & 0.40348 & 0.74418 \\
 Validation-selected best-by-valid & 0.39668 & \textbf{0.41250} & 0.74212 \\
 Six-model all6 & 0.40347 & 0.41630 & 0.73807 \\
-Published five-class reference~\cite{yeshpanov2024kazsandra} & -- & 0.39 & -- \\
+Published five-class reference~\cite{yeshpanov2024kazsandra} & \multicolumn{2}{c}{0.39 (reported)} & -- \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 
 \paragraph{Primary ensemble versus XLM-R.}
-Table~\ref{tab:primary-vs-xlmr} compares the primary ensemble with XLM-R under the same validation-only bias procedure. The intervals in this paragraph are paired group-bootstrap intervals over normalized-text groups. The primary ensemble is +0.00903 macro-F1 above the Phase~1 XLM-R-base (paired group-bootstrap 95\% interval [0.00106, 0.01703]) and +0.00251 above XLM-R-base without class weights (paired group-bootstrap 95\% interval [-0.00606, 0.01115]). Against the local official-recipe XLM-R reproduction the difference is +0.00390, with a paired group-bootstrap 95\% interval of [-0.00642, 0.01439]. The intervals against the no-weights and local reproduction baselines include zero, while the interval against the Phase~1 XLM-R-base excludes zero; the ensemble is therefore not statistically proven to outperform those reproduced XLM-R variants. The local reproduction uses a different training recipe (16 epochs, learning rate $10^{-5}$, no class weights), so that comparison is a baseline check rather than an identical-configuration ablation. We report the small effect honestly rather than claiming a proven win over the reproduced XLM-R baseline.
+Table~\ref{tab:primary-vs-xlmr} compares the same 17,516 test reviews in two modes. In the raw mode both systems use argmax. In the calibrated mode we fit a separate bias vector for each system using the same validation rows, objective, grid and number of passes. The primary ensemble includes the unweighted XLM-R checkpoint. Training budgets differ, so this comparison measures the gain from using the full ensemble over a single member.
 
 \begin{table}[!htbp]
 \centering
-\caption{Primary ensemble and XLM-R baselines under the same validation-only calibration procedure. Intervals in the text are paired group bootstrap.}
+\caption{Primary ensemble versus XLM-R on official test. Each difference is primary minus the indicated baseline, computed before rounding. Intervals use paired group bootstrap. The raw comparisons are retrospective.}
 \label{tab:primary-vs-xlmr}
-\small
-\begin{tabular}{@{}lrr@{}}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
 \toprule
-\textbf{Model} & \textbf{Raw macro-F1} & \textbf{Calibrated macro-F1} \\
+\textbf{XLM-R baseline} & \textbf{Primary} & \textbf{XLM-R} & $\boldsymbol{\Delta}$ & \textbf{95\% interval} \\
 \midrule
-Primary best-by-valid ensemble & 0.39668 & \textbf{0.41250} \\
-XLM-R-base, Phase~1 & 0.39075 & 0.40348 \\
-XLM-R-base, no class weights & 0.35414 & 0.40999 \\
-Local official-recipe XLM-R & 0.39461 & 0.40861 \\
+\multicolumn{5}{@{}l}{\emph{Raw macro-F1}} \\
+No class weights & 0.39668 & 0.35414 & +0.04255 & $[0.03252, 0.05281]$ \\
+Phase~1 weighted & 0.39668 & 0.39075 & +0.00593 & $[-0.00270, 0.01502]$ \\
+Local reproduction & 0.39668 & 0.39461 & +0.00208 & $[-0.00867, 0.01286]$ \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Validation-calibrated macro-F1}} \\
+No class weights & \textbf{0.41250} & \textbf{0.40999} & \textbf{+0.00251} & $[-0.00606, 0.01115]$ \\
+Phase~1 weighted & 0.41250 & 0.40348 & +0.00903 & $[0.00106, 0.01703]$ \\
+Local reproduction & 0.41250 & 0.40861 & +0.00390 & $[-0.00642, 0.01439]$ \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
+
+Calibration improves unweighted XLM-R by 0.05586 and the ensemble by 0.01582. The raw gap of 0.04255 falls to 0.00251. The calibrated interval includes zero, so the data do not establish an advantage over unweighted XLM-R. Only the calibrated comparison with the weighted Phase~1 XLM-R excludes zero among the three calibrated comparisons. The local reproduction uses a different training recipe (up to 16 epochs, learning rate $10^{-5}$, no class weights).
 
 For best-by-valid, the paired difference relative to all6 is $-0.00379$ with a paired row-bootstrap 95\% interval of [-0.00946, 0.00188], which includes zero. The all6 ensemble has a 95\% bootstrap interval of [0.40608, 0.42649] and a group interval of [0.40626, 0.42624]. Its paired improvement over the single XLM-R-base model is +0.01282 with a paired row-bootstrap 95\% interval of [0.00477, 0.02093]. These intervals describe our own predictions; we cannot perform a paired test against the original paper because the authors' per-example predictions are not available to us.
 
-The published 0.39 is reported to two decimal places. Our best-by-valid raw score (0.39668) and calibrated score (0.41250) are above that rounded reference, but exact direct comparison is limited by rounding and the absence of the original predictions. We therefore describe the result as a \emph{potential} improvement over the published five-class reference, not as a statistically established state of the art.
+\paragraph{Comparison with the published benchmark.}
+We recomputed per-rating F1 from Table~13 of Yeshpanov and Varol~\cite{yeshpanov2024kazsandra}. For each rating we divide twice the diagonal count by the sum of its row and column totals. Averaging these five scores gives 0.39021 for RemBERT. On the official test, primary exceeds this value by 0.00647 before calibration and 0.02229 after calibration. The largest gain is on four-star reviews (Table~\ref{tab:perclass}). These differences are descriptive. The published matrix does not identify which rows both systems got right, and the published XLM-R score is rounded to 0.39.
 
 \subsection{Deduplication sensitivity}
 On the 16,854-row cross-split-deduplicated test, all6 reaches 0.42392 and the base XLM-R model reaches 0.41317. On the stricter 16,829-row test, all6 reaches 0.42431 and base XLM-R reaches 0.41324. These scores are not compared directly with the published 0.39 because the sample has changed. They are robustness checks only; the official 17,516-row test remains the primary benchmark.
@@ -355,7 +375,7 @@ all6 + all Phase~2 models & 0.42949 & 0.40198 & 0.41534 \\
 \end{tabularx}
 \end{table}
 
-The best exploratory point estimate is all6 + sqrt + MLM + local XLM-R reproduction, at \textbf{0.42177} (95\% row-bootstrap interval [0.41129, 0.43231]). Its paired difference from all6 is +0.00547, with a paired row-bootstrap 95\% interval of [-0.00124, 0.01242]; that interval includes zero, so this is not a statistically significant improvement over all6. A retrospective paired group-bootstrap comparison with the primary ensemble gives +0.00926 (95\% CI [0.00210, 0.01650]); because Phase~2 was selected after earlier test inspection, we label it retrospective rather than a pre-registered primary comparison. The weighted Phase~2 ensemble reaches 0.42043 with a paired row-bootstrap interval of [-0.00334, 0.01183] against all6, also including zero. The all6-plus-all-Phase~2 configuration has a higher validation score but a lower test score, illustrating the risk of selecting among many configurations using one validation set. These results are exploratory and do not replace the conservative best-by-valid primary result.
+The best calibrated Phase~2 point estimate is all6 + sqrt + MLM + local XLM-R reproduction, at \textbf{0.42177} (95\% row-bootstrap interval [0.41129, 0.43231]). Its paired difference from all6 is +0.00547, with a paired row-bootstrap 95\% interval of [-0.00124, 0.01242]; that interval includes zero, so this is not a statistically significant improvement over all6. A retrospective paired group-bootstrap comparison with the primary ensemble gives +0.00926 (95\% CI [0.00210, 0.01650]); because Phase~2 was selected after earlier test inspection, we label it retrospective rather than a pre-registered primary comparison. The weighted Phase~2 ensemble reaches 0.42043 with a paired row-bootstrap interval of [-0.00334, 0.01183] against all6, also including zero. The all6-plus-all-Phase~2 configuration has a higher validation score but a lower test score, illustrating the risk of selecting among many configurations using one validation set. These results are exploratory and do not replace the conservative best-by-valid primary result.
 
 For ensembles that include the four-threshold model, the evaluation code converts its cumulative sigmoid outputs to class probabilities by enforcing monotonicity and differencing adjacent cumulative probabilities. This is a heuristic probability reconstruction used for ensemble sensitivity experiments; it is distinct from the native threshold-count decoding and is not the basis of the standalone 0.39195 result.
 
@@ -363,12 +383,10 @@ For ensembles that include the four-threshold model, the evaluation code convert
 
 Phase~4 tests whether a predeclared selection procedure can outperform the fixed
 \emph{all6} reference using only validation data. The candidate pool contains 16
-already-trained models; \emph{best-by-valid} is excluded because its composition
-was selected on the full validation set, and \emph{all6} is included as a fixed
+already-trained models. We include \emph{all6} as a fixed
 comparison anchor. The precomputed best-by-valid ensemble is not added as a
 ready-made candidate, although the exhaustive subset screen can in principle
-select a subset with the same five members. The search config contains no test paths. In each of five
-group-aware outer folds from two repeats (seeds 42 and 2026), an exhaustive
+select a subset with the same five members. The search config contains no test paths. In each of two repeats (seeds 42 and 2026), we use five group-aware outer folds. In each outer training split, an exhaustive
 equal-weight screen retains 256 subsets; the same 256 candidates are scored by
 five-fold inner group OOF, and the top 32 are retained for inspection. The
 frozen configuration is applied once to the outer holdout. Class-bias
@@ -412,7 +430,7 @@ fixed-candidate estimate, and it remains conditional on checkpoints that were
 already selected using the official validation set.
 
 \paragraph{Raw versus calibrated test comparisons.}
-The raw and calibrated prediction modes were predeclared and applied to the same
+For Phase~4 we predeclared both raw and calibrated prediction modes. All test comparisons use the same
 17,516 test rows; the paired intervals in Table~\ref{tab:mode-comparisons} were
 computed retrospectively from the frozen predictions. Without calibration, Phase~4 exceeds all6 by +0.01989
 macro-F1, with a paired group-bootstrap 95\% interval of
@@ -453,23 +471,21 @@ Nested Phase~4 procedure vs fold-calibrated all6 & +0.00808 & [0.00125, 0.01493]
 \end{table}
 
 \subsection{Statistical significance}
-The primary-versus-XLM-R comparisons and the Phase~2/Phase~4 test-mode comparisons use 10,000 paired group-bootstrap resamples with
+The primary-versus-XLM-R comparisons and the comparisons in Table~\ref{tab:mode-comparisons} use 10,000 paired group-bootstrap resamples with
 seed 42. For each replicate, the same normalized-text groups are resampled for
-both systems. The historical all6-versus-base and best-by-valid-versus-all6 intervals retain their original paired row-bootstrap estimates described in Section~6.1. The comparisons against the published paper cannot
-be paired because only the rounded 0.39 is published and the authors'
-per-example predictions are unavailable.
+both systems. On test, each replicate draws 17,445 groups with replacement from 17,445 distinct normalized texts, keeping all reviews in a drawn group together. We recompute macro-F1 for each system and take the 2.5th and 97.5th percentiles of their differences. For nested validation, we share one draw across the two repeats and average the two differences within each replicate. The historical all6-versus-base and best-by-valid-versus-all6 intervals retain their original paired row-bootstrap estimates described in Section~6.1. The comparisons against the published paper cannot
+be paired because the authors' per-example predictions are unavailable.
 
 Among the three primary-versus-XLM-R comparisons, the only calibrated interval
 excluding zero is primary minus Phase~1 XLM-R-base: +0.00903. Against XLM-R
 without class weights the gain is +0.00251 and against the local official-recipe
-XLM-R reproduction it is +0.00390; both intervals include zero. The raw test comparisons are stronger:
+XLM-R reproduction it is +0.00390; both intervals include zero. The following comparisons concern the later ensembles.
 Phase~4 exceeds raw all6 by +0.01989 (95\% CI [0.01068, 0.02945]), Phase~2
 exceeds raw all6 by +0.00927 ([0.00184, 0.01694]), and Phase~4 raw exceeds
 the local official-recipe XLM-R raw by +0.02876 ([0.01817, 0.03954]). With the same validation-only
 calibration on both sides, the Phase~4 advantage is only +0.00140
 ([-0.00721, 0.01014]). The nested validation procedure improvement over
-fold-calibrated all6 is +0.00808 ([0.00125, 0.01493]). The raw test intervals
-are above zero, but the test split was inspected earlier; the nested interval
+fold-calibrated all6 is +0.00808 ([0.00125, 0.01493]). These three raw intervals are above zero, but the test split was inspected earlier; the nested interval
 evaluates a selection procedure conditional on the frozen model pool. We
 therefore separate a statistically defensible internal/validation result from
 the exploratory official-test point estimates. These intervals are conditional
@@ -477,25 +493,26 @@ on fixed predictions and do not include training variability, selection
 uncertainty, or multiple-comparison corrections; failure to exclude zero does
 not establish equivalence.
 
-\paragraph{Additional negative ablations.} We also trained duplicate-aware soft-label XLM-R (test 0.2978), hierarchical ordinal XLM-R (0.3708), mDeBERTa on raw text (0.3738), and mDeBERTa on raw text with a domain prefix (0.3843). HPLT BERT, a Kazakh-specific encoder, reached only 0.38927 after five full epochs and a 4,096-example pilot confirmed that the pipeline learns (pilot test 0.28678). A 2,000/1,000 NLLB translation-view pilot reached 0.25514 in the translated $\rightarrow$ translated setting and collapsed to the majority/adjacent classes. XLM-R-large could not overfit a balanced 250-example subset after 500 steps (all predictions class 0, loss $\approx \ln 5$), so the architecture is closed. None of these variants improved the frozen all6 baseline as a standalone model; in the fixed all6 ensemble, the best new ensemble, all6 plus mDeBERTa raw+domain, is numerically above all6 (0.41726 versus 0.41630, +0.00096), but its paired 95\% interval includes zero, so we do not claim an improvement. The hierarchical and mdeberta\_raw\_domain models were nevertheless retained in the fixed 16-model Phase~4 pool and were selected by its nested validation procedure; they are not components of the frozen all6 baseline. The remaining variants are documented as negative ablations.
+\paragraph{Additional negative ablations.} We also trained duplicate-aware soft-label XLM-R (test 0.2978), hierarchical ordinal XLM-R (0.3708), mDeBERTa on raw text (0.3738), and mDeBERTa on raw text with a domain prefix (0.3843). HPLT BERT, a Kazakh-specific encoder, reached only 0.38927 after five full epochs and a 4,096-example pilot confirmed that the pipeline learns (pilot test 0.28678). A 2,000/1,000 NLLB translation-view pilot reached 0.25514 in the translated $\rightarrow$ translated setting and collapsed to the majority/adjacent classes. XLM-R-large could not overfit a balanced 250-example subset after 500 steps (all predictions class 0, loss $\approx \ln 5$), so we discontinued this run. None of these variants improved the frozen all6 baseline as a standalone model; in the fixed all6 ensemble, the best new ensemble, all6 plus mDeBERTa raw+domain, is numerically above all6 (0.41726 versus 0.41630, +0.00096), but its paired 95\% interval includes zero, so we do not claim an improvement. The hierarchical and mdeberta\_raw\_domain models were nevertheless retained in the fixed 16-model Phase~4 pool and were selected by its nested validation procedure; they are not components of the frozen all6 baseline. The remaining variants are documented as negative ablations.
 
 \section{Error Analysis}
 The detailed error analysis below uses the primary best-by-valid ensemble. It makes 4,517 errors on the 17,516-row test set (25.79\%; accuracy 74.21\%). The per-class results reveal a sharp difference between the majority class and the minority ratings: five-star reviews are handled relatively well, while two-, three-, and four-star reviews remain difficult.
 
 \begin{table}[!htbp]
 \centering
-\caption{Per-class precision, recall, and F1 for the primary best-by-valid ensemble on the official test split.}
+\caption{Primary ensemble errors, precision, recall and F1 by rating. The last column reconstructs RemBERT F1 from the published confusion matrix~\cite{yeshpanov2024kazsandra}.}
 \label{tab:perclass}
 \small
-\begin{tabular}{@{}lrrrr@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrrrrr@{}}
 \toprule
-\textbf{Rating} & \textbf{Support} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} \\
+\textbf{Stars} & \textbf{Support} & \textbf{Errors} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{RemBERT F1} \\
 \midrule
-1 star & 2,504 & 0.6636 & 0.5160 & 0.5805 \\
-2 stars & 490 & 0.1218 & 0.2490 & 0.1635 \\
-3 stars & 720 & 0.1895 & 0.1861 & 0.1878 \\
-4 stars & 1,139 & 0.2566 & 0.2476 & 0.2520 \\
-5 stars & 12,663 & 0.8752 & 0.8820 & 0.8786 \\
+1 & 2,504 & 1,212 & 0.6636 & 0.5160 & 0.5805 & 0.5615 \\
+2 & 490 & 368 & 0.1218 & 0.2490 & 0.1635 & 0.1306 \\
+3 & 720 & 586 & 0.1895 & 0.1861 & 0.1878 & 0.1842 \\
+4 & 1,139 & 857 & 0.2566 & 0.2476 & 0.2520 & 0.1922 \\
+5 & 12,663 & 1,494 & 0.8752 & 0.8820 & 0.8786 & 0.8825 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -530,7 +547,7 @@ Bookstore & 500 & 30.40\% & 0.3239 \\
 
 \paragraph{Review hints and duplicates.} A broad text scan identifies digits, star symbols, or rating words in approximately 9.4\% of the test reviews. A stricter explicit-rating-hint pattern matches 157 rows (0.90\%); the primary ensemble has a 10.19\% error rate on these rows, compared with 25.93\% on the remaining rows. These are different definitions and should not be conflated. The 662 test rows whose normalized text also appears in training or validation have a 66.77\% error rate, compared with 24.18\% on the other 16,854 rows. This suggests that repeated text and label ambiguity are a major source of difficulty.
 
-Short reviews of 0--5 words have a 27.29\% error rate, while reviews of 21--50 words have a 27.70\% error rate; review length alone does not explain most failures. The most frequent confusion pairs, expressed as original ratings, are one star predicted as five (650 cases), five stars predicted as four (596), four stars predicted as five (587), one star predicted as two (372), and five stars predicted as one (360). Thus the three largest single rating-level failures are the 650 true ones assigned to five, the 596 true fives assigned to four, and the 587 true fours assigned to five; they show that errors go in both directions between the majority class and the lower ratings.
+Short reviews of 0--5 words have a 27.29\% error rate, while reviews of 21--50 words have a 27.70\% error rate; review length alone does not explain most failures. Table~\ref{tab:confusion} shows 1,010 errors between opposite extremes (650 one-star reviews predicted as five and 360 five-star reviews predicted as one). Together these account for 22.36\% of the errors.
 
 \begin{table}[!htbp]
 \centering
@@ -550,18 +567,18 @@ Short reviews of 0--5 words have a 27.29\% error rate, while reviews of 21--50 w
 \end{tabular}
 \end{table}
 
-\paragraph{Negative experiments.} XLM-R-large collapsed toward the majority class in the diagnostic and full runs. Focal loss combined with class weights over-corrected toward minority classes. Longer-sequence XLM-R training also failed to improve the benchmark. These results show that larger models, longer inputs, and more aggressive reweighting do not guarantee better macro-F1 on this dataset.
+\paragraph{Negative experiments.} XLM-R-large predicted only one star in the balanced diagnostic and only five stars in the full run. Focal loss combined with class weights over-corrected toward minority classes. Longer-sequence XLM-R training also failed to improve the benchmark. These results show that larger models, longer inputs, and more aggressive reweighting do not guarantee better macro-F1 on this dataset.
 
 \paragraph{Reproducibility.} The repository includes \code{scripts/train\_phase1.py} and six YAML configurations under \code{configs/phase1/}.
 
 It also includes \code{scripts/evaluate\_phase1\_checkpoints.py},\\
 \code{scripts/evaluate\_new\_phase1\_ensemble.py}, and\\
-\code{scripts/reproduce\_phase1.sh}. Training reads only the official train and validation splits; evaluation on the test split is a separate command executed after the model pool and ensemble configuration are frozen. The recovered historical scripts are under \code{scripts/\allowbreak historical/}: they use constant-rate AdamW, fixed epochs (five, or three for the no-weight XLM-R), best-validation checkpoint selection, and test evaluation in the same script. The public runner adds linear learning-rate decay and early stopping patience 3 and separates test evaluation. To match the historical schedule, set \code{lr\_schedule: constant} and \code{early\_stopping\_patience: 0}. The original fine-tuned weights are absent, so exact historical runs remain non-bitwise reproducible.
+\code{scripts/reproduce\_phase1.sh}. Training reads only the official train and validation splits; evaluation on the test split is a separate command executed after the model pool and ensemble configuration are frozen. The recovered historical scripts are under \code{scripts/\allowbreak historical/}: they use constant-rate AdamW, fixed epochs (five, or three for the no-weight XLM-R), best-validation checkpoint selection, and test evaluation in the same script. The public runner adds linear learning-rate decay and early stopping patience 3 and separates test evaluation. The flag \code{-{}-historical-schedule} applies the original schedule across all six configurations by setting \code{lr\_schedule: constant} and \code{early\_stopping\_patience: 0}. The original fine-tuned weights are absent, so exact historical runs remain non-bitwise reproducible.
 
 \section{Limitations and Reproducibility}
 Several limitations affect the interpretation of the results.
 \begin{itemize}
-  \item \textbf{No paired comparison with the original paper.} The published 0.39 is rounded, and the original per-example predictions are not available. The comparison is therefore descriptive, not a paired significance test.
+  \item \textbf{No paired comparison with the original paper.} The paper reports rounded scores and a RemBERT confusion matrix. We lack per-example predictions. The comparison is therefore descriptive, not a paired significance test.
   \item \textbf{Model-selection history.} The all6 composition was compared after test inspection. The weighted Phase~2 ensemble (0.42043) showed no significant gain over all6. A different Phase~2 ensemble (all6 + sqrt + MLM + local XLM-R reproduction, 0.42177) exceeded primary by 0.00926 in a retrospective comparison (paired group-bootstrap 95\% CI [0.00210, 0.01650]). The primary best-by-valid candidate is selected on validation, but it was chosen after multiple experiment iterations, so validation-selection bias remains possible. The auxiliary experiment of 9 December that fitted biases on test is withdrawn and excluded from all main results.
   \item \textbf{Phase~4 is conditional and exploratory.} The nested CV evaluates the selection procedure on a fixed pool whose checkpoints were already chosen using the official validation set; it is not an independent estimate of the full development pipeline. The final test evaluation was performed once after freezing, but the test split had been used in earlier phases. On test, bias calibration reduced macro-F1 from 0.42336 to 0.41770, so calibration did not transfer, and the raw test value is a point estimate rather than a confirmed state-of-the-art result.
   \item \textbf{Data ambiguity.} The benchmark contains duplicate texts with conflicting labels, explicit rating hints, and strong class imbalance. We audit these issues but retain the official test split as the primary benchmark.
@@ -571,9 +588,9 @@ Several limitations affect the interpretation of the results.
 \end{itemize}
 
 \section{Conclusion}
-We studied five-class score classification on the official KazSAnDRA benchmark. With the same validation-only calibration procedure, the primary ensemble reaches 0.41250 macro-F1 on the official test split and unweighted XLM-R reaches 0.40999. The paired difference is +0.00251 (95\% group-bootstrap CI [-0.00606, 0.01115]), which does not establish an advantage over unweighted XLM-R. Both scores exceed the published five-class reference of 0.39 numerically. The primary raw score is 0.39668, so the result is not driven solely by validation-only class-bias calibration. The six-model ensemble reaches 0.41630 but is reported as a sensitivity result because its composition was compared after test inspection. The best exploratory Phase~2 ensemble reaches 0.42177; without calibration it exceeds raw all6 by +0.00927 (95\% CI [0.00184, 0.01694]). Its calibrated difference from all6 is +0.00547 (paired row-bootstrap 95\% CI [-0.00124, 0.01242], includes zero), while a retrospective comparison with primary gives +0.00926 (group-bootstrap 95\% CI [0.00210, 0.01650]). Phase~4's nested selection procedure improves on fold-calibrated all6 on validation (mean 0.42701 versus 0.41893; paired delta +0.00808, 95\% CI [0.00125, 0.01493]) and passes all predeclared guards; its one-shot raw test evaluation is 0.42336, exceeding raw all6 by +0.01989 (95\% CI [0.01068, 0.02945]), while calibrated it gives 0.41770 and the calibrated comparison is not significant. Because the test split has been reused, these test numbers are exploratory and calibration did not transfer. Against the local official-recipe XLM-R reproduction, the primary Phase~1 ensemble's advantage is only +0.00390, and the paired interval includes zero; we therefore state the result as a potential improvement over the published reference, not as a proven win over the reproduced XLM-R baseline.
+Our primary ensemble reached 0.41250 macro-F1 on the official five-class KazSAnDRA test. The published RemBERT confusion matrix gives 0.39021. The ensemble improved F1 for ratings 1 through 4 and lost 0.00392 on rating 5. Its raw score of 0.39668 also exceeds the published reference. The comparison with a strong single model is less conclusive. With identical validation calibration, unweighted XLM-R reached 0.40999, leaving a difference of +0.00251 (paired group-bootstrap 95\% interval $[-0.00606, 0.01115]$).
 
-The main remaining challenge is the poor performance on minority ratings, especially two- and three-star reviews. Duplicate texts with conflicting ratings, domain variation, and validation-selection history limit the strength of the conclusions. The results support a potential improvement over the published five-class reference, while a definitive state-of-the-art claim requires an exactly matched comparison and a fully reproducible Phase~1 training pipeline.
+The Phase~4 selection procedure improved on fold-calibrated all6 by 0.00808 on nested validation, conditional on the fixed model pool. Its highest test score, 0.42336, came before calibration. After calibration, the difference from all6 was only +0.00140 and its interval included zero. Prior test inspection limits these results to exploratory comparisons. The evidence supports a numerical improvement over the published benchmark. Two- and three-star reviews remain the main source of low macro-F1.
 
 \bibliographystyle{apalike}
 \bibliography{lit}

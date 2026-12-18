@@ -8,6 +8,8 @@ Reproducible research on five-class score classification for KazSAnDRA
 - Dataset: official SC splits 140,126 / 17,516 / 17,516; CC-BY-4.0.
 - Primary metric: macro-F1 on the official 17,516-row test split.
 
+[Final report (PDF)](report/KazSAnDRA_report.pdf) · [LaTeX source](report/main.tex) · [Review checklist](docs/REVIEW_RESPONSE.md)
+
 ## Current Phase 1 result
 
 | Model | Test raw macro-F1 | Test tuned macro-F1 |
@@ -38,6 +40,14 @@ calibration, primary reaches 0.41250 and unweighted XLM-R reaches 0.40999;
 this comparison does not establish an advantage over unweighted XLM-R. Both
 scores exceed the published five-class reference of 0.39 numerically.
 
+Before calibration, primary minus unweighted XLM-R is +0.04255 (paired
+group-bootstrap 95% CI [0.03252, 0.05281]). The corresponding gap after
+calibration is +0.00251. Both comparisons use the same test rows.
+The [published RemBERT confusion matrix](https://aclanthology.org/2024.lrec-main.844.pdf#page=7)
+implies macro-F1 0.39021. The [descriptive comparison](results/metrics/published_rembert.json)
+gives +0.00647 for raw primary and +0.02229 for calibrated primary. The matrix
+does not identify paired per-review outcomes.
+
 Deduplication sensitivity: on the 16,854-row cross-split-deduplicated test the
 all6 ensemble scores **0.42392** and XLM-R-base 0.41317; strict dedup
 (cross-split + within-test first occurrence; 16,829 rows) gives all6
@@ -67,6 +77,7 @@ python scripts/check_data.py
 python scripts/audit_current.py
 python scripts/evaluate_final.py
 python scripts/compare_primary_xlmr.py
+python scripts/compare_published_rembert.py
 python scripts/evaluate_phase2.py
 python scripts/evaluate_new_ensemble.py
 python scripts/optimize_ensemble.py
@@ -99,9 +110,8 @@ The training script reads only the official train and validation splits. Test
 evaluation is a separate step after the model pool is frozen.
 
 ```bash
-python scripts/train_phase1.py --config configs/phase1/base.yaml
-# or all six models:
-bash scripts/reproduce_phase1.sh
+# All six models with the original Phase 1 schedule
+bash scripts/reproduce_phase1.sh --historical-schedule
 
 # after the pool is frozen, evaluate every checkpoint on test:
 for name in base seed_123 seed_2024 mbert no_weights mdeberta; do
@@ -112,6 +122,10 @@ done
 # fresh primary and all6 from checkpoint outputs (does not read results/logits):
 python scripts/evaluate_new_phase1_ensemble.py --checkpoint-root checkpoints
 ```
+
+For a single model use `python scripts/train_phase1.py --config configs/phase1/base.yaml --historical-schedule`.
+Omit the flag for the newer linear schedule. Both modes write the effective
+settings to `checkpoints/<name>/config.yaml` and reuse the same output paths.
 
 The six configurations are in `configs/phase1/`. The historical scripts are
 preserved in `scripts/historical/`. Checkpoint evaluation uses `shuffle=False`,
@@ -153,7 +167,7 @@ kernel is under `kaggle/xlmr-repro/`; the token is read from
 configs/            experiment configs and the Phase 2 protocol
 docs/               dataset card, model card, research summary, protocol
 kaggle/             Kaggle kernel metadata and standalone training scripts
-report/             LaTeX report draft, bibliography, figures
+report/             final PDF, LaTeX source and bibliography
 results/            frozen metrics, predictions and experiment index
 scripts/            data download, audit, evaluation, baselines, training
 src/kazsandra/      reusable data, metrics, ensemble and baseline code
@@ -162,8 +176,7 @@ tests/              unit, integration and repository-hygiene tests
 
 ## Phase 2 snapshot (exploratory results)
 
-Phase 2 finished on the second Kaggle account. These numbers are provisional;
-the primary result remains the validation-selected Phase 1 best-by-valid
+The primary result remains the validation-selected Phase 1 best-by-valid
 ensemble at 0.41250, while all6 and the extended ensembles are sensitivity
 results.
 
@@ -209,7 +222,7 @@ Without calibration, Phase 4 exceeds raw all6 by **+0.01989** (paired group
 bootstrap 95% CI [0.01068, 0.02945]); the Phase 2 ensemble exceeds raw all6 by
 **+0.00927** ([0.00184, 0.01694]); Phase 4 raw also exceeds the local
 official-recipe XLM-R reproduction raw by **+0.02876** ([0.01817, 0.03954]). With
-calibration the Phase~4 difference falls to **+0.00140** and its interval
+calibration the Phase 4 difference falls to **+0.00140** and its interval
 includes zero. The raw score is the highest
 point estimate in the project, but these official-test comparisons are
 exploratory, not a confirmed SotA claim. See

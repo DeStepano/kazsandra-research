@@ -34,9 +34,7 @@ and its corrected validation-only values are recorded in
 `results/metrics/ensemble_optimization.json`, not in the main tables. The
 composition of `all6` was compared after test results had already been
 inspected in earlier experiments, so it is **not** a clean pre-registered
-selection. The primary
-conservative result is therefore `best_by_valid` at **0.41250**, selected on
-validation. `all6` at **0.41630** is reported as an additional all-model
+selection. The primary ensemble `best_by_valid` scored **0.41250**. Its composition was selected on validation after earlier test inspection. `all6` at **0.41630** is reported as an additional all-model
 sensitivity result, not as the primary method. The raw all6 result before
 bias calibration is **0.40347**. All three views should appear in the report so
 the selection history is explicit.
@@ -56,7 +54,7 @@ to outperform the local official-recipe XLM-R reproduction.
 
 | Model | Valid tuned | Test raw | Test tuned |
 |---|---:|---:|---:|
-| Official XLM-R reproduction (16 epochs, no weights) | 0.41357 | 0.39461 | 0.40861 |
+| Local XLM-R reproduction (up to 16 epochs, no class weights) | 0.41357 | 0.39461 | 0.40861 |
 | Kaz-RoBERTa conversational | 0.41190 | 0.37944 | 0.39782 |
 | KazBERT | 0.40152 | 0.37081 | 0.37933 |
 | MLM 3 epochs + XLM-R | 0.41704 | 0.39307 | 0.41071 |

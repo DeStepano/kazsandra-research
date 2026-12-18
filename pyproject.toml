@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-train = ["torch>=2.1", "transformers>=4.40", "tqdm>=4.66"]
+train = ["torch>=2.1", "transformers>=4.40", "tqdm>=4.66", "sentencepiece>=0.2", "protobuf>=4.25"]
 dev = ["pytest>=7.4", "ruff>=0.4"]
 
 [tool.setuptools.packages.find]
