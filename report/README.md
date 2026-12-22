@@ -17,4 +17,4 @@ cp main.pdf KazSAnDRA_report.pdf
 
 In Overleaf, set Menu → Compiler → pdfLaTeX and use the same four-pass sequence. If citations appear as `[?]`, the BibTeX pass was skipped.
 
-The generated PDF is committed at `report/KazSAnDRA_report.pdf` and was compiled from this exact source with pdfLaTeX and BibTeX; the T2A/inputenc lines remain in the source. The current build has 20 pages, four resolved bibliography entries, no undefined references, and no overfull boxes.
+The generated PDF is committed at `report/KazSAnDRA_report.pdf` and was compiled from this exact source with pdfLaTeX and BibTeX; the T2A/inputenc lines remain in the source. The current build has 25 pages, 26 resolved bibliography entries, no undefined references, and no overfull boxes.

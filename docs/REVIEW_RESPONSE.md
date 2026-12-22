@@ -208,7 +208,13 @@ early stopping patience 3, and separate test evaluation. Run `bash scripts/repro
 can be evaluated and ensembled with `scripts/evaluate_phase1_checkpoints.py`
 and `scripts/evaluate_new_phase1_ensemble.py`.
 
-## 7. Artifacts
+## 7. Response to the final teacher feedback
+
+The 53-point review asked for a broader literature review, stronger treatment of modern imbalanced classification, and continued attention to test reuse, duplicates, and component contributions. We added a literature review covering 26 references: KazSAnDRA-specific work, rating-scale and ordinal classification, class-imbalance and long-tail losses, calibration and thresholding, multilingual encoders and ensembles, label noise, and adaptive test reuse. The report now distinguishes the small KazSAnDRA-specific literature from four broader methodological lines and states which methods were tested, which were negative ablations, and which remain future work.
+
+The existing test-reuse, duplicate, label-noise, and leave-one-out/component analyses are retained and explicitly connected to this literature. No new full transformer training was run for this revision; no existing performance claim was changed.
+
+## 8. Artifacts
 
 - `results/metrics/published_rembert.json` — Table 13 reconstruction, per-rating differences, and dependence-sensitivity bounds.
 - `results/metrics/primary_candidate.json` — primary result and intervals.

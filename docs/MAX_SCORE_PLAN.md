@@ -58,6 +58,7 @@ pool of checkpoints that were already selected using validation.
   and a custom model with a binary confusion matrix; Kemelbek et al. use
   zero-shot binary polarity on 300 reviews.
 - Do not use the unconfirmed secondary F1 value removed from earlier drafts.
+- The report now expands Related Work beyond KazSAnDRA-specific papers into rating-scale/ordinal methods, class-imbalance and long-tail learning, calibration, ensembles, label noise, and test-reuse methodology (26 bibliography entries).
 
 ### Dataset and task (10/10)
 
