@@ -15,7 +15,7 @@
 \newcommand{\code}[1]{\texttt{#1}}
 
 \title{Five-Class Score Classification of Kazakh User Reviews on KazSAnDRA}
-\author{Stepan Demyanov\\[3pt]\small\href{https://t.me/era1ash}{Telegram} \quad\textbullet\quad \href{https://github.com/DeStepano/kazsandra-research}{GitHub repository}}
+\author{Stepan Demyanov\\[3pt]\small\href{https://t.me/era1ash}{Telegram} \quad\textbullet\quad \href{https://github.com/DeStepano/kazsandra-research/tree/phase-1-audit}{GitHub repository}}
 \date{December 2026}
 
 \begin{document}
@@ -26,7 +26,7 @@
 We predict one to five stars from Kazakh reviews on the official KazSAnDRA benchmark. Five-star reviews account for 72.29\% of the test set, so we evaluate all ratings equally using macro-F1. Our five-model ensemble averages class probabilities and adjusts class biases on validation data. On 17,516 test reviews, it scores 0.39668 before calibration and 0.41250 afterwards, above the published five-class reference of 0.39. With the same calibration, XLM-R without class weights reaches 0.40999. The paired difference of +0.00251 (95\% group-bootstrap interval $[-0.00606, 0.01115]$) leaves the advantage uncertain. Two-star reviews remain the hardest class by F1 (0.1635).
 
 Nested validation on a fixed pool of 16 models improves on the six-model reference by 0.00808 (95\% interval $[0.00125, 0.01493]$). The selected subset scores 0.42336 before calibration and 0.41770 afterwards on test. We had already inspected test results before choosing the primary ensemble. We therefore treat test comparisons as exploratory and exclude an auxiliary experiment that fitted biases on test labels. The repository provides training scripts, configurations and saved predictions.
-\url{https://github.com/DeStepano/kazsandra-research}
+\url{https://github.com/DeStepano/kazsandra-research/tree/phase-1-audit}
 \end{abstract}
 
 \section{Introduction}
@@ -48,7 +48,26 @@ The contributions of this study are:
 
 \section{Related Work}
 \subsection{KazSAnDRA and task comparability}
-Yeshpanov and Varol~\cite{yeshpanov2024kazsandra} introduce KazSAnDRA and evaluate four multilingual models on both polarity classification and five-class score classification. For the five-class task with imbalanced training data, their reported macro-F1 values are 0.37 for mBERT, 0.39 for XLM-R, 0.39 for RemBERT, and 0.38 for mBART-50 (Tables 10 and 13 of the original paper). The paper also compares random oversampling and undersampling; our comparison uses its imbalanced-training score-classification configuration. For XLM-R the paper reports 16 epochs (Table~11). Our local run used this as a maximum, with no class weights and early stopping. We selected epoch 7 on validation. The published RemBERT error matrix implies a macro-F1 of approximately 0.39021 on the 17,516 test rows, which is consistent with the rounded 0.39. The paper's polarity result (about 0.81 F1) uses a different label space and is not directly comparable with five-class macro-F1.
+Yeshpanov and Varol~\cite{yeshpanov2024kazsandra} introduce KazSAnDRA and evaluate four multilingual models on both polarity classification and five-class score classification. Table~\ref{tab:sampling} compares their three training distributions on the same five-class test split. For XLM-R the paper reports 16 epochs (Table~11). Our local run used this as a maximum, with no class weights and early stopping. We selected epoch 7 on validation. The published RemBERT error matrix implies a macro-F1 of approximately 0.39021 on the 17,516 test rows, which is consistent with the rounded 0.39. The paper's polarity result (about 0.81 F1) uses a different label space and is not directly comparable with five-class macro-F1.
+
+\begin{table}[!htbp]
+\centering
+\caption{Five-class test macro-F1 by training distribution, from the original paper, Table~10~\cite{yeshpanov2024kazsandra}. ROS and RUS denote random oversampling and undersampling.}
+\label{tab:sampling}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Encoder & Original & ROS & RUS \\
+\midrule
+mBERT & 0.37 & 0.35 & 0.36 \\
+XLM-R & 0.39 & 0.36 & 0.37 \\
+RemBERT & 0.39 & 0.36 & 0.35 \\
+mBART-50 & 0.38 & 0.35 & 0.34 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All four encoders scored highest with the original class frequencies. For XLM-R, oversampling raised macro-recall from 0.37 to 0.42 but lowered macro-precision from 0.42 to 0.36. A plausible explanation is the scale of resampling. Balancing by duplication expands 3,920 two-star training rows to 101,302 entries without adding new texts. Undersampling instead retains only 3,920 of 101,302 five-star rows (Table~9 of the same paper). This trade-off motivates keeping all training rows and comparing loss weights with decision adjustments.
 
 The direct KazSAnDRA literature available to us is small: besides the dataset paper, our focused search located two 2026 follow-up studies. We report them separately rather than treating them as interchangeable five-class benchmarks.
 
@@ -74,17 +93,30 @@ Kemelbek et al. (2026) & Zero-shot polarity classification on a balanced sample 
 \subsection{Rating-scale prediction and ordinal classification}
 Review rating prediction is not the same problem as binary sentiment polarity. Pang and Lee~\cite{pang2005seeing} formulated sentiment categorization with respect to rating scales and showed that exploiting the ordering and relationships among rating classes can improve predictions over a flat binary or multi-class treatment. Ordinal methods make this ordering explicit. Niu et al.~\cite{niu2016ordinal} used multiple output units on an ordered scale for age estimation, while CORAL~\cite{cao2020coral} shares a rank-consistent set of logits across thresholds and CORN~\cite{shi2023corn} extends this idea with conditional probabilities. These approaches differ in whether the order is encoded in the output layer, the loss, or the decoding rule.
 
-Our main classifier treats the five ratings as unordered classes and minimizes cross-entropy. This is a deliberate baseline choice: it keeps the transformer comparison simple and lets class weights and post-hoc class biases handle the imbalance. A natural extension is an ordinal head. We tested only an independent cumulative-threshold BCE baseline, which trains four independent cumulative targets and decodes by counting positive thresholds; it is not formal CORN because it does not construct conditional training subsets. That diagnostic did not improve the benchmark, but it does not rule out CORAL- or CORN-style ordinal models, which remain a clear direction for future work.
+Our main classifier treats the five ratings as unordered classes and minimizes cross-entropy. This is a deliberate baseline choice: it keeps the transformer comparison simple and lets class weights and post-hoc class biases handle the imbalance. A natural extension is an ordinal head. We tested only an independent cumulative-threshold BCE baseline, which trains four independent cumulative targets and decodes by counting positive thresholds. It omits the conditional training subsets used by CORN. That diagnostic did not improve the benchmark, but it does not rule out CORAL- or CORN-style ordinal models, which remain a clear direction for future work.
+
+\subsection{Evidence from review rating studies}
+\paragraph{Distance between ratings.}
+Castagnos et al. trained BERT-tiny with an ordinal log-loss that penalizes probability assigned to distant ratings more heavily~\cite{castagnos2022ordinal}. With exponent 1.5, mean absolute error (MAE, in stars) fell from 0.578 under cross-entropy to 0.567 on English Amazon reviews, yet changed from 0.529 to 0.530 on Yelp (their Table~3). On Yelp, mean squared error fell from 0.809 to 0.750. A method can reduce large errors while barely changing average distance. Neither measure tells us how often a rare rating is identified exactly.
+
+\paragraph{Skewed five-star distributions.}
+Jeong used prior customer and product history to predict Amazon software ratings~\cite{jeong2026ratings}. On the imbalanced five-class task, a neural ordered probit model with input-dependent variance reached 0.210 macro-F1 versus 0.189 for a conventional neural network. XGBoost had lower macro-F1 (0.184) but the best MAE (Table~13). This is a forecasting task with different inputs from our review texts. The ranking reversal illustrates why our primary metric rewards exact decisions for each rating and why we also examine error distance.
+
+\paragraph{Generating minority reviews.}
+Javid and Mashayekhi compared generative adversarial networks with synthetic oversampling on binary review tasks~\cite{javid2025imbalanced}. On Yelp, generated examples improved accuracy and specificity without improving minority precision. On Amazon Watch, minority precision also failed to improve. Binary labels remove the distinction between one and two stars. For KazSAnDRA, a generator would need to preserve that distinction even for short texts with conflicting labels. We therefore examine minority precision and recall directly.
+
+\paragraph{Connecting order and imbalance.}
+Baccianella et al. show how frequent ratings can dominate ordinary MAE~\cite{baccianella2009measures}. Macro-MAE first averages absolute errors within each true rating, then gives the five averages equal weight. A constant five-star prediction on our split has zero error on 72.29\% of reviews but a macro-MAE of $(4+3+2+1+0)/5=2$ stars. We apply both measures to the published and saved confusion matrices in Table~\ref{tab:ordinal-errors}. We computed these distances after model selection.
 
 \subsection{Class imbalance and long-tail learning}
 The rating distribution is strongly skewed: five-star reviews make up 72.29\% of the test set, while two-star reviews make up 2.80\%. The general imbalanced-learning literature distinguishes data-level interventions, algorithmic losses, and decision-level corrections~\cite{he2009learning,buda2018systematic,johnson2019survey}. Data-level methods rebalance the training distribution through over-sampling, under-sampling, or synthetic minority generation such as SMOTE~\cite{chawla2002smote}. The KazSAnDRA authors evaluated random over- and under-sampling; for text, random duplication can introduce near-duplicate memorization and synthetic interpolation is less natural than in tabular or image data, so we did not use SMOTE in our final models.
 
-Loss-level methods assign different costs or margins to classes. Focal loss down-weights easy examples~\cite{lin2017focal}; class-balanced loss reweights classes using the effective number of samples~\cite{cui2019classbalanced}; LDAM enlarges margins for minority classes~\cite{cao2019ldam}; and logit adjustment shifts decision scores using class priors~\cite{menon2021logit}. Our main runs use inverse-frequency weights normalized to mean one, and Phase~2 also tests inverse square-root weights. We tried focal loss with class weights as a negative ablation: it over-corrected mDeBERTa toward minority classes, which is consistent with the observation that combining several strong reweighting mechanisms can be unstable. Effective-number and LDAM-style losses were not selected for the final ensemble.
+Loss-level methods assign different costs or margins to classes. Focal loss down-weights easy examples~\cite{lin2017focal}; class-balanced loss reweights classes using the effective number of samples~\cite{cui2019classbalanced}; LDAM enlarges margins for minority classes~\cite{cao2019ldam}; and logit adjustment shifts decision scores using class priors~\cite{menon2021logit}. Our main runs use inverse-frequency weights normalized to mean one, and Phase~2 also tests inverse square-root weights. We tried focal loss with class weights as a negative ablation: it over-corrected mDeBERTa toward minority classes, so we cannot infer how focal loss alone would behave. Effective-number and LDAM-style losses were not selected for the final ensemble.
 
 Decision-level methods adjust thresholds or class biases after training. Lipton et al.~\cite{lipton2014optimal} study threshold selection for F1, and logit adjustment~\cite{menon2021logit} can be viewed as a prior-based decision correction. Our validation-only coordinate search over five class biases is related in spirit, but it targets macro-F1 directly and is applied to single models and ensembles alike. We report both raw and calibrated scores because the gain from bias adjustment is large for some baselines. Modern neural networks are often miscalibrated~\cite{guo2017calibration}; our class-bias search should therefore be read as a decision rule for macro-F1, not as evidence that the underlying probabilities are calibrated.
 
 \subsection{Multilingual encoders, ensembling, and label noise}
-Four multilingual pre-training lines underlie our encoder pool. BERT supplies mBERT~\cite{devlin2019bert}; XLM-R~\cite{conneau2020xlmr} and mDeBERTa-v3~\cite{he2023debertav3} provide two strong base encoders; and RemBERT~\cite{chung2021rembert} is a strong published baseline on KazSAnDRA. The encoders differ in tokenization and pre-training trade-offs for low-resource languages; RemBERT is reconstructed here only from its published confusion matrix. We combine heterogeneous checkpoints by equal-weight probability averaging and also evaluate a weighted Phase~2 ensemble. This is a model average in the spirit of deep ensembles~\cite{lakshminarayanan2017deep}, but we do not interpret the spread of members as a posterior or use it for uncertainty calibration.
+Our experiments and published comparisons cover four multilingual encoder families. BERT supplies mBERT~\cite{devlin2019bert}; XLM-R~\cite{conneau2020xlmr} and mDeBERTa-v3~\cite{he2023debertav3} provide two strong base encoders; and RemBERT~\cite{chung2021rembert} is a strong published baseline on KazSAnDRA. The encoders differ in tokenization and pre-training trade-offs for low-resource languages; RemBERT is reconstructed here only from its published confusion matrix. We combine heterogeneous checkpoints by equal-weight probability averaging and also evaluate a weighted Phase~2 ensemble. This is a model average in the spirit of deep ensembles~\cite{lakshminarayanan2017deep}, but we do not interpret the spread of members as a posterior or use it for uncertainty calibration.
 
 Label noise is directly relevant to KazSAnDRA. The survey by Fr{\'e}nay and Verleysen~\cite{frenay2014classification} distinguishes noisy labels caused by annotator disagreement from model-agnostic corruption, and shows that noise can bias both training and evaluation. Our audit finds normalized-text duplicate groups with conflicting ratings, including 68 conflicting groups within test, and explicit rating hints in a small subset of reviews. We do not treat these rows as clean examples: we report robustness views that remove cross-split and within-test duplicates, and we analyze errors by rating. The duplicate-aware and hierarchical ordinal experiments in our ablation are attempts to use this structure, but neither improved the final system; the audit is therefore primarily a warning about benchmark difficulty and label ambiguity, not a claim that duplicates explain all errors.
 
@@ -365,7 +397,7 @@ Calibration improves unweighted XLM-R by 0.05586 and the ensemble by 0.01582. Th
 For best-by-valid, the paired difference relative to all6 is $-0.00379$ with a paired row-bootstrap 95\% interval of [-0.00946, 0.00188], which includes zero. The all6 ensemble has a 95\% bootstrap interval of [0.40608, 0.42649] and a group interval of [0.40626, 0.42624]. Its paired improvement over the single XLM-R-base model is +0.01282 with a paired row-bootstrap 95\% interval of [0.00477, 0.02093]. These intervals describe our own predictions; we cannot perform a paired test against the original paper because the authors' per-example predictions are not available to us.
 
 \paragraph{Component contributions.}
-A leave-one-out ablation isolates each member of all6 (Table~\ref{tab:loo}). Removing mDeBERTa-v3-base causes the largest drop (-0.00984), followed by the base XLM-R run (-0.00450); removing the unweighted XLM-R costs least (-0.00198). Every removal lowers calibrated test macro-F1, so all six members contribute positively under this descriptive test-split ablation. The smallest effects are close to the scale of the reported intervals, and the ablation does not make the six-member composition a pre-registered choice.
+A leave-one-out ablation measures the joint effect of removing a member of all6 and refitting the biases (Table~\ref{tab:loo}). Removing mDeBERTa-v3-base causes the largest drop (-0.00984), followed by the base XLM-R run (-0.00450); removing the unweighted XLM-R costs least (-0.00198). Every removal lowers the test point estimate. Validation rankings differ. For instance, removing seed 123 yields 0.42597 on validation versus 0.42316 for all6. This later diagnostic extends the initial eight configurations and did not redefine the primary system.
 
 \begin{table}[!htbp]
 \centering
@@ -391,6 +423,26 @@ All six (reference) & 0.41630 & -- \\
 \paragraph{Comparison with the published benchmark.}
 We recomputed per-rating F1 from Table~13 of Yeshpanov and Varol~\cite{yeshpanov2024kazsandra}. For each rating we divide twice the diagonal count by the sum of its row and column totals. Averaging these five scores gives 0.39021 for RemBERT. On the official test, primary exceeds this value by 0.00647 before calibration and 0.02229 after calibration. The largest gain is on four-star reviews (Table~\ref{tab:perclass}). These differences are descriptive: the published matrix does not identify which rows both systems got right, and the published XLM-R score is rounded to 0.39.
 
+\begin{table}[!htbp]
+\centering
+\caption{Absolute rating errors on 17,516 test reviews, in stars (lower is better). RemBERT uses the published counts. Both primary rows use the same five trained models.}
+\label{tab:ordinal-errors}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+System & MAE & Macro-MAE \\
+\midrule
+Published RemBERT & 0.5661 & 1.1922 \\
+Primary, raw & 0.5747 & 1.0663 \\
+Primary, validation biases & 0.5392 & 1.0328 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{How far are the errors?}
+This post-hoc analysis uses only existing counts. For each cell we multiply its count by the absolute difference between the true and predicted stars. We average over reviews for MAE and over the five row means for macro-MAE. Relative to RemBERT, raw primary makes larger errors on average per review but smaller errors when each rating counts equally. The five-star row explains the reversal. Its mean distance increases from 0.242 to 0.356 stars while all four other row means decrease. With validation biases, both aggregate distances fall below RemBERT's. The trade-off is visible on two-star reviews. Correct predictions rise from 15 to 122 of 490, but total two-star predictions rise from 58 to 1,002. Recall increases from 3.1\% to 24.9\% while precision falls from 25.9\% to 12.2\%. These diagnostics did not change the selected system.
+
+\paragraph{Uncertainty in the published comparison.}
 We examined sensitivity to the unknown dependence between systems. We simulated 100,000 confusion matrices per system by drawing each true-rating row from a multinomial distribution with fixed class size and observed prediction proportions. The estimated standard deviations were 0.00508 for calibrated primary, 0.00497 for raw primary and 0.00553 for RemBERT. By Cauchy--Schwarz, the sum of the two marginal standard deviations bounds the standard deviation of their difference.
 
 Assuming approximately normal differences, we used the observed gap plus or minus 1.96 times this sum. The approximate 95\% intervals are $[+0.00149,+0.04310]$ for the calibrated gap of $+0.02229$ and $[-0.01412,+0.02706]$ for the raw gap of $+0.00647$. With zero covariance, the calibrated interval is $[+0.00757,+0.03702]$. The variance bound alone cannot guarantee 95\% coverage. This sensitivity analysis assumes independent reviews within classes, ignores duplicate clustering and model selection, and cannot substitute for a paired test.

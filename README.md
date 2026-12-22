@@ -10,6 +10,12 @@ Reproducible research on five-class score classification for KazSAnDRA
 
 [Final report (PDF)](report/KazSAnDRA_report.pdf) · [LaTeX source](report/main.tex) · [Review checklist](docs/REVIEW_RESPONSE.md)
 
+The revised literature review (Section 2) compares published results across three
+training distributions and discusses ordinal prediction under class imbalance.
+Section 6.1 (Table 13) reports absolute errors in stars, averaged by review and by
+true rating. These are descriptive checks on existing confusion matrices.
+[Revision details and reproduction](docs/REVIEW_RESPONSE.md#7-response-to-the-final-teacher-feedback)
+
 ## Current Phase 1 result
 
 | Model | Test raw macro-F1 | Test tuned macro-F1 |

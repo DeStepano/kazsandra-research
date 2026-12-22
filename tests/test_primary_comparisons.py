@@ -18,7 +18,10 @@ def test_rembert_matrix_and_primary_scores_agree_with_report():
     result = compare(primary)
     assert result["rembert_macro_f1"] == pytest.approx(0.39020917927321375)
     saved = read("published_rembert.json")
+    assert result["rembert_ordinal_errors"] == saved["rembert_ordinal_errors"]
+    assert result["rembert_ordinal_errors"]["macro_mae"] == pytest.approx(1.192168, abs=1e-6)
     for mode in ("test_raw", "test_tuned"):
+        assert result[mode]["primary_ordinal_errors"] == saved[mode]["primary_ordinal_errors"]
         assert result[mode]["primary_macro_f1"] == pytest.approx(primary[mode]["macro_f1"])
         assert result[mode]["per_rating_delta"] == pytest.approx(saved[mode]["per_rating_delta"])
         assert result[mode]["macro_f1_delta"] == pytest.approx(saved[mode]["macro_f1_delta"])
@@ -81,3 +84,11 @@ def test_raw_interval_uses_raw_matrix_even_when_calibrated_predictions_change():
     assert after["primary_raw_sampling_sd"] > 0
     key = "raw_worst_case_dependence_95ci"
     assert after[key] == before[key]
+
+
+def test_ordinal_error_weights_each_true_rating_equally():
+    errors = runpy.run_path(str(ROOT / "scripts/compare_published_rembert.py"))["ordinal_errors"]
+    # One 1-star review predicted as 5, all other reviews correctly classified.
+    matrix = [[0, 0, 0, 0, 1], [0, 1, 0, 0, 0], [0, 0, 1, 0, 0],
+              [0, 0, 0, 1, 0], [0, 0, 0, 0, 16]]
+    assert errors(matrix) == {"mae": 4 / 20, "macro_mae": 4 / 5}

@@ -210,9 +210,13 @@ and `scripts/evaluate_new_phase1_ensemble.py`.
 
 ## 7. Response to the final teacher feedback
 
-The 53-point review asked for a broader literature review, stronger treatment of modern imbalanced classification, and continued attention to test reuse, duplicates, and component contributions. We added a literature review covering 26 references: KazSAnDRA-specific work, rating-scale and ordinal classification, class-imbalance and long-tail losses, calibration and thresholding, multilingual encoders and ensembles, label noise, and adaptive test reuse. The report now distinguishes the small KazSAnDRA-specific literature from four broader methodological lines and states which methods were tested, which were negative ablations, and which remain future work.
+The revised Related Work section (pp. 2–7) connects the KazSAnDRA studies to work on ordinal prediction, class imbalance and adaptive test reuse. The bibliography contains 30 entries including the dataset repository.
 
-The existing test-reuse, duplicate, label-noise, and leave-one-out/component analyses are retained and explicitly connected to this literature. No new full transformer training was run for this revision; no existing performance claim was changed.
+- **Section 2.1, Table 1 (p. 3).** The original study reports all four encoders under the original distribution, random oversampling and random undersampling. The revision compares the twelve scores and discusses XLM-R's precision and recall trade-off.
+- **Sections 2.2–2.4 (pp. 4–5).** The review distinguishes five-star text classification, rating forecasts from user history and binary review augmentation. It compares published findings and explains why the metrics and inputs prevent a direct ranking across datasets.
+- **Section 6.1, Table 13 (p. 16).** The new descriptive analysis reports MAE and macro-MAE for published RemBERT and the raw and calibrated primary ensemble. Run `python scripts/compare_published_rembert.py` to reproduce it from the published matrix and saved counts.
+
+The revision keeps all models, predictions and selection decisions fixed. The official test had already been inspected. The additional metrics do not restore independence or change the original macro-F1 claims.
 
 ## 8. Artifacts
 

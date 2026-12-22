@@ -21,6 +21,17 @@ REMBERT = np.array([
 ])
 
 
+def ordinal_errors(confusion):
+    """Mean absolute star error per review and with equal weight per true rating."""
+    matrix = np.asarray(confusion)
+    support = matrix.sum(axis=1)
+    if np.any(support == 0):
+        raise ValueError("Macro-MAE requires observations for every rating")
+    distance = np.abs(np.subtract.outer(np.arange(len(matrix)), np.arange(len(matrix))))
+    total = (matrix * distance).sum(axis=1)
+    return {"mae": float(total.sum() / support.sum()), "macro_mae": float((total / support).mean())}
+
+
 def macro_f1_from_confusion(matrix) -> float:
     matrix = np.asarray(matrix, dtype=np.int64)
     tp = np.diag(matrix)
@@ -61,6 +72,7 @@ def compare(primary, simulations: int = 100_000, seed: int = 42):
         "support": published["support"].tolist(),
         "rembert_per_rating_f1": reference.tolist(),
         "rembert_macro_f1": float(reference.mean()),
+        "rembert_ordinal_errors": ordinal_errors(REMBERT),
     }
     for mode in ("test_raw", "test_tuned"):
         scores = per_class_scores(np.array(primary[mode]["confusion"]))
@@ -70,6 +82,7 @@ def compare(primary, simulations: int = 100_000, seed: int = 42):
         result[mode] = {
             "primary_per_rating_f1": scores["f1"].tolist(),
             "primary_macro_f1": float(scores["f1"].mean()),
+            "primary_ordinal_errors": ordinal_errors(primary[mode]["confusion"]),
             "per_rating_delta": delta.tolist(),
             "macro_f1_delta": float(delta.mean()),
         }
